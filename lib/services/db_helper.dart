@@ -1095,10 +1095,10 @@ class DBHelper {
   }
 
   /// Delete many songs and all child rows in one transaction.
-  Future<int> deleteSongsBulk(List<int> ids) async {
-    if (ids.isEmpty) return 0;
+  Future<List<int>> deleteSongsBulk(List<int> ids) async {
+    if (ids.isEmpty) return const <int>[];
     final database = await db;
-    var deleted = 0;
+    final deleted = <int>[];
     await database.transaction((txn) async {
       for (final id in ids) {
         final rows = await txn.query('songs',
@@ -1116,7 +1116,7 @@ class DBHelper {
         ]) {
           await txn.delete(table, where: 'songId = ?', whereArgs: [id]);
         }
-        deleted++;
+        deleted.add(id);
       }
     });
     return deleted;
@@ -2958,8 +2958,8 @@ class DBHelper {
             where: 'songId = ?', whereArgs: [songId]);
         await txn.delete('song_labels',
             where: 'songId = ?', whereArgs: [songId]);
-        await txn.delete('song_path_aliases',
-            where: 'songId = ?', whereArgs: [songId]);
+        // Keep path aliases: they are the bridge that lets an older backup
+        // find this row after a rename or a trash/restore cycle.
     return true;
   }
 
@@ -2975,17 +2975,19 @@ class DBHelper {
 
   /// Move many songs to the trash in one transaction. The old bulk path
   /// opened one transaction and notified the UI once per song.
-  Future<int> moveSongsToTrash(List<int> ids) async {
-    if (ids.isEmpty) return 0;
+  Future<List<int>> moveSongsToTrash(List<int> ids) async {
+    if (ids.isEmpty) return const <int>[];
     final database = await db;
-    var moved = 0;
+    final moved = <int>[];
     try {
       await database.transaction((txn) async {
         for (final id in ids) {
-          if (await _moveSongToTrashInTxn(txn, id)) moved++;
+          if (await _moveSongToTrashInTxn(txn, id)) moved.add(id);
         }
       });
-    } catch (_) {}
+    } catch (_) {
+      return const <int>[];
+    }
     return moved;
   }
 

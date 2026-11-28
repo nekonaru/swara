@@ -12,9 +12,11 @@ void main() {
     expect(db.contains('_ensureSchema(db)'), isTrue);
     expect(db.contains('idx_bookmarks_song'), isTrue);
     expect(db.contains('idx_songs_genre_nocase'), isTrue);
-    expect(db.contains('Future<int> deleteSongsBulk('), isTrue);
-    expect(db.contains('Future<int> moveSongsToTrash('), isTrue);
+    expect(db.contains('Future<List<int>> deleteSongsBulk('), isTrue);
+    expect(db.contains('Future<List<int>> moveSongsToTrash('), isTrue);
     expect(db.contains('includeLyrics'), isTrue);
+    final provider = read('lib/providers/library_provider.dart');
+    expect(provider.contains('getAllSongs()'), isTrue);
   });
 
   test('hidden folders use one predicate', () {
@@ -23,7 +25,7 @@ void main() {
     final dashboard = read('lib/screens/dashboard_screen.dart');
     expect(dashboard.contains('!isHiddenPath(s.filePath, excluded)'), isTrue);
     final format = read('lib/utils/format.dart');
-    expect(format.contains('.toLowerCase()'), isTrue);
+    expect(format.contains('asciiFold('), isTrue);
   });
 
   test('bulk actions are batched and confirmed', () {
@@ -47,6 +49,8 @@ void main() {
     expect(catalog.contains('getSongsByFolderPage('), isTrue);
     final main = read('lib/main.dart');
     expect(main.contains('WidgetSettingsService.queueLengthSync'), isTrue);
+    final backup = read('lib/services/backup_service.dart');
+    expect(backup.contains('await WidgetSettingsService.reload();'), isTrue);
     final home = read('lib/screens/home_screen.dart');
     expect(home.contains('motionDuration(context'), isTrue);
   });

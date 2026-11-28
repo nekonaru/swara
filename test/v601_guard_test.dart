@@ -25,7 +25,7 @@ void main() {
     final codec = read('lib/utils/backup_settings_codec.dart');
     expect(codec.contains('fairShuffleV6'), isTrue);
     final format = read('lib/utils/format.dart');
-    expect(format.contains("replaceAll('\\\\', '/').toLowerCase()"), isTrue);
+    expect(format.contains('asciiFold('), isTrue);
   });
 
   test('voice lookup and preview are precise', () {

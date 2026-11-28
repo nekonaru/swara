@@ -1622,7 +1622,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text(l.libraryAddToFavorites),
+        title: Text(l.bulkRemoveFavorite),
         content: Text(l.destructiveConfirmMessage('${songs.length}')),
         actions: [
           TextButton(
@@ -1631,7 +1631,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
           ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: Text(l.delete),
+            child: Text(l.bulkRemoveFavorite),
           ),
         ],
       ),

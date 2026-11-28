@@ -138,7 +138,10 @@ class LibraryProvider extends ChangeNotifier {
   Future<void> loadFromDb() async {
     // The stored sort option must be in place before the first sort.
     await _prefsFuture;
-    final all = await DBHelper.instance.getAllSongs(includeLyrics: false);
+    // Lyrics are part of the in-memory song: search, editor and player read
+    // them directly. Load them with the rest of the row so those screens stay
+    // correct; the heavier aggregate paths use dedicated DB queries instead.
+    final all = await DBHelper.instance.getAllSongs();
     labels = await DBHelper.instance.getSongLabels();
     final excluded = await DBHelper.instance.getExcludedFolders();
     songs = excluded.isEmpty
@@ -711,9 +714,9 @@ class LibraryProvider extends ChangeNotifier {
   /// at once and bumps the version a single time.
   Future<int> deleteSongs(List<Song> toDelete) async {
     if (toDelete.isEmpty) return 0;
-    final removed = await DBHelper.instance
-        .deleteSongsBulk([for (final song in toDelete) song.id]);
-    final removedIds = toDelete.take(removed).map((s) => s.id).toSet();
+    final removedIds = (await DBHelper.instance
+            .deleteSongsBulk([for (final song in toDelete) song.id]))
+        .toSet();
     final deleted = toDelete.where((s) => removedIds.contains(s.id)).toList();
     _removeSongsFromMemory(deleted);
     if (deleted.isNotEmpty) {
@@ -727,15 +730,15 @@ class LibraryProvider extends ChangeNotifier {
   /// Move many songs into the trash with one commit and one rebuild.
   Future<int> moveToTrashBulk(List<Song> songs) async {
     if (songs.isEmpty) return 0;
-    final moved = await DBHelper.instance
-        .moveSongsToTrash([for (final song in songs) song.id]);
-    if (moved == 0) return 0;
-    final movedIds = songs.take(moved).map((s) => s.id).toSet();
+    final movedIds = (await DBHelper.instance
+            .moveSongsToTrash([for (final song in songs) song.id]))
+        .toSet();
+    if (movedIds.isEmpty) return 0;
     _removeSongsFromMemory(songs.where((s) => movedIds.contains(s.id)).toList());
     unawaited(PlayerService.instance
         .onLibrarySongsRemoved(movedIds)
         .catchError((Object e) => debugPrint('Bulk trash reconcile failed: $e')));
-    return moved;
+    return movedIds.length;
   }
 
   /// Move a song into the local trash instead of dropping it permanently.

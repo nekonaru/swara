@@ -42,13 +42,21 @@ String folderOf(String filePath) {
 /// folders exclude their descendants, matching querySongsPage's LIKE rule.
 bool isHiddenPath(String filePath, Set<String> excluded) {
   if (excluded.isEmpty) return false;
-  // SQLite LIKE is case-insensitive here, so the in-memory check must be too.
-  final normalized = filePath.replaceAll('\\', '/').toLowerCase();
+  // SQLite LIKE folds ASCII only. Use the same fold so Unicode paths are not
+  // hidden in Dart but still returned by the paged SQL query.
+  String asciiFold(String value) {
+    final buffer = StringBuffer();
+    for (final unit in value.codeUnits) {
+      buffer.writeCharCode(unit >= 65 && unit <= 90 ? unit + 32 : unit);
+    }
+    return buffer.toString();
+  }
+
+  final normalized = asciiFold(filePath.replaceAll('\\', '/'));
   for (final raw in excluded) {
-    final folder = raw
+    final folder = asciiFold(raw
         .replaceAll('\\', '/')
-        .replaceAll(RegExp(r'/$'), '')
-        .toLowerCase();
+        .replaceAll(RegExp(r'/$'), ''));
     if (folder.isEmpty) continue;
     if (normalized == folder || normalized.startsWith('$folder/')) return true;
   }

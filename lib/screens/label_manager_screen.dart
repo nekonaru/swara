@@ -118,7 +118,7 @@ class _LabelManagerScreenState extends State<LabelManagerScreen> {
                                 ),
                                 FilledButton(
                                   onPressed: () => Navigator.pop(ctx, true),
-                                  child: Text(labels.delete),
+                                  child: Text(labels.save),
                                 ),
                               ],
                             ),

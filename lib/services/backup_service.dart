@@ -15,6 +15,7 @@ import '../services/embedded_art_service.dart';
 import '../utils/backup_settings_codec.dart';
 
 import '../services/db_helper.dart';
+import '../services/extra_features_service.dart';
 import 'player_service.dart';
 import 'smart_playlist_service.dart';
 
@@ -1215,6 +1216,8 @@ class BackupService {
       } catch (_) {
         // A bad settings section must never fail the library restore.
       }
+      // The widget bridge caches these flags; refresh it after a restore.
+      await WidgetSettingsService.reload();
     }
 
     // A restore changed the listening history, so the dashboard aggregate
