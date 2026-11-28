@@ -1,5 +1,27 @@
 # Changelog
 
+## v7.0.0
+
+Consolidation release. No new feature. Existing features are made consistent, self-healing and lighter on large libraries.
+
+## Improvements
+
+- **One hidden-folder rule everywhere.** Dashboard, scanner, library, Auto DJ, and Android Auto now use the same prefix predicate, including case differences.
+- **Database self-heals after a failed upgrade.** Missing tables and columns are rebuilt on open, and every missing index is recreated.
+- **Bulk trash and bulk delete are one transaction and one rebuild** instead of one per song.
+- **M3U matching is O(N + entries)** with one basename index instead of a full library scan per line.
+- **Lyrics are no longer decompressed on every list load.** Library rows load without the lyric column and screens that need it fetch separately.
+- **Widget settings are cached.** Playback pushes no longer read preferences each time.
+- **Reduce-motion is honored** by local page transitions and the A-Z scrollbar.
+- **Label merge and bulk unfavorite now require confirmation**, and invalid merges are rejected in the database layer.
+
+## Bug fixes
+
+- **Dashboard statistics no longer disagree with the library** about hidden folders.
+- **Orphan label and path-alias rows are removed** when songs are deleted or trashed.
+- **Android Auto folder leaves are paged in SQL**, so browsing cost no longer grows with the library.
+- **Migration branches now run in version order.**
+
 ## v6.0.1
 
 Deep audit patch for the v6 feature set. No new feature.

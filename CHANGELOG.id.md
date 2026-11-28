@@ -1,5 +1,27 @@
 # Changelog
 
+## v7.0.0
+
+Rilis konsolidasi. Tanpa fitur baru. Fitur yang ada dibuat konsisten, dapat memulihkan diri, dan lebih ringan pada pustaka besar.
+
+## Peningkatan
+
+- **Satu aturan folder tersembunyi di semua tempat.** Dashboard, pemindai, pustaka, Auto DJ, dan Android Auto memakai predikat prefiks yang sama, termasuk perbedaan huruf.
+- **Database memulihkan diri setelah upgrade gagal.** Tabel dan kolom yang hilang dibuat ulang saat dibuka, dan semua indeks yang hilang dibuat kembali.
+- **Sampah dan hapus massal jadi satu transaksi dan satu rebuild**, bukan satu per lagu.
+- **Pencocokan M3U O(N + entri)** dengan satu indeks nama berkas, bukan memindai seluruh pustaka per baris.
+- **Lirik tidak lagi didekompresi setiap pustaka dimuat.** Baris pustaka dimuat tanpa kolom lirik dan layar yang membutuhkannya mengambil sendiri.
+- **Pengaturan widget di-cache.** Push pemutaran tidak lagi membaca preferensi tiap kali.
+- **Kurangi gerak diikuti** oleh transisi halaman lokal dan bilah A-Z.
+- **Gabung label dan hapus favorit massal kini butuh konfirmasi**, dan gabung yang tidak valid ditolak di lapisan database.
+
+## Perbaikan bug
+
+- **Statistik dashboard tidak lagi berbeda dengan pustaka** soal folder tersembunyi.
+- **Baris label dan alias jalur yatim dihapus** saat lagu dihapus atau masuk sampah.
+- **Lagu dalam folder Android Auto dihalaman langsung di SQL**, sehingga biaya telusur tidak bertambah mengikuti ukuran pustaka.
+- **Cabang migrasi kini berjalan sesuai urutan versi.**
+
 ## v6.0.1
 
 Patch audit mendalam untuk fitur v6. Tanpa fitur baru.

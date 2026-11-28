@@ -92,14 +92,6 @@ _ScanResult _processTracksIsolate(Map<String, dynamic> input) {
   final existingById = Map<Object?, Object?>.from(
       input['existingById'] as Map);
 
-  // Mirrors utils/format.dart folderOf so the exclusion check matches what
-  // the main-thread version did before the work moved into the isolate.
-  String folderOfPath(String filePath) {
-    final normalized = filePath.replaceAll(r'\', '/');
-    final idx = normalized.lastIndexOf('/');
-    return idx == -1 ? '' : normalized.substring(0, idx);
-  }
-
   String titleFromFilename(String path) {
     final normalized = path.replaceAll(r'\\', '/');
     final name = normalized.substring(normalized.lastIndexOf('/') + 1);
@@ -120,8 +112,7 @@ _ScanResult _processTracksIsolate(Map<String, dynamic> input) {
     // (Song.fromMap rejects an empty filePath), so drop it before it ever
     // reaches the DB instead of letting it blank the whole library.
     if (track.data.isEmpty) continue;
-    final folder = folderOfPath(track.data);
-    if (excluded.contains(folder)) continue;
+    if (isHiddenPath(track.data, excluded)) continue;
 
     final title = (track.title.isNotEmpty)
         ? track.title

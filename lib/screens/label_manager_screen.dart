@@ -76,7 +76,7 @@ class _LabelManagerScreenState extends State<LabelManagerScreen> {
                               ],
                             ),
                           );
-                          if (ok != true) return;
+                          if (ok != true || !mounted) return;
                           final next = controller.text.trim();
                           if (next.isEmpty || next == label) return;
                           await DBHelper.instance.renameLabel(label, next);
@@ -104,7 +104,26 @@ class _LabelManagerScreenState extends State<LabelManagerScreen> {
                               ],
                             ),
                           );
-                          if (target == null) return;
+                          if (target == null || !context.mounted) return;
+                          final labels = AppLocalizations.of(context)!;
+                          final ok = await showDialog<bool>(
+                            context: context,
+                            builder: (ctx) => AlertDialog(
+                              title: Text(V6.mergeLabel),
+                              content: Text(V6.mergeInto(target)),
+                              actions: [
+                                TextButton(
+                                  onPressed: () => Navigator.pop(ctx, false),
+                                  child: Text(labels.cancel),
+                                ),
+                                FilledButton(
+                                  onPressed: () => Navigator.pop(ctx, true),
+                                  child: Text(labels.delete),
+                                ),
+                              ],
+                            ),
+                          );
+                          if (ok != true || !mounted) return;
                           await DBHelper.instance.mergeLabels(label, target);
                           await _afterChange();
                         },
@@ -130,7 +149,7 @@ class _LabelManagerScreenState extends State<LabelManagerScreen> {
                               ],
                             ),
                           );
-                          if (ok != true) return;
+                          if (ok != true || !mounted) return;
                           await DBHelper.instance.deleteLabel(label);
                           await _afterChange();
                         },

@@ -311,8 +311,7 @@ class DashboardScreenState extends State<DashboardScreen> {
       // Otherwise the dashboard counts more songs than the library shows, and
       // "play all" would start songs the user deliberately hid.
       final excluded = await DBHelper.instance.getExcludedFolders();
-      bool visible(Song s) =>
-          excluded.isEmpty || !excluded.contains(folderOf(s.filePath));
+      bool visible(Song s) => !isHiddenPath(s.filePath, excluded);
       final allSongs =
           excluded.isEmpty ? dbSongs : dbSongs.where(visible).toList();
       final neverPlayed = excluded.isEmpty

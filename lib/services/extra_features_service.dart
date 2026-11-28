@@ -73,6 +73,16 @@ class WidgetSettingsService {
   static const _queueKey = 'widget_queue_len_v5';
   static const _styleKey = 'widget_compact_v5';
 
+  // Cached so playback pushes never hit SharedPreferences. Reloaded once at
+  // boot and whenever the settings screen writes a new value.
+  static int queueLengthSync = 5;
+  static bool compactSync = false;
+
+  static Future<void> reload() async {
+    queueLengthSync = await queueLength();
+    compactSync = await compact();
+  }
+
   static Future<int> queueLength() async {
     try {
       final prefs = await SharedPreferences.getInstance();
@@ -87,6 +97,7 @@ class WidgetSettingsService {
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setInt(_queueKey, length.clamp(3, 8));
+      queueLengthSync = length.clamp(3, 8);
     } catch (_) {}
   }
 
@@ -103,6 +114,7 @@ class WidgetSettingsService {
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setBool(_styleKey, value);
+      compactSync = value;
     } catch (_) {}
   }
 }

@@ -138,7 +138,7 @@ class LibraryProvider extends ChangeNotifier {
   Future<void> loadFromDb() async {
     // The stored sort option must be in place before the first sort.
     await _prefsFuture;
-    final all = await DBHelper.instance.getAllSongs();
+    final all = await DBHelper.instance.getAllSongs(includeLyrics: false);
     labels = await DBHelper.instance.getSongLabels();
     final excluded = await DBHelper.instance.getExcludedFolders();
     songs = excluded.isEmpty
@@ -711,15 +711,10 @@ class LibraryProvider extends ChangeNotifier {
   /// at once and bumps the version a single time.
   Future<int> deleteSongs(List<Song> toDelete) async {
     if (toDelete.isEmpty) return 0;
-    final deleted = <Song>[];
-    for (final song in toDelete) {
-      try {
-        await DBHelper.instance.deleteSong(song.id);
-        deleted.add(song);
-      } catch (_) {
-        // Keep going so one locked row does not abort the whole cleanup.
-      }
-    }
+    final removed = await DBHelper.instance
+        .deleteSongsBulk([for (final song in toDelete) song.id]);
+    final removedIds = toDelete.take(removed).map((s) => s.id).toSet();
+    final deleted = toDelete.where((s) => removedIds.contains(s.id)).toList();
     _removeSongsFromMemory(deleted);
     if (deleted.isNotEmpty) {
       unawaited(PlayerService.instance
@@ -727,6 +722,20 @@ class LibraryProvider extends ChangeNotifier {
           .catchError((Object e) => debugPrint('Queue reconcile after bulk delete failed: $e')));
     }
     return deleted.length;
+  }
+
+  /// Move many songs into the trash with one commit and one rebuild.
+  Future<int> moveToTrashBulk(List<Song> songs) async {
+    if (songs.isEmpty) return 0;
+    final moved = await DBHelper.instance
+        .moveSongsToTrash([for (final song in songs) song.id]);
+    if (moved == 0) return 0;
+    final movedIds = songs.take(moved).map((s) => s.id).toSet();
+    _removeSongsFromMemory(songs.where((s) => movedIds.contains(s.id)).toList());
+    unawaited(PlayerService.instance
+        .onLibrarySongsRemoved(movedIds)
+        .catchError((Object e) => debugPrint('Bulk trash reconcile failed: $e')));
+    return moved;
   }
 
   /// Move a song into the local trash instead of dropping it permanently.

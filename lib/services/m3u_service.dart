@@ -62,6 +62,13 @@ class M3uService {
       );
     }
 
+    // Build the basename index once. The old per-entry scan was O(entries x
+    // library) and froze the UI on large imports.
+    final byName = <String, List<Song>>{};
+    for (final song in library) {
+      final name = p.basename(_normalizePath(song.filePath)).toLowerCase();
+      byName.putIfAbsent(name, () => <Song>[]).add(song);
+    }
     final matched = <Song>[];
     final seenIds = <int>{};
     var missing = 0;
@@ -70,12 +77,13 @@ class M3uService {
       final resolved = _resolveEntry(entry, baseDir);
       final normalized = _normalizePath(resolved);
       Song? hit = byPath[normalized];
-      hit ??= _matchByFileName(normalized, library);
+      final candidates = byName[p.basename(normalized).toLowerCase()] ?? const <Song>[];
+      hit ??= candidates.length == 1 ? candidates.first : null;
       if (hit == null) {
         // No path match and no single file name match: either the file is
         // gone or the name is shared by several songs. Either way guessing
         // would silently add the wrong track, so report it instead.
-        if (_countByFileName(normalized, library) > 1) {
+        if (candidates.length > 1) {
           ambiguous++;
         } else {
           missing++;
@@ -173,47 +181,6 @@ class M3uService {
     }
     return out.toLowerCase();
   }
-
-  // Fallback match on the file name only: entry matches when the
-  // library path ends with the entry file name. First hit wins.
-  static Song? _matchByFileName(String normalizedEntry, List<Song> library) {
-    final name = _basenameOf(normalizedEntry);
-    if (name.isEmpty) return null;
-    // Prefer an exact normalized path or a path ending in the same
-    // directory plus name.
-    final exact = library.cast<Song?>().firstWhere(
-          (s) => _normalizePath(s!.filePath) == normalizedEntry,
-          orElse: () => null,
-        );
-    if (exact != null) return exact;
-    // Fall back to the file name only when it is UNIQUE in the library.
-    // Returning the first of several same named files would silently add the
-    // wrong song to the playlist.
-    final byName = _allByFileName(normalizedEntry, library);
-    if (byName.length == 1) return byName.first;
-    return null;
-  }
-
-  /// Every library song whose path ends with the same file name.
-  static List<Song> _allByFileName(
-      String normalizedEntry, List<Song> library) {
-    final name = _basenameOf(normalizedEntry);
-    if (name.isEmpty) return const [];
-    final hits = <Song>[];
-    for (final song in library) {
-      final libPath = _normalizePath(song.filePath);
-      if (libPath == name ||
-          libPath.endsWith('/$name') ||
-          _basenameOf(libPath) == name) {
-        hits.add(song);
-      }
-    }
-    return hits;
-  }
-
-  /// How many library songs share this entry's file name.
-  static int _countByFileName(String normalizedEntry, List<Song> library) =>
-      _allByFileName(normalizedEntry, library).length;
 
   static String _basenameOf(String path) {
     final value = path.replaceAll('\\', '/');

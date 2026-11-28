@@ -596,9 +596,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
     );
     if (ok != true || !mounted) return;
     final lib = context.read<LibraryProvider>();
-    for (final song in songs) {
-      await lib.moveToTrash(song);
-    }
+    await lib.moveToTrashBulk(songs);
     _exitMultiSelect();
   }
 

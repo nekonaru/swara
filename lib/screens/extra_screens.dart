@@ -1618,6 +1618,25 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
   // Bulk remove the selected songs from favorites.
   Future<void> _bulkRemoveFavorites(
       LibraryProvider lib, List<Song> songs) async {
+    final l = AppLocalizations.of(context)!;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(l.libraryAddToFavorites),
+        content: Text(l.destructiveConfirmMessage('${songs.length}')),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(l.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(l.delete),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
     try {
       await lib.setFavoritesBulk(songs, false);
       if (!mounted) return;

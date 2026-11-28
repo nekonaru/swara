@@ -91,6 +91,7 @@ class _WidgetBridge {
     if (_initialized) return;
     _initialized = true;
     _channel.setMethodCallHandler(_onNativeCall);
+    await WidgetSettingsService.reload();
     try {
       await _channel.invokeMethod('notifyHandlerReady');
       // Cold start launched from a widget tap while the process was dead:
@@ -176,8 +177,8 @@ class _WidgetBridge {
         'positionMs': positionMs,
         'nextTitle': nextTitle,
         'queueJson': queueJson,
-        'queueLength': await WidgetSettingsService.queueLength(),
-        'compact': await WidgetSettingsService.compact(),
+        'queueLength': WidgetSettingsService.queueLengthSync,
+        'compact': WidgetSettingsService.compactSync,
       });
     } catch (e) {
       debugPrint('Widget state push failed: $e');

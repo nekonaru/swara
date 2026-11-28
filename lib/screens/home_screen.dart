@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../utils/motion.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'library_screen.dart';
@@ -357,7 +358,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
     Navigator.push(
       context,
       PageRouteBuilder(
-        transitionDuration: const Duration(milliseconds: 200),
+        transitionDuration: motionDuration(context, const Duration(milliseconds: 200)),
         pageBuilder: (context, anim, __) => const SearchScreen(),
         transitionsBuilder: (context, anim, __, child) =>
             FadeTransition(opacity: anim, child: child),
@@ -369,7 +370,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
     Navigator.push(
       context,
       PageRouteBuilder(
-        transitionDuration: const Duration(milliseconds: 200),
+        transitionDuration: motionDuration(context, const Duration(milliseconds: 200)),
         pageBuilder: (context, anim, __) => const SettingsScreen(),
         transitionsBuilder: (context, anim, __, child) =>
             FadeTransition(opacity: anim, child: child),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:swara/l10n/gen/app_localizations.dart';
+import '../utils/motion.dart';
 
 const List<String> kAllLetters = [
   '#', 'A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L',
@@ -59,10 +60,13 @@ class _AzScrollbarState extends State<AzScrollbar>
     super.initState();
     _fadeCtrl = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 120),
-      reverseDuration: const Duration(milliseconds: 200),
+      duration: motionDuration(context, const Duration(milliseconds: 120)),
+      reverseDuration: motionDuration(context, const Duration(milliseconds: 200)),
     );
-    _fadeAnim = CurvedAnimation(parent: _fadeCtrl, curve: Curves.easeOut);
+    _fadeAnim = CurvedAnimation(
+      parent: _fadeCtrl,
+      curve: reduceMotion(context) ? Curves.linear : Curves.easeOut,
+    );
   }
 
   @override

@@ -5,7 +5,6 @@ import 'package:swara/l10n/v6_strings.dart';
 
 import '../models/song.dart';
 import '../providers/language_provider.dart';
-import '../utils/format.dart';
 import 'db_helper.dart';
 import 'player_service.dart';
 
@@ -224,12 +223,8 @@ class SwaraBrowseCatalog {
       } catch (_) {
         return const <MediaItem>[];
       }
-      final rows = (await DBHelper.instance.getSongSummaries())
-          .where((s) =>
-              folderOf(s.filePath) == folder ||
-              isHiddenPath(s.filePath, {folder}))
-          .skip(offset)
-          .take(pageSize);
+      final rows = await DBHelper.instance.getSongsByFolderPage(
+          folder, limit: pageSize, offset: offset);
       return [for (final song in rows) _leaf(song)];
     }
     if (parentId == catSongs) {

@@ -53,6 +53,7 @@ class DBHelper {
       onOpen: (db) async {
         // onOpen runs after the transaction is committed, so the tables are
         // guaranteed to exist. This is where the indexes are created.
+        await _ensureSchema(db);
         await _ensureIndexes(db);
       },
       onCreate: (db, version) async {
@@ -457,14 +458,6 @@ class DBHelper {
             }
           }
         }
-        if (oldVersion < 18) {
-          if (!await _hasColumn(db, 'songs', 'rating')) {
-            // Never swallow this error: marking the database as v18 without
-            // the column would break every later rating read permanently.
-            await db.execute(
-                'ALTER TABLE songs ADD COLUMN rating INTEGER DEFAULT 0');
-          }
-        }
         if (oldVersion < 17) {
           for (final sql in <String>[
             '''CREATE TABLE IF NOT EXISTS song_labels(
@@ -477,11 +470,15 @@ class DBHelper {
               deletedAt TEXT
             )''',
           ]) {
-            try {
-              await db.execute(sql);
-            } catch (e) {
-              debugPrint('DBHelper: v17 migration failed: $e');
-            }
+            await db.execute(sql);
+          }
+        }
+        if (oldVersion < 18) {
+          if (!await _hasColumn(db, 'songs', 'rating')) {
+            // Never swallow this error: marking the database as v18 without
+            // the column would break every later rating read permanently.
+            await db.execute(
+                'ALTER TABLE songs ADD COLUMN rating INTEGER DEFAULT 0');
           }
         }
         // No automatic prune of listening_entries here. Besides deleting
@@ -584,7 +581,73 @@ class DBHelper {
         'idx_songs_favorite ON songs(isFavorite) WHERE isFavorite = 1',
     'idx_songs_scanned': 'CREATE INDEX IF NOT EXISTS '
         'idx_songs_scanned ON songs(metadataScanned) WHERE metadataScanned = 1',
+    // v6/v7 hot paths: rating filters, genre browse, label browse and trash.
+    'idx_songs_rating': 'CREATE INDEX IF NOT EXISTS '
+        'idx_songs_rating ON songs(rating) WHERE rating > 0',
+    'idx_songs_genre_nocase': 'CREATE INDEX IF NOT EXISTS '
+        'idx_songs_genre_nocase ON songs(genre COLLATE NOCASE)',
+    'idx_song_labels_label': 'CREATE INDEX IF NOT EXISTS '
+        'idx_song_labels_label ON song_labels(label)',
+    'idx_trash_deleted_at': 'CREATE INDEX IF NOT EXISTS '
+        'idx_trash_deleted_at ON trash_songs(deletedAt)',
+    'idx_bookmarks_song': 'CREATE INDEX IF NOT EXISTS '
+        'idx_bookmarks_song ON song_bookmarks(songId)',
+    'idx_path_aliases_song': 'CREATE INDEX IF NOT EXISTS '
+        'idx_path_aliases_song ON song_path_aliases(songId)',
+    // Plain BINARY indexes for GROUP BY artist/genre/region aggregations.
+    'idx_songs_artist': 'CREATE INDEX IF NOT EXISTS '
+        'idx_songs_artist ON songs(artist)',
+    'idx_songs_genre': 'CREATE INDEX IF NOT EXISTS '
+        'idx_songs_genre ON songs(genre)',
+    'idx_songs_region': 'CREATE INDEX IF NOT EXISTS '
+        'idx_songs_region ON songs(region)',
   };
+
+  /// Repair missing tables and columns after an interrupted upgrade. Indexes
+  /// already have their own repair pass; schema DDL did not, so a low-storage
+  /// failure during a migration could permanently disable a feature.
+  static Future<void> _ensureSchema(Database db) async {
+    const statements = <String>[
+      'CREATE TABLE IF NOT EXISTS song_labels('
+          'songId INTEGER PRIMARY KEY, label TEXT DEFAULT \'\')',
+      'CREATE TABLE IF NOT EXISTS trash_songs('
+          'songId INTEGER PRIMARY KEY, payload TEXT, deletedAt TEXT)',
+      'CREATE TABLE IF NOT EXISTS song_bookmarks('
+          'id INTEGER PRIMARY KEY AUTOINCREMENT, songId INTEGER, '
+          'positionMs INTEGER, label TEXT DEFAULT \'\', createdAt TEXT)',
+      'CREATE TABLE IF NOT EXISTS song_path_aliases('
+          'id INTEGER PRIMARY KEY AUTOINCREMENT, songId INTEGER, path TEXT, '
+          'basename TEXT, changedAt TEXT)',
+      'CREATE TABLE IF NOT EXISTS song_playback_settings('
+          'songId INTEGER PRIMARY KEY, gainDb REAL DEFAULT 0, '
+          'skipStartMs INTEGER DEFAULT 0, skipEndMs INTEGER DEFAULT 0)',
+      'CREATE TABLE IF NOT EXISTS folder_playback_settings('
+          'folderPath TEXT PRIMARY KEY, gainDb REAL DEFAULT 0, '
+          'skipStartMs INTEGER DEFAULT 0, skipEndMs INTEGER DEFAULT 0)',
+      'CREATE TABLE IF NOT EXISTS synced_lyrics('
+          'songId INTEGER PRIMARY KEY, lrc TEXT, fetchedAt TEXT, '
+          'offsetMs INTEGER DEFAULT 0)',
+      'CREATE TABLE IF NOT EXISTS metadata_cache('
+          'query TEXT PRIMARY KEY, response TEXT, fetchedAt TEXT)',
+    ];
+    for (final sql in statements) {
+      try {
+        await db.execute(sql);
+      } catch (_) {}
+    }
+    for (final entry in const [
+      ('songs', 'rating', 'ALTER TABLE songs ADD COLUMN rating INTEGER DEFAULT 0'),
+      ('songs', 'lastPlayedAt', 'ALTER TABLE songs ADD COLUMN lastPlayedAt TEXT'),
+      ('playlists', 'rule', 'ALTER TABLE playlists ADD COLUMN rule TEXT'),
+      ('playlists', 'folder', "ALTER TABLE playlists ADD COLUMN folder TEXT DEFAULT ''"),
+    ]) {
+      if (!await _hasColumn(db, entry.$1, entry.$2)) {
+        try {
+          await db.execute(entry.$3);
+        } catch (_) {}
+      }
+    }
+  }
 
   /// Make sure every index exists. Called from onOpen, which sqflite runs after
   /// the migration transaction is committed, so the tables are guaranteed to
@@ -773,9 +836,19 @@ class DBHelper {
     return out;
   }
 
-  Future<List<Song>> getAllSongs() async {
+  Future<List<Song>> getAllSongs({bool includeLyrics = true}) async {
     final database = await db;
-    final rows = await database.query('songs', orderBy: 'title ASC');
+    final rows = await database.query(
+      'songs',
+      columns: includeLyrics
+          ? null
+          : const [
+              'id', 'filePath', 'title', 'artist', 'album', 'genre', 'region',
+              'albumArtPath', 'albumArtUrl', 'durationMs', 'isFavorite',
+              'lastPlayedAt', 'addedAt', 'metadataScanned', 'rating',
+            ],
+      orderBy: 'title ASC',
+    );
     return await _songsFromRows(rows);
   }
 
@@ -1021,6 +1094,34 @@ class DBHelper {
         where: 'playlistId = ?', whereArgs: [playlistId]);
   }
 
+  /// Delete many songs and all child rows in one transaction.
+  Future<int> deleteSongsBulk(List<int> ids) async {
+    if (ids.isEmpty) return 0;
+    final database = await db;
+    var deleted = 0;
+    await database.transaction((txn) async {
+      for (final id in ids) {
+        final rows = await txn.query('songs',
+            columns: ['id'], where: 'id = ?', whereArgs: [id], limit: 1);
+        if (rows.isEmpty) continue;
+        await txn.delete('songs', where: 'id = ?', whereArgs: [id]);
+        for (final table in const [
+          'playlist_songs',
+          'listening_entries',
+          'synced_lyrics',
+          'song_bookmarks',
+          'song_playback_settings',
+          'song_labels',
+          'song_path_aliases',
+        ]) {
+          await txn.delete(table, where: 'songId = ?', whereArgs: [id]);
+        }
+        deleted++;
+      }
+    });
+    return deleted;
+  }
+
   Future<void> deleteSong(int id) async {
     final database = await db;
     // One transaction so a crash between deletes cannot leave a half-deleted
@@ -1034,6 +1135,9 @@ class DBHelper {
       await txn.delete('synced_lyrics', where: 'songId = ?', whereArgs: [id]);
       await txn.delete('song_bookmarks', where: 'songId = ?', whereArgs: [id]);
       await txn.delete('song_playback_settings',
+          where: 'songId = ?', whereArgs: [id]);
+      await txn.delete('song_labels', where: 'songId = ?', whereArgs: [id]);
+      await txn.delete('song_path_aliases',
           where: 'songId = ?', whereArgs: [id]);
     });
   }
@@ -2001,6 +2105,25 @@ class DBHelper {
         .toList();
   }
 
+  /// Paged songs in one folder subtree, resolved in SQL instead of scanning
+  /// every song in Dart on each Android Auto page.
+  Future<List<Song>> getSongsByFolderPage(
+    String folder, {
+    required int limit,
+    required int offset,
+  }) async {
+    final database = await db;
+    final normalized = _normalizedFolders({folder}).firstOrNull;
+    if (normalized == null) return const <Song>[];
+    final rows = await database.rawQuery(
+      'SELECT * FROM songs WHERE filePath = ? '
+      "OR filePath LIKE ? ESCAPE '\\' "
+      'ORDER BY title COLLATE NOCASE ASC LIMIT ? OFFSET ?',
+      [folder, '${_escapeLike(normalized)}/%', limit, offset],
+    );
+    return _songsFromRows(rows);
+  }
+
   Future<List<Song>> getSongsByGenre(
     String genre, {
     required int limit,
@@ -2572,6 +2695,11 @@ class DBHelper {
   }
 
   Future<void> mergeLabels(String from, String into) async {
+    if (from.trim().isEmpty ||
+        into.trim().isEmpty ||
+        from.trim() == into.trim()) {
+      return;
+    }
     final database = await db;
     await database.transaction((txn) async {
       final rows = await txn.query('song_labels',
@@ -2791,10 +2919,7 @@ class DBHelper {
     return out;
   }
 
-  Future<bool> moveSongToTrash(int songId) async {
-    final database = await db;
-    try {
-      return await database.transaction((txn) async {
+  Future<bool> _moveSongToTrashInTxn(DatabaseExecutor txn, int songId) async {
         final songRows = await txn.query('songs',
             where: 'id = ?', whereArgs: [songId], limit: 1);
         if (songRows.isEmpty) return false;
@@ -2833,11 +2958,35 @@ class DBHelper {
             where: 'songId = ?', whereArgs: [songId]);
         await txn.delete('song_labels',
             where: 'songId = ?', whereArgs: [songId]);
-        return true;
-      });
+        await txn.delete('song_path_aliases',
+            where: 'songId = ?', whereArgs: [songId]);
+    return true;
+  }
+
+  Future<bool> moveSongToTrash(int songId) async {
+    final database = await db;
+    try {
+      return await database.transaction(
+          (txn) => _moveSongToTrashInTxn(txn, songId));
     } catch (_) {
       return false;
     }
+  }
+
+  /// Move many songs to the trash in one transaction. The old bulk path
+  /// opened one transaction and notified the UI once per song.
+  Future<int> moveSongsToTrash(List<int> ids) async {
+    if (ids.isEmpty) return 0;
+    final database = await db;
+    var moved = 0;
+    try {
+      await database.transaction((txn) async {
+        for (final id in ids) {
+          if (await _moveSongToTrashInTxn(txn, id)) moved++;
+        }
+      });
+    } catch (_) {}
+    return moved;
   }
 
   Future<bool> restoreFromTrash(int songId) async {
