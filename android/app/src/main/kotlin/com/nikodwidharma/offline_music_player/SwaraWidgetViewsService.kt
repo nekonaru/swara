@@ -8,10 +8,13 @@ import org.json.JSONArray
 
 class SwaraWidgetViewsService : RemoteViewsService() {
     override fun onGetViewFactory(intent: Intent): RemoteViewsFactory =
-        SwaraWidgetViewsFactory(applicationContext)
+        SwaraWidgetViewsFactory(applicationContext, intent.getIntExtra("widget_id", -1))
 }
 
-class SwaraWidgetViewsFactory(private val context: Context) :
+class SwaraWidgetViewsFactory(
+    private val context: Context,
+    private val widgetId: Int,
+) :
     RemoteViewsService.RemoteViewsFactory {
 
     private data class Entry(
@@ -33,7 +36,14 @@ class SwaraWidgetViewsFactory(private val context: Context) :
             Context.MODE_PRIVATE,
         )
         val raw = prefs.getString(SwaraWidgetProvider.KEY_QUEUE, "[]") ?: "[]"
-        val limit = prefs.getInt("widget_queue_len_v5", 5).coerceIn(3, 8)
+        val limit = if (widgetId >= 0) {
+            prefs.getInt(
+                "widget_queue_len_v5_$widgetId",
+                prefs.getInt("widget_queue_len_v5", 5),
+            )
+        } else {
+            prefs.getInt("widget_queue_len_v5", 5)
+        }.coerceIn(3, 8)
         val out = ArrayList<Entry>()
         try {
             val array = JSONArray(raw)

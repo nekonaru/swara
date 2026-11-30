@@ -15,7 +15,7 @@ void main() {
     final update = kt
         .split('fun updateAll(')[1]
         .split('private fun playSlotTemplate(')[0];
-    expect(update.contains('val views = buildViews(context)'), isTrue);
+    expect(update.contains('buildViews(context, id)'), isTrue);
     expect(update.contains('if (queueChanged)'), isTrue);
     expect(update.contains('lastQueueJson'), isTrue);
     expect(kt.contains('cachedArtPath'), isTrue);

@@ -158,7 +158,14 @@
 |-------|-----------|
 | **Cadangkan dan pulihkan** | Ekspor dan impor playlist, favorit dan riwayat, plus tag manual, lirik biasa, lirik sinkron, koreksi waktu, dan penanda yang dicocokkan lewat jalur file antarperangkat |
 | **Simpan backup ke file** | Simpan file JSON backup bercap waktu ke lokasi yang Anda pilih lewat pemilih file sistem dan lihat tanggal ekspor terakhir di Pengaturan |
-| **Label pengguna** | Beri nama lagu, saring berdasarkan label, beri label banyak lagu, dan ganti nama atau gabungkan label secara global |
+| **Catatan lagu** | Catatan pribadi per lagu, bisa dicari, tidak pernah ditulis ke berkas audio |
+| **Pencapaian** | Lencana lokal untuk rentetan, jumlah lagu, genre, dan target |
+| **Varian ikon peluncur** | Bawaan, Wave, dan Notasi, diganti dari Pengaturan |
+| **Widget per instance** | Tiap widget punya jumlah lagu berikutnya dan gaya ringkas sendiri |
+| **Tuning acakan** | Penggeser bobot kelangkaan dan kesegaran lagu |
+| **Preset antrean** | Simpan dan muat snapshot urutan putar bernama |
+| **Lirik karaoke** | Baris berwaktu besar dengan ketukan untuk cap waktu |
+| **Label pengguna** | Beri nama lagu, saring, beri label massal, ganti nama, gabungkan, dan beri warna |
 | **Rating bintang** | Beri rating 1 sampai 5 dan pakai dalam mode putar, Auto DJ, telusur, dan perintah suara |
 | **Acakan adil** | Opsi agar artis yang sama tidak berurutan |
 | **Auto DJ** | Susun antrean dari lagu belum diputar, rating tinggi, dan favorit dengan pratinjau lebih dulu |

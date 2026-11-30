@@ -21,6 +21,7 @@ import '../services/audio_effects_service.dart';
 import '../services/update_service.dart';
 import '../l10n/v5_strings.dart';
 import '../l10n/v6_strings.dart';
+import '../l10n/v8_strings.dart';
 import 'v5_extras_screen.dart';
 import '../services/equalizer_service.dart';
 import '../services/loudness_service.dart';
@@ -522,9 +523,33 @@ class _SettingsScreenState extends State<SettingsScreen> {
   // Export the library to JSON and show size + copy button in a dialog.
   Future<void> _exportData() async {
     if (_busyData) return;
-    setState(() => _busyData = true);
     try {
-      final json = await BackupService.exportLibrary();
+      final nameController = TextEditingController();
+      final l10nBefore = AppLocalizations.of(context)!;
+      final named = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: Text(V8.backupName),
+          content: TextField(
+            controller: nameController,
+            decoration: InputDecoration(labelText: V8.backupName),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: Text(l10nBefore.cancel),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: Text(l10nBefore.save),
+            ),
+          ],
+        ),
+      );
+      if (named != true || !mounted) return;
+      setState(() => _busyData = true);
+      final json = await BackupService.exportLibrary(
+          backupName: nameController.text.trim());
       if (!mounted) return;
       setState(() => _busyData = false);
       final l10n = AppLocalizations.of(context)!;
@@ -1199,7 +1224,35 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
           AnimatedBuilder(
             animation: PlayerService.instance,
-            builder: (context, _) => SwitchListTile(
+            builder: (context, _) => Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Slider(
+                  value: PlayerService.instance.rarityWeight,
+                  min: 0,
+                  max: 2,
+                  divisions: 8,
+                  label: PlayerService.instance.rarityWeight.toStringAsFixed(1),
+                  onChanged: (v) =>
+                      setState(() => PlayerService.instance
+                          .setShuffleWeights(
+                              rarity: v,
+                              freshness: PlayerService
+                                  .instance.freshnessWeight)),
+                ),
+                Slider(
+                  value: PlayerService.instance.freshnessWeight,
+                  min: 0,
+                  max: 2,
+                  divisions: 8,
+                  label: PlayerService.instance.freshnessWeight.toStringAsFixed(1),
+                  onChanged: (v) =>
+                      setState(() => PlayerService.instance
+                          .setShuffleWeights(
+                              rarity: PlayerService.instance.rarityWeight,
+                              freshness: v)),
+                ),
+                SwitchListTile(
               title: Text(V6.shuffleFair),
               subtitle: Text(V6.shuffleFairHint),
               secondary: const Icon(Icons.shuffle_on_outlined),
@@ -1207,6 +1260,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
               onChanged: (v) => setState(() {
                 PlayerService.instance.setFairShuffle(v);
               }),
+            ),
+              ],
             ),
           ),
           ListTile(

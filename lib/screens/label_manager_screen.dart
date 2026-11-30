@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../l10n/gen/app_localizations.dart';
 import '../l10n/v6_strings.dart';
+import '../l10n/v8_strings.dart';
 import '../providers/library_provider.dart';
 import '../services/db_helper.dart';
 
@@ -28,6 +29,35 @@ class _LabelManagerScreenState extends State<LabelManagerScreen> {
     _load();
   }
 
+  Future<void> _pickColor(String label) async {
+    const colors = <int>[
+      0xFF6750A4, 0xFF0066CC, 0xFF00897B, 0xFF2E7D32,
+      0xFFE65100, 0xFFC62828, 0xFF6A1B9A, 0xFFAD1457,
+    ];
+    final picked = await showDialog<int>(
+      context: context,
+      builder: (ctx) => SimpleDialog(
+        title: Text(V8.labelColors),
+        children: [
+          for (final value in colors)
+            SimpleDialogOption(
+              onPressed: () => Navigator.pop(ctx, value),
+              child: Row(
+                children: [
+                  CircleAvatar(
+                      backgroundColor: Color(value), radius: 10),
+                  const SizedBox(width: 12),
+                  Text(value.toRadixString(16).toUpperCase()),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+    if (picked == null) return;
+    await DBHelper.instance.setLabelColor(label, picked);
+  }
+
   Future<void> _afterChange() async {
     await context.read<LibraryProvider>().loadFromDb();
     await _load();
@@ -50,6 +80,11 @@ class _LabelManagerScreenState extends State<LabelManagerScreen> {
                   trailing: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
+                      IconButton(
+                        icon: const Icon(Icons.palette_outlined),
+                        tooltip: V8.labelColors,
+                        onPressed: () => _pickColor(label),
+                      ),
                       IconButton(
                         icon: const Icon(Icons.edit_outlined),
                         tooltip: V6.renameLabel,

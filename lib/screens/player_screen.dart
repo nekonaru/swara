@@ -3,6 +3,7 @@ import '../utils/motion.dart';
 import 'package:flutter/material.dart';
 import 'package:swara/l10n/gen/app_localizations.dart';
 import 'package:swara/l10n/v5_strings.dart';
+import 'package:swara/l10n/v8_strings.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:provider/provider.dart';
 import '../models/song.dart';
@@ -30,6 +31,7 @@ class _PlayerScreenState extends State<PlayerScreen>
     with TickerProviderStateMixin {
   final _player = PlayerService.instance;
   bool _showLyrics = false;
+  bool _karaokeMode = false;
   bool _isFetchingLyrics = false;
   // Drag distance for the dismiss swipe, as a notifier so pointer events
   // repaint only the translate/opacity wrapper, never the whole scaffold.
@@ -1095,6 +1097,13 @@ class _PlayerScreenState extends State<PlayerScreen>
           ),
         ),
         _buildLrcOffsetControl(),
+        if (hasSynced && _syncedMode)
+          FilterChip(
+            label: Text(V8.karaoke),
+            avatar: const Icon(Icons.text_fields, size: 14),
+            selected: _karaokeMode,
+            onSelected: (_) => setState(() => _karaokeMode = !_karaokeMode),
+          ),
         Expanded(child: body),
       ],
     );
@@ -1180,31 +1189,62 @@ class _PlayerScreenState extends State<PlayerScreen>
   /// Every row uses the same fixed [_kLrcLineHeight] and the list sets
   /// itemExtent to match, so the offset math in [_scrollToLrcLine] stays
   /// exact no matter how long the lyrics are.
+  Future<void> _stampSyncedLine(int index) async {
+    final song = _player.currentSong;
+    if (song == null || index < 0 || index >= _lrcLines.length) return;
+    final lrc = await DBHelper.instance.getSyncedLyrics(song.id);
+    if (lrc == null || lrc.isEmpty) return;
+    final lines = parseLrc(lrc);
+    if (index >= lines.length) return;
+    final offset = await DBHelper.instance.getSyncedLyricOffset(song.id);
+    final raw = _player.positionForWidget - offset;
+    final ms = raw < 0 ? 0 : raw;
+    lines[index] = LrcLine(
+        timeMs: ms, text: lines[index].text);
+    String two(int n) => n.toString().padLeft(2, '0');
+    final buffer = StringBuffer();
+    for (final line in lines) {
+      final minutes = line.timeMs ~/ 60000;
+      final seconds = (line.timeMs ~/ 1000) % 60;
+      final centis = (line.timeMs % 1000) ~/ 10;
+      buffer.writeln(
+          '[${two(minutes)}:${two(seconds)}.${two(centis)}]${line.text}');
+    }
+    await DBHelper.instance.setSyncedLyrics(song.id, buffer.toString(),
+        offsetMs: offset);
+    _lrcSongId = -1;
+    _maybeLoadSyncedLyrics(song);
+  }
+
   Widget _buildSyncedLyricsView() {
     return ListView.builder(
       key: ValueKey('synced_$_lrcSongId'),
       controller: _lrcScrollController,
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
       itemCount: _lrcLines.length,
-      itemExtent: _kLrcLineHeight,
+      itemExtent: _karaokeMode ? _kLrcLineHeight * 1.8 : _kLrcLineHeight,
       itemBuilder: (context, i) {
         final line = _lrcLines[i];
         final active = i == _lrcIndex;
         return Container(
           alignment: Alignment.center,
-          child: Text(
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: _karaokeMode ? () => _stampSyncedLine(i) : null,
+            child: Text(
             line.text,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
             textAlign: TextAlign.center,
             style: TextStyle(
               // Fixed size so the row height never depends on the content.
-              fontSize: 16,
+              fontSize: _karaokeMode ? 26 : 16,
               height: 1.25,
               fontWeight: active ? FontWeight.bold : FontWeight.normal,
               color: active
                   ? Theme.of(context).colorScheme.primary
                   : Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
             ),
           ),
         );

@@ -14,6 +14,7 @@ import java.util.concurrent.RejectedExecutionException
 class MainActivity : AudioServiceFragmentActivity() {
     private var widgetChannel: MethodChannel? = null
     private var shareChannel: MethodChannel? = null
+    private var iconChannel: MethodChannel? = null
     private val pendingImportUris = ArrayList<String>()
     private var shareHandlerReady = false
     // Widget rebinds touch RemoteViews and the widget manager; keep that
@@ -102,9 +103,9 @@ class MainActivity : AudioServiceFragmentActivity() {
             "swara/widget",
         ).apply {
             setMethodCallHandler { call, result ->
+                val args = call.arguments as? Map<*, *>
                 when (call.method) {
                     "updateWidget" -> {
-                        val args = call.arguments as? Map<*, *>
                         val title = args?.get("title") as? String ?: "Swara"
                         val artist = args?.get("artist") as? String ?: ""
                         val playing = args?.get("playing") as? Boolean ?: false
@@ -140,6 +141,31 @@ class MainActivity : AudioServiceFragmentActivity() {
                     }
                     "clearArtMemo" -> {
                         SwaraWidgetProvider.invalidateArt()
+                        result.success(null)
+                    }
+                    "getWidgetIds" -> {
+                        result.success(
+                            SwaraWidgetProvider.getWidgetIds(applicationContext).toList())
+                    }
+                    "getWidgetConfig" -> {
+                        val id = (args?.get("id") as? Number)?.toInt() ?: -1
+                        val prefs = applicationContext.getSharedPreferences(
+                            SwaraWidgetProvider.PREFS, android.content.Context.MODE_PRIVATE)
+                        result.success(mapOf(
+                            "length" to prefs.getInt(
+                                "widget_queue_len_v5_$id", prefs.getInt("widget_queue_len_v5", 5)),
+                            "compact" to prefs.getBoolean(
+                                "widget_compact_v5_$id", prefs.getBoolean("widget_compact_v5", false)),
+                        ))
+                    }
+                    "setWidgetConfig" -> {
+                        val id = (args?.get("id") as? Number)?.toInt() ?: -1
+                        val length = (args?.get("length") as? Number)?.toInt() ?: 5
+                        val compact = args?.get("compact") as? Boolean ?: false
+                        if (id >= 0) {
+                            SwaraWidgetProvider.setWidgetConfig(
+                                applicationContext, id, length, compact)
+                        }
                         result.success(null)
                     }
                     "getInitialAction" -> {
@@ -195,6 +221,42 @@ class MainActivity : AudioServiceFragmentActivity() {
                         }
                     }
                     else -> result.notImplemented()
+                }
+            }
+        }
+        // Home-screen icon variants. Only one launcher entry stays enabled.
+        iconChannel = MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            "swara/app_icon",
+        ).apply {
+            setMethodCallHandler { call, result ->
+                if (call.method != "setIcon") {
+                    result.notImplemented()
+                    return@setMethodCallHandler
+                }
+                val key = call.argument<String>("key") ?: "default"
+                val pm = packageManager
+                val aliases = mapOf(
+                    "default" to "$packageName.MainActivity",
+                    "wave" to "$packageName.AliasWave",
+                    "note" to "$packageName.AliasNote",
+                )
+                val flags = android.content.pm.PackageManager.DONT_KILL_APP
+                try {
+                    for ((name, enable) in aliases) {
+                        pm.setComponentEnabledSetting(
+                            android.content.ComponentName(this@MainActivity, name),
+                            if (name == (aliases[key] ?: aliases["default"])) {
+                                android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED
+                            } else {
+                                android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED
+                            },
+                            flags,
+                        )
+                    }
+                    result.success(null)
+                } catch (e: Exception) {
+                    result.error("icon_failed", e.message, null)
                 }
             }
         }

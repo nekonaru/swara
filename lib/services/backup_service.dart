@@ -159,7 +159,7 @@ class BackupService {
   // The reads run inside one transaction so the exported snapshot is
   // consistent: writes cannot interleave between the favorites read and
   // the history read.
-  static Future<String> exportLibrary() async {
+  static Future<String> exportLibrary({String? backupName}) async {
     // Preferences are bundled so a reinstall can restore the user's tunings
     // (EQ curves, crossfade, speeds, theme) along with the library data.
     final prefs = await SharedPreferences.getInstance();
@@ -307,6 +307,7 @@ class BackupService {
     final folderSettings = await DBHelper.instance.getAllFolderPlaybackSettings();
     final payload = {
       'version': kBackupFormatVersion,
+      'backupName': backupName?.trim() ?? '',
       'exportedAt': DateTime.now().toIso8601String(),
       'playlists': playlistsJson,
       'favorites': favoriteIds,

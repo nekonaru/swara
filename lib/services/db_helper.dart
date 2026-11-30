@@ -43,7 +43,7 @@ class DBHelper {
     final path = p.join(dbPath, 'music_app.db');
     return openDatabase(
       path,
-      version: 18,
+      version: 19,
       onConfigure: (db) async {
         // sqflite calls onConfigure before it opens the migration transaction,
         // which is the only window where the journal mode can still be
@@ -75,6 +75,46 @@ class DBHelper {
             addedAt TEXT,
             metadataScanned INTEGER DEFAULT 0,
             rating INTEGER DEFAULT 0
+          )
+        ''');
+        await db.execute('''
+          CREATE TABLE song_notes(
+            songId INTEGER PRIMARY KEY,
+            note TEXT DEFAULT '',
+            updatedAt TEXT
+          )
+        ''');
+        await db.execute('''
+          CREATE TABLE queue_presets(
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            name TEXT UNIQUE,
+            songIds TEXT,
+            createdAt TEXT
+          )
+        ''');
+        await db.execute('''
+          CREATE TABLE artist_profiles(
+            artist TEXT PRIMARY KEY,
+            gainDb REAL DEFAULT 0,
+            skipStartMs INTEGER DEFAULT 0,
+            skipEndMs INTEGER DEFAULT 0,
+            speed REAL DEFAULT 1
+          )
+        ''');
+        await db.execute('''
+          CREATE TABLE label_colors(
+            label TEXT PRIMARY KEY,
+            color INTEGER DEFAULT 0
+          )
+        ''');
+        await db.execute('''
+          CREATE TABLE metadata_history(
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            songId INTEGER,
+            field TEXT,
+            oldValue TEXT,
+            newValue TEXT,
+            changedAt TEXT
           )
         ''');
         await db.execute('''
@@ -458,6 +498,27 @@ class DBHelper {
             }
           }
         }
+        if (oldVersion < 19) {
+          for (final sql in <String>[
+            'CREATE TABLE IF NOT EXISTS song_notes('
+                'songId INTEGER PRIMARY KEY, note TEXT DEFAULT \'\', '
+                'updatedAt TEXT)',
+            'CREATE TABLE IF NOT EXISTS queue_presets('
+                'id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT UNIQUE, '
+                'songIds TEXT, createdAt TEXT)',
+            'CREATE TABLE IF NOT EXISTS artist_profiles('
+                'artist TEXT PRIMARY KEY, gainDb REAL DEFAULT 0, '
+                'skipStartMs INTEGER DEFAULT 0, skipEndMs INTEGER DEFAULT 0, '
+                'speed REAL DEFAULT 1)',
+            'CREATE TABLE IF NOT EXISTS metadata_history('
+                'id INTEGER PRIMARY KEY AUTOINCREMENT, songId INTEGER, '
+                'field TEXT, oldValue TEXT, newValue TEXT, changedAt TEXT)',
+            'CREATE TABLE IF NOT EXISTS label_colors('
+                'label TEXT PRIMARY KEY, color INTEGER DEFAULT 0)',
+          ]) {
+            await db.execute(sql);
+          }
+        }
         if (oldVersion < 17) {
           for (final sql in <String>[
             '''CREATE TABLE IF NOT EXISTS song_labels(
@@ -601,6 +662,10 @@ class DBHelper {
         'idx_songs_genre ON songs(genre)',
     'idx_songs_region': 'CREATE INDEX IF NOT EXISTS '
         'idx_songs_region ON songs(region)',
+    'idx_notes_updated': 'CREATE INDEX IF NOT EXISTS '
+        'idx_notes_updated ON song_notes(updatedAt)',
+    'idx_metadata_history_song': 'CREATE INDEX IF NOT EXISTS '
+        'idx_metadata_history_song ON metadata_history(songId, changedAt)',
   };
 
   /// Repair missing tables and columns after an interrupted upgrade. Indexes
@@ -629,6 +694,20 @@ class DBHelper {
           'offsetMs INTEGER DEFAULT 0)',
       'CREATE TABLE IF NOT EXISTS metadata_cache('
           'query TEXT PRIMARY KEY, response TEXT, fetchedAt TEXT)',
+      'CREATE TABLE IF NOT EXISTS song_notes('
+          'songId INTEGER PRIMARY KEY, note TEXT DEFAULT \'\', updatedAt TEXT)',
+      'CREATE TABLE IF NOT EXISTS queue_presets('
+          'id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT UNIQUE, '
+          'songIds TEXT, createdAt TEXT)',
+      'CREATE TABLE IF NOT EXISTS artist_profiles('
+          'artist TEXT PRIMARY KEY, gainDb REAL DEFAULT 0, '
+          'skipStartMs INTEGER DEFAULT 0, skipEndMs INTEGER DEFAULT 0, '
+          'speed REAL DEFAULT 1)',
+      'CREATE TABLE IF NOT EXISTS metadata_history('
+          'id INTEGER PRIMARY KEY AUTOINCREMENT, songId INTEGER, field TEXT, '
+          'oldValue TEXT, newValue TEXT, changedAt TEXT)',
+      'CREATE TABLE IF NOT EXISTS label_colors('
+          'label TEXT PRIMARY KEY, color INTEGER DEFAULT 0)',
     ];
     for (final sql in statements) {
       try {
@@ -1355,15 +1434,23 @@ class DBHelper {
   }
 
   Future<List<Song>> getSongsInPlaylistPage(int playlistId,
-      {required int limit, required int offset}) async {
+      {required int limit,
+      required int offset,
+      Set<String>? excludedFolders}) async {
     final database = await db;
+    final where = <String>['ps.playlistId = ?'];
+    final args = <Object?>[playlistId];
+    for (final folder in _normalizedFolders(excludedFolders)) {
+      where.add("s.filePath NOT LIKE ? ESCAPE '\\'");
+      args.add('${_escapeLike(folder)}/%');
+    }
     final rows = await database.rawQuery('''
       SELECT s.* FROM songs s
       JOIN playlist_songs ps ON ps.songId = s.id
-      WHERE ps.playlistId = ?
+      WHERE ${where.join(' AND ')}
       ORDER BY ps.position ASC, ps.addedAt ASC
       LIMIT ? OFFSET ?
-    ''', [playlistId, limit, offset < 0 ? 0 : offset]);
+    ''', [...args, limit, offset < 0 ? 0 : offset]);
     return await _songsFromRows(rows);
   }
 
@@ -1610,6 +1697,25 @@ class DBHelper {
       [start],
     );
     return rows;
+  }
+
+  /// Milliseconds played per weekday (1..7) and hour (0..23).
+  Future<Map<(int, int), int>> getHourWeekdayMatrix() async {
+    final database = await db;
+    final rows = await database.rawQuery(
+      'SELECT CAST(strftime("%w", timestamp) AS INTEGER) AS weekday, '
+      'CAST(strftime("%H", timestamp) AS INTEGER) AS hour, '
+      'SUM(listenedMs) AS ms FROM listening_entries GROUP BY weekday, hour',
+    );
+    final out = <(int, int), int>{};
+    for (final row in rows) {
+      final day = (row['weekday'] as num?)?.toInt();
+      final hour = (row['hour'] as num?)?.toInt();
+      final ms = (row['ms'] as num?)?.toInt();
+      if (day == null || hour == null || ms == null) continue;
+      out[(day == 0 ? 7 : day, hour)] = ms;
+    }
+    return out;
   }
 
   Future<Map<int, int>> getHourlyDistribution() async {
@@ -2658,6 +2764,146 @@ class DBHelper {
     final database = await db;
     await database.delete('song_bookmarks',
         where: 'id = ?', whereArgs: [bookmarkId]);
+  }
+
+  // ---------- v8 helpers ----------
+
+  Future<String> getNote(int songId) async {
+    final database = await db;
+    final rows = await database.query('song_notes',
+        columns: ['note'], where: 'songId = ?', whereArgs: [songId], limit: 1);
+    return rows.isEmpty ? '' : (rows.first['note'] as String?) ?? '';
+  }
+
+  Future<void> setLabelColor(String label, int color) async {
+    final database = await db;
+    await database.insert('label_colors', {'label': label, 'color': color},
+        conflictAlgorithm: ConflictAlgorithm.replace);
+  }
+
+  Future<void> setNote(int songId, String note) async {
+    final database = await db;
+    final value = note.trim();
+    if (value.isEmpty) {
+      await database.delete('song_notes',
+          where: 'songId = ?', whereArgs: [songId]);
+      return;
+    }
+    await database.insert('song_notes', {
+      'songId': songId,
+      'note': value,
+      'updatedAt': DateTime.now().toIso8601String(),
+    }, conflictAlgorithm: ConflictAlgorithm.replace);
+  }
+
+  Future<List<(String, int)>> searchNotes(String query) async {
+    final database = await db;
+    final pattern = '%${_escapeLike(query)}%';
+    final rows = await database.rawQuery(
+      'SELECT n.songId, n.note FROM song_notes n WHERE n.note LIKE ? '
+      "ESCAPE '\\' ORDER BY n.updatedAt DESC LIMIT 200",
+      [pattern],
+    );
+    return [
+      for (final row in rows)
+        ((row['note'] as String?) ?? '', (row['songId'] as num?)?.toInt() ?? 0),
+    ];
+  }
+
+  Future<List<(int, String)>> getQueuePresets() async {
+    final database = await db;
+    final rows = await database.query('queue_presets',
+        columns: ['id', 'name'], orderBy: 'name COLLATE NOCASE ASC');
+    return [
+      for (final row in rows)
+        ((row['id'] as num).toInt(), (row['name'] as String?) ?? ''),
+    ];
+  }
+
+  Future<void> saveQueuePreset(String name, List<int> songIds) async {
+    final database = await db;
+    await database.insert('queue_presets', {
+      'name': name.trim(),
+      'songIds': songIds.join(','),
+      'createdAt': DateTime.now().toIso8601String(),
+    }, conflictAlgorithm: ConflictAlgorithm.replace);
+  }
+
+  Future<List<int>> loadQueuePreset(int id) async {
+    final database = await db;
+    final rows = await database.query('queue_presets',
+        columns: ['songIds'], where: 'id = ?', whereArgs: [id], limit: 1);
+    if (rows.isEmpty) return const <int>[];
+    return [
+      for (final token in ((rows.first['songIds'] as String?) ?? '').split(','))
+        if (int.tryParse(token) != null) int.parse(token),
+    ];
+  }
+
+  Future<void> deleteQueuePreset(int id) async {
+    final database = await db;
+    await database.delete('queue_presets',
+        where: 'id = ?', whereArgs: [id]);
+  }
+
+  Future<Map<String, Object?>> getArtistProfile(String artist) async {
+    final database = await db;
+    final rows = await database.query('artist_profiles',
+        where: 'artist = ?', whereArgs: [artist], limit: 1);
+    return rows.isEmpty ? const <String, Object?>{} : rows.first;
+  }
+
+  Future<Map<String, Map<String, num>>> getAllArtistProfiles() async {
+    final database = await db;
+    final rows = await database.query('artist_profiles');
+    return {
+      for (final row in rows)
+        (row['artist'] as String? ?? ''): {
+          'gainDb': (row['gainDb'] as num?) ?? 0,
+          'skipStartMs': (row['skipStartMs'] as num?) ?? 0,
+          'skipEndMs': (row['skipEndMs'] as num?) ?? 0,
+        },
+    };
+  }
+
+  Future<void> setArtistProfile(
+    String artist, {
+    required double gainDb,
+    required int skipStartMs,
+    required int skipEndMs,
+    required double speed,
+  }) async {
+    final database = await db;
+    await database.insert('artist_profiles', {
+      'artist': artist,
+      'gainDb': gainDb,
+      'skipStartMs': skipStartMs,
+      'skipEndMs': skipEndMs,
+      'speed': speed,
+    }, conflictAlgorithm: ConflictAlgorithm.replace);
+  }
+
+  Future<void> recordMetadataChange(
+    int songId,
+    String field,
+    String? oldValue,
+    String? newValue,
+  ) async {
+    final database = await db;
+    await database.insert('metadata_history', {
+      'songId': songId,
+      'field': field,
+      'oldValue': oldValue ?? '',
+      'newValue': newValue ?? '',
+      'changedAt': DateTime.now().toIso8601String(),
+    });
+  }
+
+  Future<List<Map<String, Object?>>> getMetadataHistory(int songId) async {
+    final database = await db;
+    return database.query('metadata_history',
+        where: 'songId = ?', whereArgs: [songId],
+        orderBy: 'changedAt DESC', limit: 50);
   }
 
   // ---------- Ratings and v6 helpers ----------

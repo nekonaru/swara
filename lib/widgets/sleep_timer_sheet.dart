@@ -2,9 +2,10 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:swara/l10n/gen/app_localizations.dart';
+import 'package:swara/l10n/v8_strings.dart';
 import '../services/player_service.dart';
 
-enum _TimerMode { waktu, lagu, bedtime }
+enum _TimerMode { waktu, lagu, bedtime, album, playlist }
 
 class SleepTimerSheet extends StatefulWidget {
   const SleepTimerSheet({super.key});
@@ -182,6 +183,21 @@ class _SleepTimerSheetState extends State<SleepTimerSheet> {
     final ps = PlayerService.instance;
     if (_mode == _TimerMode.bedtime) {
       _startBedtime();
+      return;
+    }
+    if (_mode == _TimerMode.album || _mode == _TimerMode.playlist) {
+      final queue = ps.queue;
+      final current = ps.currentSong;
+      final remaining = _mode == _TimerMode.playlist
+          ? queue.length - ps.currentIndex
+          : queue.skip(ps.currentIndex + 1).where((s) =>
+              current != null && s.album == current.album).length + 1;
+      if (remaining <= 0) {
+        Navigator.pop(context);
+        return;
+      }
+      ps.setSleepTimerBySongs(remaining);
+      Navigator.pop(context);
       return;
     }
     if (_mode == _TimerMode.waktu) {
@@ -414,7 +430,9 @@ class _SleepTimerSheetState extends State<SleepTimerSheet> {
             color: cs.surfaceContainerHighest,
             borderRadius: BorderRadius.circular(22),
           ),
-          child: Row(
+          child: Wrap(
+            spacing: 4,
+            runSpacing: 4,
             children: [
               _ModeButton(
                 label: AppLocalizations.of(context)!.sleepTimeMode,
@@ -434,6 +452,18 @@ class _SleepTimerSheetState extends State<SleepTimerSheet> {
                 onTap: () => setState(() => _mode = _TimerMode.bedtime),
                 color: cs.primary,
               ),
+              _ModeButton(
+                label: V8.sleepAlbum,
+                selected: _mode == _TimerMode.album,
+                onTap: () => setState(() => _mode = _TimerMode.album),
+                color: cs.primary,
+              ),
+              _ModeButton(
+                label: V8.sleepPlaylist,
+                selected: _mode == _TimerMode.playlist,
+                onTap: () => setState(() => _mode = _TimerMode.playlist),
+                color: cs.primary,
+              ),
             ],
           ),
         ),
@@ -446,7 +476,19 @@ class _SleepTimerSheetState extends State<SleepTimerSheet> {
               ? _buildTimePicker(cs)
               : _mode == _TimerMode.lagu
                   ? _buildSongPicker(cs)
-                  : _buildBedtimePicker(cs),
+                  : _mode == _TimerMode.bedtime
+                      ? _buildBedtimePicker(cs)
+                      : Center(
+                          child: Padding(
+                            padding: const EdgeInsets.all(16),
+                            child: Text(
+                              _mode == _TimerMode.album
+                                  ? V8.sleepAlbum
+                                  : V8.sleepPlaylist,
+                              textAlign: TextAlign.center,
+                            ),
+                          ),
+                        ),
         ),
         const SizedBox(height: 12),
 

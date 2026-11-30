@@ -33,11 +33,13 @@ class EffectivePlaybackSettings {
   static EffectivePlaybackSettings resolve({
     Map<String, num>? songOverride,
     Map<String, num>? folderOverride,
+    Map<String, num>? artistOverride,
     Map<String, num>? globalDefault,
     int durationMs = 0,
   }) {
     num? pick(String key) => songOverride?[key] ??
         folderOverride?[key] ??
+        artistOverride?[key] ??
         globalDefault?[key];
     var gain = _gain(pick('gainDb'));
     var start = _ms(pick('skipStartMs'));

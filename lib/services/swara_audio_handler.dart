@@ -493,6 +493,36 @@ class SwaraAudioHandler extends BaseAudioHandler {
           return;
         }
       }
+      final playlistMatch = RegExp(r'^(?:play |putar )?(?:playlist|daftar putar)\s+(.+)$')
+          .firstMatch(lower);
+      if (playlistMatch != null) {
+        final name = playlistMatch.group(1)!.trim();
+        final rows = await DBHelper.instance.getPlaylistsPage(limit: 200, offset: 0);
+        final match = rows.firstWhere(
+          (p) => (p['name'] as String? ?? '').toLowerCase() == name,
+          orElse: () => const <String, Object?>{},
+        );
+        final id = (match['id'] as num?)?.toInt();
+        if (id != null) {
+          final songs = await DBHelper.instance.getSongsInPlaylistPage(
+              id, limit: 200, offset: 0, excludedFolders: excluded);
+          if (songs.isNotEmpty) {
+            await PlayerService.instance.setQueueAndPlay(songs, 0);
+            return;
+          }
+        }
+      }
+      final folderMatch = RegExp(r'^(?:play |putar )?folder\s+(.+)$')
+          .firstMatch(lower);
+      if (folderMatch != null) {
+        final folder = folderMatch.group(1)!.trim();
+        final songs = await DBHelper.instance.getSongsByFolderPage(
+            folder, limit: 200, offset: 0);
+        if (songs.isNotEmpty) {
+          await PlayerService.instance.setQueueAndPlay(songs, 0);
+          return;
+        }
+      }
       final genreMatch = RegExp(r'^(?:play |putar )?genre\s+(.+)$')
           .firstMatch(lower);
       if (genreMatch != null) {

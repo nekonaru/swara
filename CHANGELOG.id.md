@@ -1,5 +1,32 @@
 # Changelog
 
+## v8.0.0
+
+Rilis fitur besar. Semua tambahan memakai data lokal dan izin yang sudah ada.
+
+## Fitur baru
+
+- **Catatan lagu.** Tulis catatan pribadi per lagu dari menu opsi.
+- **Pencapaian.** Lencana lokal untuk jumlah lagu, rentetan, genre dijelajahi, dan target, ditampilkan di arsip mendengarkan.
+- **Varian ikon peluncur.** Bawaan, Wave, dan Notasi, diganti lewat activity-alias native.
+- **Widget per instance.** Tiap widget yang terpasang menyimpan jumlah lagu berikutnya dan gaya ringkas sendiri.
+- **Pilihan aksi tile cepat.** Putar atau jeda, berikutnya, sebelumnya, atau buka aplikasi dari tile Pengaturan Cepat.
+- **Tuning acakan.** Dua penggeser mengatur seberapa kuat lagu jarang dan belum lama diputar diutamakan.
+- **Profil pemutaran per artis.** Gain dan trim per artis, diterapkan di bawah override lagu dan folder.
+- **Preset antrean.** Simpan dan muat snapshot urutan putar bernama.
+- **Lirik karaoke.** Lirik berwaktu besar dengan ketukan untuk mencap waktu dari pemutar.
+- **Timer tidur sampai album atau daftar putar habis.** Melengkapi mode waktu, jumlah lagu, dan bedtime.
+- **Layar alat v8.** Pratinjau ganti nama massal, ekspor paket cadangan, pindahkan berkas hilang, dan riwayat metadata.
+- **Warna label.** Pilih warna untuk label pengguna.
+- **Tinjauan mingguan dan bulanan, peta panas kalender, dan ekspor statistik JSON.**
+- **Perintah suara untuk playlist dan folder.**
+- **Nama cadangan dan perbandingan ukuran duplikat.**
+
+## Peningkatan
+
+- **Impor M3U sudah menampilkan pratinjau** lagu yang cocok, hilang, dan ambigu, jadi sengaja tidak diubah.
+- **Lagu di tempat sampah mempertahankan alias jalur**, sehingga cadangan lama tetap menemukannya setelah rename atau pemulihan.
+
 ## v7.0.0
 
 Rilis konsolidasi. Tanpa fitur baru. Fitur yang ada dibuat konsisten, dapat memulihkan diri, dan lebih ringan pada pustaka besar.

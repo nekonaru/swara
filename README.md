@@ -158,7 +158,14 @@
 |---------|-------------|
 | **Backup and restore** | Export and import playlists, favorites and history, plus manual tags, plain lyrics, synced LRC, timing corrections and bookmarks matched by file path across devices |
 | **Save backup to file** | Save a timestamped JSON backup to a location you pick with the system file picker and see the last export date in Settings |
-| **User labels** | Name songs, filter by label, label a selection in bulk, and rename or merge labels globally |
+| **Song notes** | Private note per song, searchable and never written to the audio file |
+| **Achievements** | Local badges for streak, library size, genres and goals |
+| **Launcher icon variants** | Default, Wave and Note icons switched from Settings |
+| **Widget per instance** | Each placed widget has its own up-next count and compact style |
+| **Shuffle tuning** | Sliders for rarity and freshness weighting |
+| **Queue presets** | Save and restore named play-order snapshots |
+| **Karaoke lyrics** | Large synced lines with tap-to-stamp timing |
+| **User labels** | Name songs, filter by label, label in bulk, rename, merge and color labels |
 | **Star ratings** | Rate songs 1 to 5 and use ratings in play modes, Auto DJ, browse, and voice commands |
 | **Fair shuffle** | Optional rule that avoids playing the same artist back to back |
 | **Auto DJ** | Build a queue from unplayed, top-rated, and favourite songs with a preview first |

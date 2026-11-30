@@ -1,0 +1,210 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import 'package:share_plus/share_plus.dart';
+
+import '../l10n/gen/app_localizations.dart';
+import '../l10n/v8_strings.dart';
+import '../models/song.dart';
+import '../providers/library_provider.dart';
+import '../services/backup_service.dart';
+import '../services/db_helper.dart';
+import '../services/extra_features_service.dart';
+
+/// Tools added in v8. All local, all confirmed before any write.
+class V8ToolsScreen extends StatefulWidget {
+  const V8ToolsScreen({super.key});
+
+  @override
+  State<V8ToolsScreen> createState() => _V8ToolsScreenState();
+}
+
+class _V8ToolsScreenState extends State<V8ToolsScreen> {
+  List<(String, int)> _missing = const [];
+  List<(String, String, String, String)> _history = const [];
+
+  Future<void> _load() async {
+    final lib = context.read<LibraryProvider>();
+    final missing = <(String, int)>[];
+    for (final song in lib.songs) {
+      if (!File(song.filePath).existsSync()) {
+        missing.add((song.title, song.id));
+      }
+    }
+    final rows = await DBHelper.instance.db.then((db) => db.query(
+          'metadata_history', orderBy: 'changedAt DESC', limit: 100));
+    _missing = missing;
+    _history = [
+      for (final row in rows)
+        (
+          (row['field'] as String?) ?? '',
+          (row['oldValue'] as String?) ?? '',
+          (row['newValue'] as String?) ?? '',
+          (row['changedAt'] as String?) ?? '',
+        ),
+    ];
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _batchRename() async {
+    final lib = context.read<LibraryProvider>();
+    if (lib.songs.isEmpty) return;
+    final previews = <(Song, String, String)>[];
+    for (final song in lib.songs) {
+      final parsed = FilenameTagService.parse(song.filePath.split(Platform.pathSeparator).last);
+      if (parsed.title.isNotEmpty && parsed.title != song.title) {
+        previews.add((song, parsed.title, parsed.artist));
+      }
+    }
+    if (previews.isEmpty || !mounted) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(V8.batchRename),
+        content: SizedBox(
+          height: 300,
+          width: 400,
+          child: ListView(
+            children: [
+              for (final p in previews.take(100))
+                ListTile(
+                  dense: true,
+                  title: Text(p.$1.title),
+                  subtitle: Text('${p.$2} - ${p.$3}'),
+                ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(AppLocalizations.of(ctx)!.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(AppLocalizations.of(ctx)!.save),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    for (final p in previews) {
+      await DBHelper.instance.recordMetadataChange(
+          p.$1.id, 'title', p.$1.title, p.$2);
+      p.$1.title = p.$2;
+      if (p.$3.isNotEmpty) p.$1.artist = p.$3;
+      await DBHelper.instance.updateSongMetadata(p.$1);
+    }
+    await lib.loadFromDb();
+  }
+
+  Future<void> _relocate(Song song) async {
+    final picked = await FilePicker.pickFiles(type: FileType.audio);
+    if (picked.isEmpty) return;
+    final path = picked.first.path;
+    if (path == null || !File(path).existsSync()) return;
+    await DBHelper.instance.updateSongFilePath(song.id,
+        oldPath: song.filePath, newPath: path, newTitle: song.title);
+    if (!mounted) return;
+    await context.read<LibraryProvider>().loadFromDb();
+    await _load();
+  }
+
+  Future<void> _makePackage() async {
+    final raw = await BackupService.exportLibrary();
+    final bytes = await compute(utf8.encode, raw);
+    final dir = await getTemporaryDirectory();
+    final file = File('${dir.path}${Platform.pathSeparator}swara_package.json');
+    await file.writeAsBytes(bytes);
+    if (!mounted) return;
+    await SharePlus.instance.share(ShareParams(files: [XFile(file.path)]));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: Text(V8.songNotes)),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          Card(
+            child: Column(
+              children: [
+                ListTile(
+                  leading: const Icon(Icons.edit_note),
+                  title: Text(V8.batchRename),
+                  onTap: _batchRename,
+                ),
+                ListTile(
+                  leading: const Icon(Icons.inventory_2_outlined),
+                  title: Text(V8.swaraPackage),
+                  onTap: _makePackage,
+                ),
+              ],
+            ),
+          ),
+          Card(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Text(V8.missingFiles,
+                      style: Theme.of(context).textTheme.titleMedium),
+                ),
+                for (final item in _missing)
+                  ListTile(
+                    title: Text(item.$1),
+                    trailing: TextButton(
+                      onPressed: () => _relocate(Song(
+                          id: item.$2,
+                          filePath: '',
+                          title: item.$1,
+                          artist: '',
+                          album: '')),
+                      child: Text(V8.relocate),
+                    ),
+                  ),
+                if (_missing.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Text(V8.notFound),
+                  ),
+              ],
+            ),
+          ),
+          Card(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Text('Metadata history',
+                      style: Theme.of(context).textTheme.titleMedium),
+                ),
+                for (final item in _history.take(30))
+                  ListTile(
+                    dense: true,
+                    title: Text(item.$1),
+                    subtitle: Text('${item.$2} -> ${item.$3}'),
+                    trailing: Text(item.$4),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

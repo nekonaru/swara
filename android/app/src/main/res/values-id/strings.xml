@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Swara</string>
+    <string name="app_name_wave">Swara Wave</string>
+    <string name="app_name_note">Swara Note</string>
     <string name="widget_title_placeholder">Swara</string>
     <string name="widget_prev">Lagu sebelumnya</string>
     <string name="widget_play">Putar atau jeda</string>

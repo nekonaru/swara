@@ -2,19 +2,24 @@
 import 'package:file_picker/file_picker.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../l10n/gen/app_localizations.dart';
 import '../l10n/v5_strings.dart';
 import '../l10n/v6_strings.dart';
+import '../l10n/v8_strings.dart';
 import '../models/song.dart';
 import '../providers/library_provider.dart';
 import '../services/backup_service.dart';
 import '../services/db_helper.dart';
 import '../services/extra_features_service.dart';
 import '../services/m3u_service.dart';
+import '../services/player_service.dart';
 import '../widgets/swara_empty_state.dart';
 import 'label_manager_screen.dart';
+import 'v8_tools_screen.dart';
 import 'insights_screen.dart';
 
 /// Extra tools introduced in v5. All offline, all user confirmed.
@@ -36,6 +41,11 @@ class _V5ExtrasScreenState extends State<V5ExtrasScreen> {
   bool _compact = false;
   String? _volumeFilter;
   List<(String, int)> _folderRows = const [];
+  List<(int, String)> _presets = const [];
+  String _appIcon = 'default';
+  String _tileAction = 'toggle';
+  List<int> _widgetIds = const [];
+  Map<int, (int length, bool compact)> _widgetConfigs = const {};
   bool _busy = false;
 
   Future<void> _load() async {
@@ -54,6 +64,29 @@ class _V5ExtrasScreenState extends State<V5ExtrasScreen> {
     _hourly = await DBHelper.instance.getHourlyDistribution();
     _weekday = await DBHelper.instance.getWeekdayDistribution();
     _folderRows = _rowsForFolders(lib.songs);
+    _presets = await DBHelper.instance.getQueuePresets();
+    NotificationStyleService.compactSync =
+        await NotificationStyleService.compact();
+    _appIcon = await AppIconPreference.load();
+    _tileAction = (await SharedPreferences.getInstance())
+        .getString('quick_tile_action_v8') ?? 'toggle';
+    try {
+      const channel = MethodChannel('swara/widget');
+      final ids = await channel.invokeMethod<List<dynamic>>('getWidgetIds');
+      _widgetIds = (ids ?? const []).map((e) => (e as num).toInt()).toList();
+      final configs = <int, (int, bool)>{};
+      for (final id in _widgetIds) {
+        final raw = await channel.invokeMethod<Map<dynamic, dynamic>>(
+            'getWidgetConfig', {'id': id});
+        if (raw != null) {
+          configs[id] = (
+            (raw['length'] as num?)?.toInt() ?? 5,
+            raw['compact'] as bool? ?? false,
+          );
+        }
+      }
+      _widgetConfigs = configs;
+    } catch (_) {}
     if (mounted) setState(() {});
   }
 
@@ -88,6 +121,44 @@ class _V5ExtrasScreenState extends State<V5ExtrasScreen> {
         await _load();
       }
     }
+  }
+
+  Future<void> _saveQueuePreset() async {
+    final ids = [for (final song in PlayerService.instance.queue) song.id];
+    if (ids.isEmpty) return;
+    final controller = TextEditingController();
+    final l = AppLocalizations.of(context)!;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(V8.saveQueuePreset),
+        content: TextField(
+          controller: controller,
+          decoration: InputDecoration(labelText: V8.presetName),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(l.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(l.save),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || controller.text.trim().isEmpty) return;
+    await DBHelper.instance.saveQueuePreset(controller.text.trim(), ids);
+    await _load();
+  }
+
+  Future<void> _loadQueuePreset(int id) async {
+    final ids = await DBHelper.instance.loadQueuePreset(id);
+    if (ids.isEmpty) return;
+    final songs = await DBHelper.instance.getSongsByIds(ids);
+    if (songs.isEmpty || !mounted) return;
+    await PlayerService.instance.setQueueAndPlay(songs, 0);
   }
 
   @override
@@ -161,6 +232,146 @@ class _V5ExtrasScreenState extends State<V5ExtrasScreen> {
               onTap: () => Navigator.of(context).push(
                 MaterialPageRoute(builder: (_) => const InsightsScreen()),
               ),
+            ),
+          ]),
+          _section(V8.queuePresets, [
+            ListTile(
+              leading: const Icon(Icons.bookmark_add_outlined),
+              title: Text(V8.saveQueuePreset),
+              onTap: _saveQueuePreset,
+            ),
+            for (final preset in _presets)
+              ListTile(
+                leading: const Icon(Icons.queue_music),
+                title: Text(preset.$2),
+                onTap: () => _loadQueuePreset(preset.$1),
+                trailing: IconButton(
+                  icon: const Icon(Icons.delete_outline),
+                  tooltip: AppLocalizations.of(context)!.delete,
+                  onPressed: () async {
+                    await DBHelper.instance.deleteQueuePreset(preset.$1);
+                    await _load();
+                  },
+                ),
+              ),
+            if (_presets.isEmpty) SwaraEmptyState(icon: Icons.queue_music, title: V8.noPresets),
+          ]),
+          _section(V8.batchRename, [
+            ListTile(
+              leading: const Icon(Icons.construction),
+              title: Text(V8.batchRename),
+              subtitle: const Text('Rename, package, missing files, history'),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const V8ToolsScreen()),
+              ),
+            ),
+          ]),
+          _section(V8.appIcon, [
+            Wrap(
+              spacing: 8,
+              children: [
+                for (final option in [
+                  ('default', V8.iconDefault),
+                  ('wave', V8.iconWave),
+                  ('note', V8.iconNote),
+                ])
+                  FilterChip(
+                    label: Text(option.$2),
+                    selected: _appIcon == option.$1,
+                    onSelected: (_) async {
+                      try {
+                        await const MethodChannel('swara/app_icon')
+                            .invokeMethod<void>('setIcon',
+                                {'key': option.$1});
+                        await AppIconPreference.save(option.$1);
+                        if (!mounted) return;
+                        setState(() => _appIcon = option.$1);
+                      } catch (_) {}
+                    },
+                  ),
+              ],
+            ),
+          ]),
+          _section(V8.widgetInstance, [
+            for (final id in _widgetIds)
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Widget #$id'),
+                  Slider(
+                    value: (_widgetConfigs[id]?.$1 ?? 5).toDouble(),
+                    min: 3,
+                    max: 8,
+                    divisions: 5,
+                    label: '${_widgetConfigs[id]?.$1 ?? 5}',
+                    onChanged: (v) async {
+                      final length = v.round();
+                      final compact = _widgetConfigs[id]?.$2 ?? false;
+                      await const MethodChannel('swara/widget')
+                          .invokeMethod<void>('setWidgetConfig', {
+                        'id': id,
+                        'length': length,
+                        'compact': compact,
+                      });
+                      if (!mounted) return;
+                      setState(() => _widgetConfigs[id] = (length, compact));
+                    },
+                  ),
+                  SwitchListTile(
+                    dense: true,
+                    title: Text(V8.compact),
+                    value: _widgetConfigs[id]?.$2 ?? false,
+                    onChanged: (v) async {
+                      final length = _widgetConfigs[id]?.$1 ?? 5;
+                      await const MethodChannel('swara/widget')
+                          .invokeMethod<void>('setWidgetConfig', {
+                        'id': id,
+                        'length': length,
+                        'compact': v,
+                      });
+                      if (!mounted) return;
+                      setState(() => _widgetConfigs[id] = (length, v));
+                    },
+                  ),
+                ],
+              ),
+            if (_widgetIds.isEmpty)
+              Padding(
+                padding: const EdgeInsets.all(12),
+                child: Text(V8.notFound),
+              ),
+          ]),
+          _section(V8.quickTileActions, [
+            Wrap(
+              spacing: 8,
+              children: [
+                for (final option in [
+                  ('toggle', 'Play / pause'),
+                  ('next', 'Next'),
+                  ('prev', 'Previous'),
+                  ('queue', V5.sessionHistory),
+                ])
+                  FilterChip(
+                    label: Text(option.$2),
+                    selected: _tileAction == option.$1,
+                    onSelected: (_) async {
+                      await (await SharedPreferences.getInstance())
+                          .setString('quick_tile_action_v8', option.$1);
+                      if (!mounted) return;
+                      setState(() => _tileAction = option.$1);
+                    },
+                  ),
+              ],
+            ),
+          ]),
+          _section(V8.notificationStyle, [
+            SwitchListTile(
+              title: Text(V8.compact),
+              value: NotificationStyleService.compactSync,
+              onChanged: (v) async {
+                setState(() {});
+                await NotificationStyleService.setCompact(v);
+              },
             ),
           ]),
           _section(V6.manageLabels, [

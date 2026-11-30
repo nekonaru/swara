@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -5,8 +6,10 @@ import 'package:share_plus/share_plus.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../l10n/v6_strings.dart';
+import '../l10n/v8_strings.dart';
 import '../models/song.dart';
 import '../services/db_helper.dart';
+import '../services/badges_service.dart';
 import '../utils/format.dart';
 
 /// Offline listening archive and simple insights from existing history rows.
@@ -21,15 +24,21 @@ class _InsightsScreenState extends State<InsightsScreen> {
   int _totalMs = 0;
   int _streak = 0;
   Map<int, int> _hourly = const {};
+  Map<int, int> _weekday = const {};
   List<Map<String, Object?>> _days = const [];
   List<Song> _recent = const [];
+  List<({String key, bool unlocked, int progress, int target})> _badges = const [];
+  Map<(int, int), int> _matrix = const {};
 
   Future<void> _load() async {
     _totalMs = await DBHelper.instance.getTotalListeningMs();
     _streak = await DBHelper.instance.getListeningStreak();
     _hourly = await DBHelper.instance.getHourlyDistribution();
+    _weekday = await DBHelper.instance.getWeekdayDistribution();
     _days = await DBHelper.instance.getDailyListeningSeries(30);
     _recent = await DBHelper.instance.getListeningHistoryPage(limit: 50, offset: 0);
+    _badges = await BadgesService.calculate();
+    _matrix = await DBHelper.instance.getHourWeekdayMatrix();
     if (mounted) setState(() {});
   }
 
@@ -59,6 +68,50 @@ class _InsightsScreenState extends State<InsightsScreen> {
     }
   }
 
+  int _heatAlpha(int day, int hour) {
+    final ms = _matrix[(day, hour)] ?? 0;
+    if (ms <= 0) return 12;
+    return (60 + (ms ~/ 60000).clamp(0, 195)).toInt();
+  }
+
+  String _periodSummary(int days) {
+    var ms = 0;
+    for (final row in _days.take(days)) {
+      ms += (row['ms'] as num?)?.toInt() ?? 0;
+    }
+    return V8.minutesLabel(ms ~/ 60000);
+  }
+
+  Future<void> _exportJson() async {
+    final payload = {
+      'exportedAt': DateTime.now().toIso8601String(),
+      'totalMs': _totalMs,
+      'streakDays': _streak,
+      'daily': [
+        for (final row in _days)
+          {
+            'date': row['day'],
+            'minutes': ((row['ms'] as num?)?.toInt() ?? 0) ~/ 60000,
+          },
+      ],
+      'hourly': {for (final e in _hourly.entries) '${e.key}': e.value},
+      'weekday': {for (final e in _weekday.entries) '${e.key}': e.value},
+    };
+    final dir = await getTemporaryDirectory();
+    final file = File('${dir.path}${Platform.pathSeparator}'
+        'swara_stats_${DateTime.now().millisecondsSinceEpoch}.json');
+    await file.writeAsString(jsonEncode(payload));
+    if (!mounted) return;
+    await SharePlus.instance.share(ShareParams(files: [XFile(file.path)]));
+  }
+
+  String _badgeTitle(String key) => switch (key) {
+        'first100' => V8.badgeFirst100,
+        'streak7' => V8.badgeStreak7,
+        'genres5' => V8.badgeGenres5,
+        _ => V8.badgeGoal30,
+      };
+
   @override
   Widget build(BuildContext context) {
     final activeHours = _hourly.entries.where((e) => e.value > 0).toList();
@@ -69,6 +122,11 @@ class _InsightsScreenState extends State<InsightsScreen> {
       appBar: AppBar(
         title: Text(V6.listeningArchive),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.data_object),
+            tooltip: V8.exportJson,
+            onPressed: _exportJson,
+          ),
           IconButton(
             icon: const Icon(Icons.download_outlined),
             tooltip: V6.exportCsv,
@@ -92,6 +150,81 @@ class _InsightsScreenState extends State<InsightsScreen> {
                   Text('${V6.id ? 'Rentetan' : 'Streak'}: $_streak'),
                   if (topHour != null)
                     Text('${V6.id ? 'Jam teratas' : 'Top hour'}: ${topHour.key}:00'),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(V8.achievements,
+                      style: Theme.of(context).textTheme.titleMedium),
+                  for (final badge in _badges)
+                    ListTile(
+                      dense: true,
+                      leading: Icon(
+                        badge.unlocked
+                            ? Icons.emoji_events
+                            : Icons.lock_outline,
+                        color: badge.unlocked
+                            ? Theme.of(context).colorScheme.primary
+                            : null,
+                      ),
+                      title: Text(_badgeTitle(badge.key)),
+                      subtitle: Text(
+                          '${badge.progress.clamp(0, badge.target)} / ${badge.target}'),
+                      trailing: Text(badge.unlocked ? V8.unlocked : V8.locked),
+                    ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(V8.weeklyReview,
+                      style: Theme.of(context).textTheme.titleMedium),
+                  Text(_periodSummary(7)),
+                  const SizedBox(height: 8),
+                  Text(V8.monthlyReview,
+                      style: Theme.of(context).textTheme.titleMedium),
+                  Text(_periodSummary(30)),
+                  const SizedBox(height: 12),
+                  Text(V8.heatmapCalendar,
+                      style: Theme.of(context).textTheme.titleMedium),
+                  const SizedBox(height: 8),
+                  SizedBox(
+                    height: 7 * 18,
+                    child: GridView.count(
+                      crossAxisCount: 24,
+                      childAspectRatio: 1,
+                      physics: const NeverScrollableScrollPhysics(),
+                      children: [
+                        for (var day = 1; day <= 7; day++)
+                          for (var hour = 0; hour < 24; hour++)
+                            Container(
+                              margin: const EdgeInsets.all(1),
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(2),
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .primary
+                                    .withValues(
+                                      alpha: _heatAlpha(day, hour) / 255,
+                                    ),
+                              ),
+                            ),
+                      ],
+                    ),
+                  ),
                 ],
               ),
             ),

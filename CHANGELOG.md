@@ -1,5 +1,32 @@
 # Changelog
 
+## v8.0.0
+
+Large feature release. All additions use local data and existing permissions.
+
+## New features
+
+- **Song notes.** Write a private note per song from its options menu.
+- **Achievements.** Local badges for library size, streak, genres explored and goals, shown in the listening archive.
+- **Launcher icon variants.** Default, Wave and Note icons, switched through native activity aliases.
+- **Widget per instance.** Each placed widget keeps its own up-next count and compact style.
+- **Quick tile action choice.** Play or pause, next, previous, or open the app from the Quick Settings tile.
+- **Shuffle tuning.** Two sliders control how strongly rare and recently unplayed songs are favored.
+- **Artist playback profiles.** Gain and trim settings per artist, applied underneath song and folder overrides.
+- **Queue presets.** Save and restore named snapshots of the current play order.
+- **Karaoke lyrics.** Large synced lyrics with tap-to-stamp timing from the player.
+- **Sleep until album or playlist ends.** Joins the existing time, song-count and bedtime modes.
+- **v8 tools screen.** Batch rename preview, backup package export, missing-file relocation and metadata history.
+- **Label colors.** Pick a color for a user label.
+- **Weekly and monthly review, calendar heatmap and JSON statistics export.**
+- **Voice commands for playlists and folders.**
+- **Backup names and duplicate size comparison.**
+
+## Improvements
+
+- **M3U import already previews matched, missing and ambiguous entries**, and is left intact.
+- **Trashed songs keep their path aliases**, so an older backup can still find them after a rename or restore.
+
 ## v7.0.0
 
 Consolidation release. No new feature. Existing features are made consistent, self-healing and lighter on large libraries.

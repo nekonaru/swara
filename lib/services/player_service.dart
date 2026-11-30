@@ -39,8 +39,10 @@ class PlayerService extends ChangeNotifier {
     try {
       final songs = await DBHelper.instance.getAllSongPlaybackSettings();
       final folders = await DBHelper.instance.getAllFolderPlaybackSettings();
+      final artists = await DBHelper.instance.getAllArtistProfiles();
       _songTrims = songs;
       _folderTrims = folders;
+      _artistTrims = artists;
       final primarySong = _songByPlayer[_player.hashCode] ??
           currentSong ??
           (_queue.isNotEmpty ? _queue.first : null) ??
@@ -65,12 +67,14 @@ class PlayerService extends ChangeNotifier {
 
   Map<int, Map<String, num>> _songTrims = const {};
   Map<String, Map<String, num>> _folderTrims = const {};
+  Map<String, Map<String, num>> _artistTrims = const {};
 
   /// Resolve the effective settings for [song].
   EffectivePlaybackSettings settingsFor(Song song) =>
       EffectivePlaybackSettings.resolve(
         songOverride: _songTrims[song.id],
         folderOverride: _folderTrims[EffectivePlaybackSettings.folderOf(song.filePath)],
+        artistOverride: _artistTrims[song.artist],
         durationMs: song.durationMs,
       );
 
@@ -742,6 +746,8 @@ class PlayerService extends ChangeNotifier {
       // Smart shuffle is a plain bool flag, same persistence pattern.
       _smartShuffle = prefs.getBool(_prefsSmartShuffleKey) ?? false;
       _fairShuffle = prefs.getBool(_prefsFairShuffleKey) ?? false;
+      _rarityWeight = prefs.getDouble('shuffle_rarity_v8') ?? 1;
+      _freshnessWeight = prefs.getDouble('shuffle_freshness_v8') ?? 1;
       // Daily sleep schedule: enabled flag plus a 24h hour/minute pair.
       _sleepScheduleEnabled =
           prefs.getBool(_prefsSleepScheduleEnabledKey) ?? false;
@@ -1395,6 +1401,31 @@ class PlayerService extends ChangeNotifier {
 
   bool get fairShuffle => _fairShuffle;
 
+  double _rarityWeight = 1;
+  double _freshnessWeight = 1;
+
+  double get rarityWeight => _rarityWeight;
+  double get freshnessWeight => _freshnessWeight;
+
+  Future<void> setShuffleWeights({
+    required double rarity,
+    required double freshness,
+  }) async {
+    _rarityWeight = rarity.clamp(0, 2);
+    _freshnessWeight = freshness.clamp(0, 2);
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setDouble('shuffle_rarity_v8', _rarityWeight);
+      await prefs.setDouble('shuffle_freshness_v8', _freshnessWeight);
+    } catch (_) {}
+    if (_shuffle && currentSong != null) {
+      _playOrder = _shuffledTailAfter(_playOrder[_posInOrder]);
+      _posInOrder = 0;
+      queueVersion++;
+    }
+    notifyListeners();
+  }
+
   /// Weighted random order: the lower the weight, the earlier the song plays.
   /// Weight combines a rarity score from the play count and a staleness score
   /// from the last played stamp, then a random jitter keeps equal songs from
@@ -1418,7 +1449,12 @@ class PlayerService extends ChangeNotifier {
           : (now.difference(last).inHours / (24.0 * 30))
               .clamp(0.0, 1.0)
               .toDouble();
-      weights[i] = rarity * 0.6 + staleness * 0.4 + Random().nextDouble() * 0.05;
+      final total = _rarityWeight + _freshnessWeight;
+      final rarityPart = total <= 0 ? 0.5 : _rarityWeight / total;
+      final freshPart = total <= 0 ? 0.5 : _freshnessWeight / total;
+      weights[i] = rarity * rarityPart +
+          staleness * freshPart +
+          Random().nextDouble() * 0.05;
     }
     if (weights.isEmpty) return null;
     final ordered = List<int>.of(indices)

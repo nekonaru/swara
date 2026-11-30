@@ -140,6 +140,52 @@ class DiagnosticsService {
   void clear() => _lines.clear();
 }
 
+/// Selected launcher icon. The native side switches activity aliases.
+class AppIconPreference {
+  AppIconPreference._();
+  static const key = 'app_icon_v8';
+
+  static Future<String> load() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      return prefs.getString(key) ?? 'default';
+    } catch (_) {
+      return 'default';
+    }
+  }
+
+  static Future<void> save(String value) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(key, value);
+    } catch (_) {}
+  }
+}
+
+/// Notification layout preference. Compact hides the less used actions.
+class NotificationStyleService {
+  NotificationStyleService._();
+  static const key = 'notification_style_compact';
+  static bool compactSync = false;
+
+  static Future<bool> compact() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      return prefs.getBool(key) ?? false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  static Future<void> setCompact(bool value) async {
+    compactSync = value;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool(key, value);
+    } catch (_) {}
+  }
+}
+
 /// Local, offline recommendations. No network call and no new permission.
 class SimilarSongsService {
   SimilarSongsService._();

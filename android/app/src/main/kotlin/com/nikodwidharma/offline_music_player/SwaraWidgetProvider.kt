@@ -25,11 +25,9 @@ class SwaraWidgetProvider : AppWidgetProvider() {
         // rebinding on the background executor instead.
         val appContext = context.applicationContext
         widgetExecutor.execute {
-            // One RemoteViews tree for every placed instance. Rebuilding it
-            // per id decoded the artwork and re-bound the list each time.
-            val views = buildViews(appContext)
             for (id in appWidgetIds) {
-                appWidgetManager.updateAppWidget(id, views)
+                // Each placed widget may have its own compact style.
+                appWidgetManager.updateAppWidget(id, buildViews(appContext, id))
             }
         }
     }
@@ -103,14 +101,10 @@ class SwaraWidgetProvider : AppWidgetProvider() {
                 )
                 val ids = manager.getAppWidgetIds(component)
                 if (ids.isEmpty()) return@execute
-                // Rebuild once, not once per widget instance.
-                val views = buildViews(context)
-                // Rebinding the list reparses the whole queue in the launcher
-                // process. Only do it when the snapshot actually changed.
                 val queueChanged = lastQueueJson != queueJson
                 lastQueueJson = queueJson
                 for (id in ids) {
-                    manager.updateAppWidget(id, views)
+                    manager.updateAppWidget(id, buildViews(context, id))
                     if (queueChanged) {
                         manager.notifyAppWidgetViewDataChanged(
                             id, R.id.widget_queue)
@@ -138,9 +132,25 @@ class SwaraWidgetProvider : AppWidgetProvider() {
             )
         }
 
-        private fun buildViews(context: Context): RemoteViews {
+        fun getWidgetIds(context: Context): IntArray {
+            val manager = AppWidgetManager.getInstance(context)
+            return manager.getAppWidgetIds(
+                android.content.ComponentName(context, SwaraWidgetProvider::class.java))
+        }
+
+        fun setWidgetConfig(context: Context, id: Int, queueLength: Int, compact: Boolean) {
+            prefs(context).edit()
+                .putInt("widget_queue_len_v5_$id", queueLength.coerceIn(3, 8))
+                .putBoolean("widget_compact_v5_$id", compact)
+                .apply()
+        }
+
+        private fun buildViews(context: Context, widgetId: Int): RemoteViews {
             val state = prefs(context)
-            val compact = state.getBoolean("widget_compact_v5", false)
+            val compact = state.getBoolean(
+                "widget_compact_v5_$widgetId",
+                state.getBoolean("widget_compact_v5", false),
+            )
             val views = RemoteViews(context.packageName, R.layout.swara_widget)
             views.setViewVisibility(
                 R.id.widget_artist,
@@ -163,7 +173,7 @@ class SwaraWidgetProvider : AppWidgetProvider() {
             val adapterIntent = android.content.Intent(
                 context,
                 SwaraWidgetViewsService::class.java,
-            )
+            ).putExtra("widget_id", widgetId)
             views.setRemoteAdapter(R.id.widget_queue, adapterIntent)
             views.setPendingIntentTemplate(
                 R.id.widget_queue,

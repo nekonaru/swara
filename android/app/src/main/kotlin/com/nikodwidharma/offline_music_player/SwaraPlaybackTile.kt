@@ -94,10 +94,26 @@ class SwaraPlaybackTile : TileService() {
 
     override fun onClick() {
         super.onClick()
+        val action = getSharedPreferences("FlutterSharedPreferences", MODE_PRIVATE)
+            .getString("flutter.quick_tile_action_v8", "toggle") ?: "toggle"
+        if (action == "queue") {
+            val intent = Intent(this, MainActivity::class.java).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                putExtra("swara_widget_action", "swara.widget.OPEN_QUEUE")
+            }
+            try { startActivityAndCollapse(intent) } catch (_: Exception) {}
+            return
+        }
         val c = controller
         if (c != null) {
-            val playing = c.playbackState?.state == PlaybackStateCompat.STATE_PLAYING
-            if (playing) c.transportControls.pause() else c.transportControls.play()
+            when (action) {
+                "next" -> c.transportControls.skipToNext()
+                "prev" -> c.transportControls.skipToPrevious()
+                else -> {
+                    val playing = c.playbackState?.state == PlaybackStateCompat.STATE_PLAYING
+                    if (playing) c.transportControls.pause() else c.transportControls.play()
+                }
+            }
         } else {
             // Exported MediaButtonReceiver is always available.
             val intent = Intent(Intent.ACTION_MEDIA_BUTTON).apply {

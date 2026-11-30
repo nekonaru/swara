@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:swara/l10n/gen/app_localizations.dart';
 import 'package:provider/provider.dart';
@@ -61,9 +63,15 @@ bool isSameRecording(Song candidate, Song keeper) {
     return false;
   }
   final delta = (candidate.durationMs - keeper.durationMs).abs();
-  // Tighter than the 2 second grouping bucket, so two tracks that share
-  // tags but differ by one second or more are not treated as copies.
-  return delta < 1000;
+  if (delta >= 1000) return false;
+  // Different file sizes mean different encodes or editions. Only compare
+  // when both paths are readable; missing files stay in the conservative path.
+  try {
+    final a = File(candidate.filePath).lengthSync();
+    final b = File(keeper.filePath).lengthSync();
+    if (a > 0 && b > 0 && (a - b).abs() > 65536) return false;
+  } catch (_) {}
+  return true;
 }
 
 // Pure helper: group songs by normalized key, keep only groups of 2 or more.

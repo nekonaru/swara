@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:swara/l10n/gen/app_localizations.dart';
 import 'package:swara/l10n/v5_strings.dart';
 import 'package:swara/l10n/v6_strings.dart';
+import 'package:swara/l10n/v8_strings.dart';
 import 'package:provider/provider.dart';
 // Requires adding share_plus to pubspec dependencies to compile.
 // Standard API used below: Share.shareXFiles([XFile(path)], text: ...)
@@ -219,6 +220,105 @@ Future<void> showSongOptions(
                 );
               },
             ),
+          ListTile(
+            leading: const Icon(Icons.note_alt_outlined),
+            title: Text(V8.songNotes),
+            onTap: () async {
+              Navigator.pop(ctx);
+              final existing = await DBHelper.instance.getNote(song.id);
+              if (!context.mounted) return;
+              final controller = TextEditingController(text: existing);
+              final l = AppLocalizations.of(context)!;
+              final ok = await showDialog<bool>(
+                context: context,
+                builder: (c) => AlertDialog(
+                  title: Text(V8.noteFor(song.title)),
+                  content: TextField(
+                    controller: controller,
+                    maxLines: 4,
+                    decoration: InputDecoration(labelText: V8.noteHint),
+                  ),
+                  actions: [
+                    TextButton(
+                      onPressed: () => Navigator.pop(c, false),
+                      child: Text(l.cancel),
+                    ),
+                    FilledButton(
+                      onPressed: () => Navigator.pop(c, true),
+                      child: Text(l.save),
+                    ),
+                  ],
+                ),
+              );
+              if (ok != true || !context.mounted) return;
+              await DBHelper.instance.setNote(song.id, controller.text);
+              if (!context.mounted) return;
+              ScaffoldMessenger.of(context)
+                  ..hideCurrentSnackBar()
+                  ..showSnackBar(SnackBar(content: Text(V8.notesSaved)));
+            },
+          ),
+          ListTile(
+            leading: const Icon(Icons.graphic_eq),
+            title: Text(V8.artistProfile),
+            subtitle: Text(song.artist),
+            onTap: () async {
+              Navigator.pop(ctx);
+              final current = await DBHelper.instance.getArtistProfile(song.artist);
+              if (!context.mounted) return;
+              final gain = TextEditingController(
+                  text: '${(current['gainDb'] as num?) ?? 0}');
+              final start = TextEditingController(
+                  text: '${(current['skipStartMs'] as num?) ?? 0}');
+              final end = TextEditingController(
+                  text: '${(current['skipEndMs'] as num?) ?? 0}');
+              final ok = await showDialog<bool>(
+                context: context,
+                builder: (c) => AlertDialog(
+                  title: Text(V8.artistProfile),
+                  content: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      TextField(
+                        controller: gain,
+                        keyboardType: TextInputType.number,
+                        decoration: const InputDecoration(labelText: 'Gain dB'),
+                      ),
+                      TextField(
+                        controller: start,
+                        keyboardType: TextInputType.number,
+                        decoration: const InputDecoration(labelText: 'Skip start ms'),
+                      ),
+                      TextField(
+                        controller: end,
+                        keyboardType: TextInputType.number,
+                        decoration: const InputDecoration(labelText: 'Skip end ms'),
+                      ),
+                    ],
+                  ),
+                  actions: [
+                    TextButton(
+                      onPressed: () => Navigator.pop(c, false),
+                      child: Text(l.cancel),
+                    ),
+                    FilledButton(
+                      onPressed: () => Navigator.pop(c, true),
+                      child: Text(l.save),
+                    ),
+                  ],
+                ),
+              );
+              if (ok != true || !context.mounted) return;
+              await DBHelper.instance.setArtistProfile(
+                song.artist,
+                gainDb: double.tryParse(gain.text) ?? 0,
+                skipStartMs: int.tryParse(start.text) ?? 0,
+                skipEndMs: int.tryParse(end.text) ?? 0,
+                speed: 1,
+              );
+              await PlayerService.instance.refreshPlaybackSettings();
+            },
+          ),
           ListTile(
             leading: const Icon(Icons.star_outline),
             title: Text(V6.rate),
