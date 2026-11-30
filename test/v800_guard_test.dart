@@ -74,7 +74,7 @@ void main() {
     expect(handler.contains('folderMatch'), isTrue);
     final dup = read('lib/screens/duplicates_screen.dart');
     expect(dup.contains('lengthSync()'), isTrue);
-    expect(tools.contains("item.\$3,\n                          title: item.\$1"), isTrue);
+    expect(tools.contains('item.\$3,\n                          title: item.\$1'), isTrue);
     expect(tools.contains('_searchNotes('), isTrue);
     final labelManager = read('lib/screens/label_manager_screen.dart');
     expect(labelManager.contains('getLabelColors()'), isTrue);
