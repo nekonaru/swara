@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:swara/l10n/gen/app_localizations.dart';
 import 'package:swara/providers/language_provider.dart';
 import 'db_helper.dart';
+import 'extra_features_service.dart';
 import 'player_service.dart';
 import 'swara_browse_catalog.dart';
 
@@ -282,15 +283,21 @@ class SwaraAudioHandler extends BaseAudioHandler {
     );
     playbackState.add(
       playbackState.value.copyWith(
-        controls: [
-          shuffleControl,
-          MediaControl.skipToPrevious,
-          playing ? MediaControl.pause : MediaControl.play,
-          MediaControl.skipToNext,
-          sleepControl,
-          favoriteControl,
-          repeatControl,
-        ],
+        controls: NotificationStyleService.compactSync
+            ? [
+                MediaControl.skipToPrevious,
+                playing ? MediaControl.pause : MediaControl.play,
+                MediaControl.skipToNext,
+              ]
+            : [
+                shuffleControl,
+                MediaControl.skipToPrevious,
+                playing ? MediaControl.pause : MediaControl.play,
+                MediaControl.skipToNext,
+                sleepControl,
+                favoriteControl,
+                repeatControl,
+              ],
         systemActions: const {
           MediaAction.seek,
           MediaAction.skipToPrevious,
@@ -517,7 +524,10 @@ class SwaraAudioHandler extends BaseAudioHandler {
       if (folderMatch != null) {
         final folder = folderMatch.group(1)!.trim();
         final songs = await DBHelper.instance.getSongsByFolderPage(
-            folder, limit: 200, offset: 0);
+            folder,
+            limit: 200,
+            offset: 0,
+            excludedFolders: excluded);
         if (songs.isNotEmpty) {
           await PlayerService.instance.setQueueAndPlay(songs, 0);
           return;

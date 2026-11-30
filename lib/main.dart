@@ -23,6 +23,7 @@ import 'services/share_import_service.dart';
 import 'services/player_service.dart';
 import 'services/swara_audio_handler.dart';
 import 'screens/home_screen.dart';
+import 'screens/queue_screen.dart';
 import 'screens/onboarding_screen.dart';
 import 'screens/splash_screen.dart';
 import 'theme/app_theme.dart';
@@ -92,6 +93,8 @@ class _WidgetBridge {
     _initialized = true;
     _channel.setMethodCallHandler(_onNativeCall);
     await WidgetSettingsService.reload();
+    NotificationStyleService.compactSync =
+        await NotificationStyleService.compact();
     try {
       await _channel.invokeMethod('notifyHandlerReady');
       // Cold start launched from a widget tap while the process was dead:
@@ -162,6 +165,16 @@ class _WidgetBridge {
       case 'swara.widget.PREV':
         unawaited(service.smartPrevious());
         break;
+      case 'swara.widget.OPEN_QUEUE':
+        void openQueue() => _rootNavigatorKey.currentState?.push(
+              MaterialPageRoute(builder: (_) => const QueueScreen()),
+            );
+        if (_rootNavigatorKey.currentState == null) {
+          WidgetsBinding.instance.addPostFrameCallback((_) => openQueue());
+        } else {
+          openQueue();
+        }
+        break;
     }
   }
 
@@ -186,6 +199,7 @@ class _WidgetBridge {
   }
 }
 
+final GlobalKey<NavigatorState> _rootNavigatorKey = GlobalKey<NavigatorState>();
 final GlobalKey<ScaffoldMessengerState> _shareScaffoldKey =
     GlobalKey<ScaffoldMessengerState>();
 
@@ -576,6 +590,7 @@ class MusicApp extends StatelessWidget {
             // dynamic scheme.
             final dynamic = tp.dynamicColor;
             return MaterialApp(
+              navigatorKey: _rootNavigatorKey,
               scaffoldMessengerKey: _shareScaffoldKey,
               title: 'Swara',
               debugShowCheckedModeBanner: false,

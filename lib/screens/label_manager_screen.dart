@@ -17,9 +17,11 @@ class LabelManagerScreen extends StatefulWidget {
 
 class _LabelManagerScreenState extends State<LabelManagerScreen> {
   List<String> _labels = const [];
+  Map<String, int> _colors = const {};
 
   Future<void> _load() async {
     _labels = await DBHelper.instance.getDistinctLabels();
+    _colors = await DBHelper.instance.getLabelColors();
     if (mounted) setState(() {});
   }
 
@@ -56,6 +58,7 @@ class _LabelManagerScreenState extends State<LabelManagerScreen> {
     );
     if (picked == null) return;
     await DBHelper.instance.setLabelColor(label, picked);
+    await _load();
   }
 
   Future<void> _afterChange() async {
@@ -75,7 +78,12 @@ class _LabelManagerScreenState extends State<LabelManagerScreen> {
               itemBuilder: (context, i) {
                 final label = _labels[i];
                 return ListTile(
-                  leading: const Icon(Icons.label_outline),
+                  leading: Icon(
+                    Icons.label,
+                    color: _colors[label] == null
+                        ? null
+                        : Color(_colors[label]!),
+                  ),
                   title: Text(label),
                   trailing: Row(
                     mainAxisSize: MainAxisSize.min,

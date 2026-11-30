@@ -1197,6 +1197,9 @@ class _PlayerScreenState extends State<PlayerScreen>
     final lines = parseLrc(lrc);
     if (index >= lines.length) return;
     final offset = await DBHelper.instance.getSyncedLyricOffset(song.id);
+    // The awaits above can span a track change. Never stamp another song's
+    // lyrics with the new playhead.
+    if (_player.currentSong?.id != song.id) return;
     final raw = _player.positionForWidget - offset;
     final ms = raw < 0 ? 0 : raw;
     lines[index] = LrcLine(

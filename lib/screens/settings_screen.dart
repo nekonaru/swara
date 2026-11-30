@@ -548,8 +548,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
       );
       if (named != true || !mounted) return;
       setState(() => _busyData = true);
-      final json = await BackupService.exportLibrary(
-          backupName: nameController.text.trim());
+      final backupName = nameController.text.trim();
+      final json = await BackupService.exportLibrary(backupName: backupName);
       if (!mounted) return;
       setState(() => _busyData = false);
       final l10n = AppLocalizations.of(context)!;
@@ -566,8 +566,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
             TextButton(
               onPressed: () async {
                 try {
-                  final savedName =
-                      await BackupService.saveBackupToFile(json);
+                  final safeName = backupName.isEmpty
+                      ? null
+                      : backupName.replaceAll(RegExp(r'[\\/:*?"<>|]'), '_');
+                  final savedName = await BackupService.saveBackupToFile(
+                    json,
+                    fileName: safeName == null ? null : '$safeName.json',
+                  );
                   if (savedName == null) return; // user cancelled the picker
                   await BackupService.recordExport();
                   if (!ctx.mounted) return;

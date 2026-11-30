@@ -188,10 +188,16 @@ class _SleepTimerSheetState extends State<SleepTimerSheet> {
     if (_mode == _TimerMode.album || _mode == _TimerMode.playlist) {
       final queue = ps.queue;
       final current = ps.currentSong;
+      if (current == null || queue.isEmpty) {
+        Navigator.pop(context);
+        return;
+      }
       final remaining = _mode == _TimerMode.playlist
           ? queue.length - ps.currentIndex
-          : queue.skip(ps.currentIndex + 1).where((s) =>
-              current != null && s.album == current.album).length + 1;
+          : queue.skip(ps.currentIndex + 1)
+                  .where((s) => s.album == current.album)
+                  .length +
+              1;
       if (remaining <= 0) {
         Navigator.pop(context);
         return;

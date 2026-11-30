@@ -371,6 +371,7 @@ class _V5ExtrasScreenState extends State<V5ExtrasScreen> {
               onChanged: (v) async {
                 setState(() {});
                 await NotificationStyleService.setCompact(v);
+                PlayerService.instance.rebroadcastState();
               },
             ),
           ]),

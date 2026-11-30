@@ -5,6 +5,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:sqflite/sqflite.dart';
 
 import '../models/song.dart';
 import '../utils/backup_paths.dart';
@@ -305,8 +306,60 @@ class BackupService {
 
     final songSettings = await DBHelper.instance.getAllSongPlaybackSettings();
     final folderSettings = await DBHelper.instance.getAllFolderPlaybackSettings();
+    final v8db = await DBHelper.instance.db;
+    final noteRows = await v8db.query('song_notes');
+    final presetRows = await v8db.query('queue_presets');
+    final artistRows = await v8db.query('artist_profiles');
+    final labelColorRows = await v8db.query('label_colors');
+    final metadataRows = await v8db.query('metadata_history', limit: 500);
+    final v8 = {
+      'notes': [
+        for (final row in noteRows)
+          {
+            'identityKey': identityKeyFor((row['songId'] as num).toInt()),
+            'note': row['note'] ?? '',
+            'updatedAt': row['updatedAt'] ?? '',
+          },
+      ],
+      'queuePresets': [
+        for (final row in presetRows)
+          {
+            'name': row['name'] ?? '',
+            'identities': [
+              for (final token in ((row['songIds'] as String?) ?? '').split(','))
+                if (int.tryParse(token) != null)
+                  identityKeyFor(int.parse(token)),
+            ],
+          },
+      ],
+      'artistProfiles': [
+        for (final row in artistRows)
+          {
+            'artist': row['artist'] ?? '',
+            'gainDb': row['gainDb'] ?? 0,
+            'skipStartMs': row['skipStartMs'] ?? 0,
+            'skipEndMs': row['skipEndMs'] ?? 0,
+            'speed': row['speed'] ?? 1,
+          },
+      ],
+      'labelColors': {
+        for (final row in labelColorRows)
+          (row['label'] as String? ?? ''): row['color'] ?? 0,
+      },
+      'metadataHistory': [
+        for (final row in metadataRows)
+          {
+            'identityKey': identityKeyFor((row['songId'] as num).toInt()),
+            'field': row['field'] ?? '',
+            'oldValue': row['oldValue'] ?? '',
+            'newValue': row['newValue'] ?? '',
+            'changedAt': row['changedAt'] ?? '',
+          },
+      ],
+    };
     final payload = {
       'version': kBackupFormatVersion,
+      'v8': v8,
       'backupName': backupName?.trim() ?? '',
       'exportedAt': DateTime.now().toIso8601String(),
       'playlists': playlistsJson,
@@ -514,6 +567,7 @@ class BackupService {
     // normalized path, with a basename + duration fallback. The v2 id paths
     // below then work unchanged on the corrected ids.
     final resolvedV3Songs = <(int id, Map<String, dynamic> raw)>[];
+    final identityByPath = <String, int>{};
     final versionNumber = versionRaw is num ? versionRaw.toInt() : 0;
     if (versionNumber >= 3) {
       final songsRaw = decoded['songs'];
@@ -521,7 +575,7 @@ class BackupService {
         throw const FormatException('Invalid backup: songs must be a list');
       }
       final localIdentityRows = await DBHelper.instance.getSongIdentityRows();
-      final byPath = <String, int>{};
+      final byPath = identityByPath;
       // One basename index instead of scanning every local row per imported
       // song: identity resolution stays O(n + m) on large libraries.
       final byBasename = <String, List<(int duration, int id)>>{};
@@ -1191,6 +1245,82 @@ class BackupService {
 
     // Preferences are additive: only keys the user has never set are filled
     // from a backup, so a restore cannot stomp current choices.
+    // v8 sections are additive. Identity keys from the export bind to local
+    // rows by normalized path; unmatched rows are skipped, never guessed.
+    try {
+      final v8Raw = decoded['v8'] as Map?;
+      if (v8Raw != null) {
+        final v8db = await DBHelper.instance.db;
+        int? localId(String key) => identityByPath[normalizeBackupPath(key)];
+
+        for (final item in (v8Raw['notes'] as List? ?? const [])) {
+          if (item is! Map) continue;
+          final id = localId((item['identityKey'] as String?) ?? '');
+          if (id == null) continue;
+          await v8db.insert('song_notes', {
+            'songId': id,
+            'note': item['note'] ?? '',
+            'updatedAt': item['updatedAt'] ?? DateTime.now().toIso8601String(),
+          }, conflictAlgorithm: ConflictAlgorithm.ignore);
+        }
+
+        for (final item in (v8Raw['queuePresets'] as List? ?? const [])) {
+          if (item is! Map) continue;
+          final name = (item['name'] as String?)?.trim() ?? '';
+          if (name.isEmpty) continue;
+          final ids = <int>[];
+          for (final key in (item['identities'] as List? ?? const [])) {
+            final id = localId((key as String?) ?? '');
+            if (id != null) ids.add(id);
+          }
+          if (ids.isEmpty) continue;
+          await v8db.insert('queue_presets', {
+            'name': name,
+            'songIds': ids.join(','),
+            'createdAt': DateTime.now().toIso8601String(),
+          }, conflictAlgorithm: ConflictAlgorithm.ignore);
+        }
+
+        for (final item in (v8Raw['artistProfiles'] as List? ?? const [])) {
+          if (item is! Map) continue;
+          final artist = (item['artist'] as String?)?.trim() ?? '';
+          if (artist.isEmpty) continue;
+          await v8db.insert('artist_profiles', {
+            'artist': artist,
+            'gainDb': item['gainDb'] ?? 0,
+            'skipStartMs': item['skipStartMs'] ?? 0,
+            'skipEndMs': item['skipEndMs'] ?? 0,
+            'speed': item['speed'] ?? 1,
+          }, conflictAlgorithm: ConflictAlgorithm.ignore);
+        }
+
+        final colors = v8Raw['labelColors'] as Map?;
+        if (colors != null) {
+          for (final entry in colors.entries) {
+            await v8db.insert('label_colors', {
+              'label': entry.key as String,
+              'color': entry.value ?? 0,
+            }, conflictAlgorithm: ConflictAlgorithm.ignore);
+          }
+        }
+
+        for (final item in (v8Raw['metadataHistory'] as List? ?? const [])) {
+          if (item is! Map) continue;
+          final id = localId((item['identityKey'] as String?) ?? '');
+          if (id == null) continue;
+          await v8db.insert('metadata_history', {
+            'songId': id,
+            'field': item['field'] ?? '',
+            'oldValue': item['oldValue'] ?? '',
+            'newValue': item['newValue'] ?? '',
+            'changedAt': item['changedAt'] ?? DateTime.now().toIso8601String(),
+          });
+        }
+      }
+    } catch (_) {
+      // An older backup has no v8 section; the library restore still succeeds.
+    }
+
     var preferencesRestored = 0;
     if (settingsRaw != null) {
       try {
@@ -1219,6 +1349,8 @@ class BackupService {
       }
       // The widget bridge caches these flags; refresh it after a restore.
       await WidgetSettingsService.reload();
+      NotificationStyleService.compactSync =
+          await NotificationStyleService.compact();
     }
 
     // A restore changed the listening history, so the dashboard aggregate

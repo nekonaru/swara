@@ -2217,15 +2217,23 @@ class DBHelper {
     String folder, {
     required int limit,
     required int offset,
+    Set<String>? excludedFolders,
   }) async {
     final database = await db;
     final normalized = _normalizedFolders({folder}).firstOrNull;
     if (normalized == null) return const <Song>[];
+    final where = <String>[
+      '(filePath = ? OR filePath LIKE ? ESCAPE \'\\\')',
+    ];
+    final args = <Object?>[folder, '${_escapeLike(normalized)}/%'];
+    for (final excluded in _normalizedFolders(excludedFolders)) {
+      where.add("filePath NOT LIKE ? ESCAPE '\\'");
+      args.add('${_escapeLike(excluded)}/%');
+    }
     final rows = await database.rawQuery(
-      'SELECT * FROM songs WHERE filePath = ? '
-      "OR filePath LIKE ? ESCAPE '\\' "
+      'SELECT * FROM songs WHERE ${where.join(' AND ')} '
       'ORDER BY title COLLATE NOCASE ASC LIMIT ? OFFSET ?',
-      [folder, '${_escapeLike(normalized)}/%', limit, offset],
+      [...args, limit, offset],
     );
     return _songsFromRows(rows);
   }
@@ -2773,6 +2781,15 @@ class DBHelper {
     final rows = await database.query('song_notes',
         columns: ['note'], where: 'songId = ?', whereArgs: [songId], limit: 1);
     return rows.isEmpty ? '' : (rows.first['note'] as String?) ?? '';
+  }
+
+  Future<Map<String, int>> getLabelColors() async {
+    final database = await db;
+    final rows = await database.query('label_colors');
+    return {
+      for (final row in rows)
+        (row['label'] as String? ?? ''): (row['color'] as num?)?.toInt() ?? 0,
+    };
   }
 
   Future<void> setLabelColor(String label, int color) async {

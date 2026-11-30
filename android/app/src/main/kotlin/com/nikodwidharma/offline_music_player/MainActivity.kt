@@ -237,7 +237,7 @@ class MainActivity : AudioServiceFragmentActivity() {
                 val key = call.argument<String>("key") ?: "default"
                 val pm = packageManager
                 val aliases = mapOf(
-                    "default" to "$packageName.MainActivity",
+                    "default" to "$packageName.AliasDefault",
                     "wave" to "$packageName.AliasWave",
                     "note" to "$packageName.AliasNote",
                 )

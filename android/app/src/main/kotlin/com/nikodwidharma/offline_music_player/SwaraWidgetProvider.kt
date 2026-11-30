@@ -143,6 +143,15 @@ class SwaraWidgetProvider : AppWidgetProvider() {
                 .putInt("widget_queue_len_v5_$id", queueLength.coerceIn(3, 8))
                 .putBoolean("widget_compact_v5_$id", compact)
                 .apply()
+            refreshOne(context, id)
+        }
+
+        fun refreshOne(context: Context, id: Int) {
+            widgetExecutor.execute {
+                val manager = AppWidgetManager.getInstance(context)
+                manager.updateAppWidget(id, buildViews(context, id))
+                manager.notifyAppWidgetViewDataChanged(id, R.id.widget_queue)
+            }
         }
 
         private fun buildViews(context: Context, widgetId: Int): RemoteViews {

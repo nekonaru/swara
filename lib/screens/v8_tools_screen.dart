@@ -25,15 +25,17 @@ class V8ToolsScreen extends StatefulWidget {
 }
 
 class _V8ToolsScreenState extends State<V8ToolsScreen> {
-  List<(String, int)> _missing = const [];
+  List<(String, int, String)> _missing = const [];
   List<(String, String, String, String)> _history = const [];
+  List<(String, int)> _noteResults = const [];
+  final _noteController = TextEditingController();
 
   Future<void> _load() async {
     final lib = context.read<LibraryProvider>();
-    final missing = <(String, int)>[];
+    final missing = <(String, int, String)>[];
     for (final song in lib.songs) {
       if (!File(song.filePath).existsSync()) {
-        missing.add((song.title, song.id));
+        missing.add((song.title, song.id, song.filePath));
       }
     }
     final rows = await DBHelper.instance.db.then((db) => db.query(
@@ -49,6 +51,19 @@ class _V8ToolsScreenState extends State<V8ToolsScreen> {
         ),
     ];
     if (mounted) setState(() {});
+  }
+
+  Future<void> _searchNotes(String query) async {
+    _noteResults = query.trim().isEmpty
+        ? const []
+        : await DBHelper.instance.searchNotes(query.trim());
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void dispose() {
+    _noteController.dispose();
+    super.dispose();
   }
 
   @override
@@ -140,7 +155,26 @@ class _V8ToolsScreenState extends State<V8ToolsScreen> {
         children: [
           Card(
             child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+                  child: TextField(
+                    controller: _noteController,
+                    decoration: InputDecoration(
+                      labelText: V8.songNotes,
+                      prefixIcon: const Icon(Icons.search),
+                    ),
+                    onSubmitted: _searchNotes,
+                  ),
+                ),
+                for (final result in _noteResults)
+                  ListTile(
+                    dense: true,
+                    leading: const Icon(Icons.note_alt_outlined),
+                    title: Text(result.$1),
+                    subtitle: Text('song #${result.$2}'),
+                  ),
                 ListTile(
                   leading: const Icon(Icons.edit_note),
                   title: Text(V8.batchRename),
@@ -169,7 +203,7 @@ class _V8ToolsScreenState extends State<V8ToolsScreen> {
                     trailing: TextButton(
                       onPressed: () => _relocate(Song(
                           id: item.$2,
-                          filePath: '',
+                          filePath: item.$3,
                           title: item.$1,
                           artist: '',
                           album: '')),

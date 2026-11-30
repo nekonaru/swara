@@ -76,7 +76,10 @@ class _InsightsScreenState extends State<InsightsScreen> {
 
   String _periodSummary(int days) {
     var ms = 0;
-    for (final row in _days.take(days)) {
+    final window = _days.length > days
+        ? _days.sublist(_days.length - days)
+        : _days;
+    for (final row in window) {
       ms += (row['ms'] as num?)?.toInt() ?? 0;
     }
     return V8.minutesLabel(ms ~/ 60000);
