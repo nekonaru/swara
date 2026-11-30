@@ -41,12 +41,13 @@ class _V8ToolsScreenState extends State<V8ToolsScreen> {
   Future<void> _load() async {
     final lib = context.read<LibraryProvider>();
     final missing = <(String, int, String)>[];
+    final songs = List<Song>.from(lib.songs);
     final indices = await compute(
       _missingSongIndices,
-      [for (final song in lib.songs) song.filePath],
+      [for (final song in songs) song.filePath],
     );
     for (final index in indices) {
-      final song = lib.songs[index];
+      final song = songs[index];
       missing.add((song.title, song.id, song.filePath));
     }
     final rows = await DBHelper.instance.db.then((db) => db.query(
