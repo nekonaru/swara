@@ -78,5 +78,9 @@ void main() {
     expect(tools.contains('_searchNotes('), isTrue);
     final labelManager = read('lib/screens/label_manager_screen.dart');
     expect(labelManager.contains('getLabelColors()'), isTrue);
+    final badges = read('lib/services/badges_service.dart');
+    expect(badges.contains('getSongCount()'), isTrue);
+    expect(badges.contains("query('songs', columns: ['id'])"), isFalse);
+    expect(tools.contains('_missingSongIndices('), isTrue);
   });
 }

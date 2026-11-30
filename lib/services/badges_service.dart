@@ -8,7 +8,7 @@ class BadgesService {
   static Future<List<({String key, bool unlocked, int progress, int target})>>
       calculate() async {
     final db = DBHelper.instance;
-    final songCount = await (await db.db).query('songs', columns: ['id']);
+    final songCount = await db.getSongCount();
     final streak = await db.getListeningStreak();
     final genres = (await db.getGenreCounts()).length;
     final daily = await db.getDailyListeningSeries(30);
@@ -17,8 +17,8 @@ class BadgesService {
     return [
       (
         key: 'first100',
-        unlocked: songCount.length >= 100,
-        progress: songCount.length,
+        unlocked: songCount >= 100,
+        progress: songCount,
         target: 100,
       ),
       (

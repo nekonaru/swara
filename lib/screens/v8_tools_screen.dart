@@ -16,6 +16,14 @@ import '../services/backup_service.dart';
 import '../services/db_helper.dart';
 import '../services/extra_features_service.dart';
 
+List<int> _missingSongIndices(List<String> paths) {
+  final out = <int>[];
+  for (var i = 0; i < paths.length; i++) {
+    if (!File(paths[i]).existsSync()) out.add(i);
+  }
+  return out;
+}
+
 /// Tools added in v8. All local, all confirmed before any write.
 class V8ToolsScreen extends StatefulWidget {
   const V8ToolsScreen({super.key});
@@ -33,10 +41,13 @@ class _V8ToolsScreenState extends State<V8ToolsScreen> {
   Future<void> _load() async {
     final lib = context.read<LibraryProvider>();
     final missing = <(String, int, String)>[];
-    for (final song in lib.songs) {
-      if (!File(song.filePath).existsSync()) {
-        missing.add((song.title, song.id, song.filePath));
-      }
+    final indices = await compute(
+      _missingSongIndices,
+      [for (final song in lib.songs) song.filePath],
+    );
+    for (final index in indices) {
+      final song = lib.songs[index];
+      missing.add((song.title, song.id, song.filePath));
     }
     final rows = await DBHelper.instance.db.then((db) => db.query(
           'metadata_history', orderBy: 'changedAt DESC', limit: 100));

@@ -1,5 +1,14 @@
 # Changelog
 
+## v8.0.1
+
+Small performance patch for the v8 tools. No new feature.
+
+## Improvements
+
+- **Achievements read one count** instead of loading every song id.
+- **Missing-file detection runs off the UI isolate**, so opening the tools screen stays smooth on large libraries.
+
 ## v8.0.0
 
 Large feature release. All additions use local data and existing permissions.

@@ -1,5 +1,14 @@
 # Changelog
 
+## v8.0.1
+
+Patch kinerja kecil untuk alat v8. Tanpa fitur baru.
+
+## Peningkatan
+
+- **Pencapaian membaca satu jumlah** saja, bukan memuat semua id lagu.
+- **Pendeteksian berkas hilang berjalan di isolate pekerja**, sehingga membuka layar alat tetap lancar pada pustaka besar.
+
 ## v8.0.0
 
 Rilis fitur besar. Semua tambahan memakai data lokal dan izin yang sudah ada.
