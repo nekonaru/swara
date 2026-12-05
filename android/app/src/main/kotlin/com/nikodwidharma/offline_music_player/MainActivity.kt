@@ -15,6 +15,11 @@ class MainActivity : AudioServiceFragmentActivity() {
     private var widgetChannel: MethodChannel? = null
     private var shareChannel: MethodChannel? = null
     private var iconChannel: MethodChannel? = null
+    private var spotifyChannel: MethodChannel? = null
+    // Spotify OAuth redirect arrives as an external VIEW intent. It can arrive
+    // before Flutter has armed its handler, so it is stashed like widget taps.
+    private var pendingSpotifyCallback: Map<String, String>? = null
+    private var spotifyHandlerReady = false
     private val pendingImportUris = ArrayList<String>()
     private var shareHandlerReady = false
     // Widget rebinds touch RemoteViews and the widget manager; keep that
@@ -42,6 +47,23 @@ class MainActivity : AudioServiceFragmentActivity() {
         }
         super.onCreate(savedInstanceState)
         collectImportIntent(intent)
+        collectSpotifyIntent(intent)
+    }
+
+    private fun collectSpotifyIntent(intent: android.content.Intent?) {
+        val data = intent?.data ?: return
+        if (data.scheme != "swara" || data.host != "spotify-callback") return
+        val callback = HashMap<String, String>()
+        data.getQueryParameter("code")?.let { callback["code"] = it }
+        data.getQueryParameter("state")?.let { callback["state"] = it }
+        data.getQueryParameter("error")?.let { callback["error"] = it }
+        pendingSpotifyCallback = callback
+        // Consume the redirect so a later cold start does not replay it.
+        intent.data = null
+        if (spotifyHandlerReady) {
+            spotifyChannel?.invokeMethod("onSpotifyCallback", callback)
+            pendingSpotifyCallback = null
+        }
     }
 
     private fun collectImportIntent(intent: android.content.Intent?) {
@@ -224,6 +246,30 @@ class MainActivity : AudioServiceFragmentActivity() {
                 }
             }
         }
+        // Spotify OAuth redirect. Flutter exchanges the code for a token.
+        spotifyChannel = MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            "swara/spotify",
+        ).apply {
+            setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "notifyHandlerReady" -> {
+                        spotifyHandlerReady = true
+                        pendingSpotifyCallback?.let {
+                            invokeMethod("onSpotifyCallback", it)
+                            pendingSpotifyCallback = null
+                        }
+                        result.success(null)
+                    }
+                    "getInitialCallback" -> {
+                        val pending = pendingSpotifyCallback
+                        pendingSpotifyCallback = null
+                        result.success(pending)
+                    }
+                    else -> result.notImplemented()
+                }
+            }
+        }
         // Home-screen icon variants. Only one launcher entry stays enabled.
         iconChannel = MethodChannel(
             flutterEngine.dartExecutor.binaryMessenger,
@@ -270,6 +316,7 @@ class MainActivity : AudioServiceFragmentActivity() {
     override fun onNewIntent(intent: android.content.Intent) {
         super.onNewIntent(intent)
         collectImportIntent(intent)
+        collectSpotifyIntent(intent)
         if (shareHandlerReady && pendingImportUris.isNotEmpty()) {
             val uris = ArrayList(pendingImportUris)
             pendingImportUris.clear()

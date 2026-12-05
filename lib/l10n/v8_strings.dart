@@ -75,4 +75,52 @@ class V8 {
   static String minutesLabel(int n) => id ? '$n menit' : '$n minutes';
   static String noteFor(String title) =>
       id ? 'Catatan $title' : 'Note for $title';
+
+  // Spotify export
+  static String get spotify => 'Spotify';
+  static String get spotifyClientId => id ? 'Client ID Spotify' : 'Spotify Client ID';
+  static String get spotifyRedirect =>
+      id ? 'Redirect URI' : 'Redirect URI';
+  static String get spotifyRedirectHint => id
+      ? 'Daftarkan alamat di atas persis sama di Spotify Developer Dashboard, lalu tempel Client ID aplikasi Anda.'
+      : 'Register the address above exactly in the Spotify Developer Dashboard, then paste your app Client ID.';
+  static String get spotifyDevHint => id
+      ? 'Aplikasi Spotify dalam mode pengembangan hanya untuk pemilik akun dan pengguna uji, dan pemiliknya perlu Spotify Premium.'
+      : 'A Spotify app in development mode only serves its owner and test users, and the owner needs Spotify Premium.';
+  static String get spotifyLogin => id ? 'Masuk ke Spotify' : 'Log in to Spotify';
+  static String get spotifyLogout => id ? 'Keluar dari Spotify' : 'Log out of Spotify';
+  static String get spotifyLoggedIn => id ? 'Terhubung ke Spotify' : 'Connected to Spotify';
+  static String get spotifyNotLoggedIn => id ? 'Belum terhubung' : 'Not connected';
+  static String get spotifyMatch => id ? 'Cocokkan lagu' : 'Match songs';
+  static String get spotifyMatching => id ? 'Mencocokkan...' : 'Matching...';
+  static String get spotifySend => id ? 'Buat playlist Spotify' : 'Create Spotify playlist';
+  static String get spotifySending => id ? 'Mengirim...' : 'Sending...';
+  static String get spotifyExportCsv => id ? 'Ekspor CSV' : 'Export CSV';
+  static String get spotifyExportJson => id ? 'Ekspor JSON' : 'Export JSON';
+  static String get spotifyPlaylistName => id ? 'Nama playlist' : 'Playlist name';
+  static String get spotifyMatchedCount =>
+      id ? 'cocok' : 'matched';
+  static String get spotifyPrivate => id
+      ? 'Playlist dibuat privat. Hanya trek yang dicentang yang dikirim.'
+      : 'The playlist is created private. Only checked tracks are sent.';
+  static String get spotifyConfirmSend =>
+      id ? 'Kirim trek terpilih ke Spotify?' : 'Send the selected tracks to Spotify?';
+  static String get spotifyLoginFailed =>
+      id ? 'Login Spotify gagal atau dibatalkan' : 'Spotify login failed or was cancelled';
+  static String spotifySent(String url) =>
+      id ? 'Playlist dibuat: $url' : 'Playlist created: $url';
+  static String get spotifyOpen => id ? 'Buka' : 'Open';
+  static String get spotifyCopyRedirect => id ? 'Salin' : 'Copy';
+  static String get spotifyCopied => id ? 'Disalin' : 'Copied';
+  static String get spotifyNoMatch =>
+      id ? 'Tidak ada lagu yang cocok' : 'No matched songs';
+  static String get spotifyCancel => id ? 'Batal' : 'Cancel';
+  static String get spotifySelectSongs =>
+      id ? 'Pilih lagu' : 'Select songs';
+  static String get spotifySaveId => id ? 'Simpan' : 'Save';
+  static String get spotifyExported => id ? 'Berkas dibuat' : 'File created';
+  static String get spotifyError => id ? 'Gagal: ' : 'Failed: ';
+  static String spotifyProgress(int done, int total) => '$done / $total';
+  static String get spotifyLowConfidence =>
+      id ? 'Cocok lemah, tidak dipilih' : 'Weak match, not selected';
 }

@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 import 'package:swara/l10n/gen/app_localizations.dart';
 import 'package:swara/l10n/v5_strings.dart';
 import 'package:swara/l10n/v6_strings.dart';
+import 'package:swara/l10n/v8_strings.dart';
 import 'package:share_plus/share_plus.dart';
 import '../models/song.dart';
 import '../providers/library_provider.dart';
@@ -25,6 +26,7 @@ import '../utils/scan_controls.dart';
 import 'missing_art_screen.dart';
 import 'missing_lyrics_screen.dart';
 import 'bulk_edit_screen.dart';
+import 'spotify_export_screen.dart';
 
 // Hoisted so the pattern is compiled once per file instead of once per row
 // (and once per build) by the A-Z index and the A-Z jumps.
@@ -773,6 +775,18 @@ class _LibraryScreenState extends State<LibraryScreen> {
                             content: Text(l.bulkActionFailed('$e'))));
                       }
                     }),
+          IconButton(
+              constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+              icon: const Icon(Icons.cloud_upload_outlined),
+              tooltip: V8.spotify,
+              onPressed: selected.isEmpty
+                  ? null
+                  : () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => SpotifyExportScreen(songs: selected),
+                        ),
+                      )),
           IconButton(
               constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
               icon: const Icon(Icons.delete_outline),

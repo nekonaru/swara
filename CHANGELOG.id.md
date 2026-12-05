@@ -1,5 +1,25 @@
 # Changelog
 
+## v8.1.0
+
+Rilis ekspor Spotify. Kedua jalur disertakan: ekspor berkas yang selalu bekerja offline, dan pembuatan playlist langsung bagi pengguna yang menghubungkan aplikasi Spotify miliknya.
+
+## Fitur baru
+
+- **Playlist Spotify dari lagu lokal.** Cocokkan tiap lagu lokal ke katalog Spotify, tinjau hasilnya dengan kotak centang, lalu buat playlist privat. Trek dikirim per batch 100, dengan progres dan langkah pencocokan yang bisa dibatalkan.
+- **Ekspor berkas selalu tersedia.** Ekspor pilihan atau hasil pencocokan sebagai CSV atau JSON lalu bagikan, bahkan tanpa akun Spotify.
+- **Client ID sendiri, hanya PKCE.** Masuk lewat Authorization Code dengan PKCE. Tidak ada client secret di aplikasi, dan token hanya di memori sehingga menutup aplikasi berarti keluar.
+- **Terjangkau dari tempat lagu dipilih.** Buka dari menu playlist atau dari mode pilih banyak di pustaka.
+
+## Peningkatan
+
+- **Pencocokan bersifat hati-hati.** Judul saja tidak cukup. Hasil lemah tetap tidak dicentang, bukan diam-diam menambahkan trek yang salah.
+- **Batas laju dihormati.** Pencarian diberi jeda, dan respons 429 menunggu jendela coba ulang dari server.
+
+## Catatan
+
+- **Terbuka: butuh akses akun.** Membuat playlist butuh akun Spotify, Client ID dari Spotify Developer Dashboard, dan internet. Pemilik aplikasi juga mungkin perlu Spotify Premium karena batasan mode pengembangan. Ekspor berkas dan pratinjau pencocokan tetap bekerja tanpa itu.
+
 ## v8.0.1
 
 Patch kinerja kecil untuk alat v8. Tanpa fitur baru.

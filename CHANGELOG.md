@@ -1,5 +1,25 @@
 # Changelog
 
+## v8.1.0
+
+Spotify export release. Both paths are included: a file export that always works offline, and a direct playlist creation for users who connect their own Spotify app.
+
+## New features
+
+- **Spotify playlist from local songs.** Match each local song to the Spotify catalog, review the matches with checkboxes, then create a private playlist. Tracks are added in batches of 100, with progress and a cancel-able match step.
+- **File export always available.** Export the selection or its matches as CSV or JSON and share it, even without a Spotify account.
+- **Own Client ID, PKCE only.** Log in through the Authorization Code flow with PKCE. No client secret is stored in the app, and tokens stay in memory so closing the app logs out.
+- **Reachable where songs are chosen.** Open it from a playlist menu or from multi-select in the library.
+
+## Improvements
+
+- **Matching is conservative.** A title alone is not enough. Weak results stay unchecked instead of silently adding the wrong track.
+- **Rate limits are respected.** Searches are spaced, and a 429 response waits for the server's retry window.
+
+## Notes
+
+- **Open: needs account access.** Creating a playlist needs a Spotify account, a Client ID from the Spotify Developer Dashboard, and internet. The app owner may also need Spotify Premium because of development-mode limits. The file export and matching preview work without it.
+
 ## v8.0.1
 
 Small performance patch for the v8 tools. No new feature.

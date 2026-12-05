@@ -158,6 +158,7 @@
 |-------|-----------|
 | **Cadangkan dan pulihkan** | Ekspor dan impor playlist, favorit dan riwayat, plus tag manual, lirik biasa, lirik sinkron, koreksi waktu, dan penanda yang dicocokkan lewat jalur file antarperangkat |
 | **Simpan backup ke file** | Simpan file JSON backup bercap waktu ke lokasi yang Anda pilih lewat pemilih file sistem dan lihat tanggal ekspor terakhir di Pengaturan |
+| **Ekspor Spotify** | Buat playlist Spotify privat dari lagu lokal, atau ekspor CSV/JSON; kirim langsung memakai Client ID aplikasi Spotify Anda sendiri |
 | **Catatan lagu** | Catatan pribadi per lagu, bisa dicari, tidak pernah ditulis ke berkas audio |
 | **Pencapaian** | Lencana lokal untuk rentetan, jumlah lagu, genre, dan target |
 | **Varian ikon peluncur** | Bawaan, Wave, dan Notasi, diganti dari Pengaturan |

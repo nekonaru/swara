@@ -53,6 +53,14 @@
                 <category android:name="android.intent.category.DEFAULT"/>
                 <data android:mimeType="audio/*"/>
             </intent-filter>
+            <!-- Spotify OAuth redirect (PKCE). Must match the Redirect URI
+                 registered in the user's Spotify Developer Dashboard. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="swara" android:host="spotify-callback"/>
+            </intent-filter>
         </activity>
         <activity-alias
             android:name=".AliasDefault"

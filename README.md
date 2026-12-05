@@ -158,6 +158,7 @@
 |---------|-------------|
 | **Backup and restore** | Export and import playlists, favorites and history, plus manual tags, plain lyrics, synced LRC, timing corrections and bookmarks matched by file path across devices |
 | **Save backup to file** | Save a timestamped JSON backup to a location you pick with the system file picker and see the last export date in Settings |
+| **Spotify export** | Build a private Spotify playlist from local songs, or export CSV/JSON; direct send uses your own Spotify app Client ID |
 | **Song notes** | Private note per song, searchable and never written to the audio file |
 | **Achievements** | Local badges for streak, library size, genres and goals |
 | **Launcher icon variants** | Default, Wave and Note icons switched from Settings |

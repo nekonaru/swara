@@ -13,6 +13,8 @@ import '../services/playlist_art_service.dart';
 import '../utils/format.dart';
 import '../providers/language_provider.dart';
 import '../utils/song_options.dart';
+import '../l10n/v8_strings.dart';
+import 'spotify_export_screen.dart';
 import '../widgets/az_scrollbar.dart';
 import '../widgets/entrance_fade.dart';
 import '../widgets/playing_indicator.dart';
@@ -446,12 +448,27 @@ class _PlaylistDetailScreenState extends State<PlaylistDetailScreen> {
             tooltip: AppLocalizations.of(context)!.moreOptions,
             onSelected: (action) {
               if (action == 'merge') _mergeFromOther();
+              if (action == 'spotify') {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => SpotifyExportScreen(
+                      songs: _songs,
+                      initialPlaylistName: widget.playlistName,
+                    ),
+                  ),
+                );
+              }
             },
             itemBuilder: (_) => [
               PopupMenuItem(
                 value: 'merge',
                 child:
                     Text(AppLocalizations.of(context)!.mergeMenu),
+              ),
+              PopupMenuItem(
+                value: 'spotify',
+                child: Text(V8.spotify),
               ),
             ],
           ),
