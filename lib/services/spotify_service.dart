@@ -73,8 +73,8 @@ class SpotifyService {
   String? _accessToken;
   String? _refreshToken;
   DateTime? _expiresAt;
-  String? _verifier;
-  String? _state;
+  static const String _stateKey = 'spotify_pkce_state_v9';
+  static const String _verifierKey = 'spotify_pkce_verifier_v9';
   Completer<bool>? _loginCompleter;
   bool _listening = false;
 
@@ -118,17 +118,24 @@ class SpotifyService {
     return base64Url.encode(digest.bytes).replaceAll('=', '');
   }
 
-  Uri authorizeUrl() {
+  /// Create a fresh PKCE attempt. State and verifier are persisted (they are
+  /// not tokens) so a redirect that cold-starts the app after the browser
+  /// step can still be completed.
+  Future<Uri> beginLogin() async {
     final verifier = randomUrlSafe(64);
-    _verifier = verifier;
-    _state = randomUrlSafe(16);
+    final state = randomUrlSafe(16);
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_stateKey, state);
+      await prefs.setString(_verifierKey, verifier);
+    } catch (_) {}
     return Uri.https('accounts.spotify.com', '/authorize', {
       'client_id': clientId,
       'response_type': 'code',
       'redirect_uri': redirectUri,
       'code_challenge_method': 'S256',
       'code_challenge': challengeFor(verifier),
-      'state': _state!,
+      'state': state,
       'scope': _scopes,
     });
   }
@@ -159,8 +166,12 @@ class SpotifyService {
       throw const SpotifyException('Client ID is empty');
     }
     await listen();
+    // A second tap must not strand the first waiting future.
+    if (_loginCompleter != null && !_loginCompleter!.isCompleted) {
+      _loginCompleter!.complete(false);
+    }
     _loginCompleter = Completer<bool>();
-    final opened = await launchUrl(authorizeUrl(),
+    final opened = await launchUrl(await beginLogin(),
         mode: LaunchMode.externalApplication);
     if (!opened) {
       _loginCompleter = null;
@@ -173,29 +184,49 @@ class SpotifyService {
   }
 
   Future<void> _handleCallback(Map<String, dynamic> data) async {
-    final error = data['error'];
-    if (error != null) {
-      _loginCompleter?.complete(false);
+    String? expected;
+    String? verifier;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      expected = prefs.getString(_stateKey);
+      verifier = prefs.getString(_verifierKey);
+      // Validate first, for error callbacks too: a stale or spoofed redirect
+      // must never cancel a newer login attempt.
+      if (expected == null ||
+          verifier == null ||
+          data['state'] != expected) {
+        return;
+      }
+      // One shot: clear before the exchange so a replay is ignored.
+      await prefs.remove(_stateKey);
+      await prefs.remove(_verifierKey);
+    } catch (_) {
       return;
     }
-    if (_state == null || data['state'] != _state) {
-      _loginCompleter?.complete(false);
+    // Capture the completer of this attempt, not whatever exists later.
+    final completer = _loginCompleter;
+    void finish(bool value) {
+      if (completer != null && !completer.isCompleted) completer.complete(value);
+    }
+
+    if (data['error'] != null) {
+      finish(false);
       return;
     }
     final code = data['code'] as String?;
-    if (code == null || _verifier == null) {
-      _loginCompleter?.complete(false);
+    if (code == null) {
+      finish(false);
       return;
     }
     try {
-      await _exchangeCode(code);
-      _loginCompleter?.complete(true);
+      await _exchangeCode(code, verifier);
+      finish(true);
     } catch (_) {
-      _loginCompleter?.complete(false);
+      finish(false);
     }
   }
 
-  Future<void> _exchangeCode(String code) async {
+  Future<void> _exchangeCode(String code, String verifier) async {
     final res = await _http.post(
       Uri.parse(_tokenEndpoint),
       headers: {'Content-Type': 'application/x-www-form-urlencoded'},
@@ -204,7 +235,7 @@ class SpotifyService {
         'grant_type': 'authorization_code',
         'code': code,
         'redirect_uri': redirectUri,
-        'code_verifier': _verifier!,
+        'code_verifier': verifier,
       },
     );
     _storeToken(res);
@@ -343,18 +374,31 @@ class SpotifyService {
           .map((a) => _norm((a['name'] as String?) ?? ''))
           .join(' ');
       final duration = (item['duration_ms'] as num?)?.toInt() ?? 0;
+      // Hard gates first. A title match with a completely different artist is
+      // a different song, so it is rejected instead of scored.
+      final titleOk = trackName == wantedTitle ||
+          trackName.contains(wantedTitle) ||
+          wantedTitle.contains(trackName);
+      if (!titleOk || trackName.isEmpty) continue;
+      if (wantedArtist.isNotEmpty) {
+        final artistOk = artists == wantedArtist ||
+            artists.contains(wantedArtist) ||
+            wantedArtist.contains(artists);
+        if (!artistOk) continue;
+      } else if (trackName != wantedTitle) {
+        // No artist to cross-check: only an exact title is trustworthy.
+        continue;
+      }
       var score = 0;
       if (trackName == wantedTitle) {
         score += 10;
-      } else if (trackName.contains(wantedTitle) ||
-          wantedTitle.contains(trackName)) {
+      } else {
         score += 5;
       }
       if (wantedArtist.isNotEmpty) {
         if (artists == wantedArtist) {
           score += 10;
-        } else if (artists.contains(wantedArtist) ||
-            wantedArtist.contains(artists)) {
+        } else {
           score += 5;
         }
       } else {
@@ -382,7 +426,7 @@ class SpotifyService {
         );
       }
     }
-    // Title alone is not enough: require at least one strong signal.
+    // Both gates above already ran; a remaining candidate needs a real score.
     if (bestScore < 10) return SpotifyMatch(song: song);
     return best;
   }
@@ -446,8 +490,14 @@ class SpotifyService {
 
   /// CSV for any spreadsheet. The URI column is empty when not matched.
   static String buildCsv(List<SpotifyMatch> rows) {
-    String cell(String? value) =>
-        '"${(value ?? '').replaceAll('"', '""')}"';
+    String cell(String? value) {
+      var text = value ?? '';
+      // A tag starting with a formula character would run in a spreadsheet.
+      if (text.isNotEmpty && '=+-@'.contains(text[0])) {
+        text = "'$text";
+      }
+      return '"${text.replaceAll('"', '""')}"';
+    }
     final buffer = StringBuffer()
       ..writeln('title,artist,album,duration_ms,spotify_uri');
     for (final row in rows) {

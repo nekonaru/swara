@@ -71,7 +71,12 @@ class MainActivity : AudioServiceFragmentActivity() {
         val action = intent.action ?: return
         val uris = ArrayList<android.net.Uri>()
         if (action == android.content.Intent.ACTION_VIEW) {
-            intent.data?.let { uris.add(it) }
+            // Only real audio documents. The Spotify OAuth redirect is also a
+            // VIEW intent and must never be queued as an import.
+            val data = intent.data
+            if (data != null && (data.scheme == "content" || data.scheme == "file")) {
+                uris.add(data)
+            }
         } else if (action == android.content.Intent.ACTION_SEND ||
             action == android.content.Intent.ACTION_SEND_MULTIPLE
         ) {

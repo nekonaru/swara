@@ -15,6 +15,7 @@ import 'providers/playlist_provider.dart';
 import 'providers/theme_provider.dart';
 import 'services/db_helper.dart';
 import 'services/extra_features_service.dart';
+import 'services/spotify_service.dart';
 import 'services/equalizer_service.dart';
 import 'services/loudness_service.dart';
 import 'services/permission_service.dart';
@@ -72,6 +73,9 @@ void main() {
   unawaited(bootFuture.then((_) {
     _startAutoSnapshots();
     _startShareImportBridge();
+    // Arm the Spotify redirect listener at boot, so a callback that
+    // cold-starts the app after the browser step is not lost.
+    SpotifyService.instance.listen().catchError((Object _) {});
   }));
 
   // Dynamic launcher shortcuts are registered by the boot task after the

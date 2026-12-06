@@ -71,7 +71,8 @@ class _SpotifyExportScreenState extends State<SpotifyExportScreen> {
     setState(() => _error = null);
     try {
       final ok = await _spotify.login();
-      if (!ok && mounted) setState(() => _error = V8.spotifyLoginFailed);
+      if (!mounted) return;
+      setState(() => _error = ok ? null : V8.spotifyLoginFailed);
     } catch (e) {
       if (mounted) setState(() => _error = '${V8.spotifyError}$e');
     }
@@ -104,9 +105,13 @@ class _SpotifyExportScreenState extends State<SpotifyExportScreen> {
   }
 
   Future<void> _exportFile({required bool csv}) async {
-    final rows = _matches.isNotEmpty
-        ? _matches
-        : [for (final song in widget.songs) SpotifyMatch(song: song)];
+    // A cancelled match returns a partial list. Merge by id so the export
+    // still contains every chosen song, matched ones first.
+    final byId = {for (final m in _matches) m.song.id: m};
+    final rows = <SpotifyMatch>[
+      for (final song in widget.songs)
+        byId[song.id] ?? SpotifyMatch(song: song),
+    ];
     final content =
         csv ? SpotifyService.buildCsv(rows) : SpotifyService.buildJson(rows);
     try {
