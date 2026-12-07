@@ -59,13 +59,14 @@ class _SleepTimerSheetState extends State<SleepTimerSheet> {
     // shows a value the service is not actually using.
     _finishSong = PlayerService.instance.finishCurrentSongOnSleep;
 
-    // One second ticker for the countdown, started unconditionally while the
-    // sheet is open. It deliberately never cancels itself: a timer can start
-    // after the sheet was built (for example the daily schedule firing at
-    // 22:00 while the sheet stays open), and the build method below listens to
-    // the service, so the ticker must still be running when that happens.
+    // One second ticker for the countdown, started while the sheet is open.
+    // It deliberately never cancels itself: a timer can start after the sheet
+    // was built (for example the daily schedule firing at 22:00 while the
+    // sheet stays open), and _isTimerActive reads the service, so the next
+    // tick rebuilds as soon as one exists. With nothing counting down there
+    // is nothing time-dependent to repaint, so skip the rebuild.
     _ticker = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (mounted) setState(() {});
+      if (mounted && _isTimerActive) setState(() {});
     });
     _loadBedtime();
     // Refresh the bedtime countdown text while the sheet is open.
@@ -848,30 +849,32 @@ class _ModeButton extends StatelessWidget {
       required this.color});
   @override
   Widget build(BuildContext context) {
-    return Expanded(
-      child: GestureDetector(
-        onTap: onTap,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
-          curve: Curves.easeOut,
-          margin: const EdgeInsets.all(4),
-          decoration: BoxDecoration(
-            color: selected ? color : Colors.transparent,
-            borderRadius: BorderRadius.circular(18),
-          ),
-          alignment: Alignment.center,
-          child: Text(
-            label,
-            style: TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w600,
-              color: selected
-                  ? Theme.of(context).colorScheme.onPrimary
-                  : Theme.of(context)
-                      .colorScheme
-                      .onSurface
-                      .withValues(alpha: 0.6),
-            ),
+    // The parent is a Wrap, not a Flex: Expanded here would crash at layout.
+    // A padded chip keeps the three modes on one line when they fit and
+    // wraps them when a long locale pushes them over.
+    return GestureDetector(
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        curve: Curves.easeOut,
+        margin: const EdgeInsets.all(4),
+        padding: const EdgeInsets.symmetric(horizontal: 14),
+        decoration: BoxDecoration(
+          color: selected ? color : Colors.transparent,
+          borderRadius: BorderRadius.circular(18),
+        ),
+        alignment: Alignment.center,
+        child: Text(
+          label,
+          style: TextStyle(
+            fontSize: 14,
+            fontWeight: FontWeight.w600,
+            color: selected
+                ? Theme.of(context).colorScheme.onPrimary
+                : Theme.of(context)
+                    .colorScheme
+                    .onSurface
+                    .withValues(alpha: 0.6),
           ),
         ),
       ),
