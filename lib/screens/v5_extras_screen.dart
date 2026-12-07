@@ -46,6 +46,9 @@ class _V5ExtrasScreenState extends State<V5ExtrasScreen> {
   String _tileAction = 'toggle';
   List<int> _widgetIds = const [];
   Map<int, (int length, bool compact)> _widgetConfigs = const {};
+  // Live drag value per widget id, so the thumb follows the finger without
+  // a platform rebind on every tick.
+  final Map<int, int> _draftWidgetLengths = <int, int>{};
   bool _busy = false;
 
   Future<void> _load() async {
@@ -148,8 +151,13 @@ class _V5ExtrasScreenState extends State<V5ExtrasScreen> {
         ],
       ),
     );
-    if (ok != true || controller.text.trim().isEmpty) return;
-    await DBHelper.instance.saveQueuePreset(controller.text.trim(), ids);
+    if (ok != true || controller.text.trim().isEmpty) {
+      controller.dispose();
+      return;
+    }
+    final name = controller.text.trim();
+    controller.dispose();
+    await DBHelper.instance.saveQueuePreset(name, ids);
     await _load();
   }
 
@@ -299,12 +307,19 @@ class _V5ExtrasScreenState extends State<V5ExtrasScreen> {
                 children: [
                   Text('Widget #$id'),
                   Slider(
-                    value: (_widgetConfigs[id]?.$1 ?? 5).toDouble(),
+                    // The platform call runs on release, not on every drag
+                    // tick: each tick used to rebind the widget twice.
+                    value: (_draftWidgetLengths[id] ??
+                            _widgetConfigs[id]?.$1 ??
+                            5)
+                        .toDouble(),
                     min: 3,
                     max: 8,
                     divisions: 5,
-                    label: '${_widgetConfigs[id]?.$1 ?? 5}',
-                    onChanged: (v) async {
+                    label: '${_draftWidgetLengths[id] ?? _widgetConfigs[id]?.$1 ?? 5}',
+                    onChanged: (v) =>
+                        setState(() => _draftWidgetLengths[id] = v.round()),
+                    onChangeEnd: (v) async {
                       final length = v.round();
                       final compact = _widgetConfigs[id]?.$2 ?? false;
                       await const MethodChannel('swara/widget')
@@ -314,7 +329,10 @@ class _V5ExtrasScreenState extends State<V5ExtrasScreen> {
                         'compact': compact,
                       });
                       if (!mounted) return;
-                      setState(() => _widgetConfigs[id] = (length, compact));
+                      setState(() {
+                        _widgetConfigs[id] = (length, compact);
+                        _draftWidgetLengths.remove(id);
+                      });
                     },
                   ),
                   SwitchListTile(
@@ -500,7 +518,9 @@ class _V5ExtrasScreenState extends State<V5ExtrasScreen> {
               max: 8,
               divisions: 5,
               label: '$_queueRows',
-              onChanged: (v) async {
+              // Repaint while dragging, persist once on release.
+              onChanged: (v) => setState(() => _queueRows = v.round()),
+              onChangeEnd: (v) async {
                 setState(() => _queueRows = v.round());
                 await WidgetSettingsService.setQueueLength(_queueRows);
               },

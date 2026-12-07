@@ -136,6 +136,8 @@ Future<SmartRule?> showSmartRuleEditor(
     ),
   );
   limitController.dispose();
+  match.dispose();
+  order.dispose();
   return result;
 }
 

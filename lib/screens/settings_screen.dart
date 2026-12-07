@@ -551,9 +551,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ],
         ),
       );
-      if (named != true || !mounted) return;
+      if (named != true || !mounted) {
+        nameController.dispose();
+        return;
+      }
       setState(() => _busyData = true);
       final backupName = nameController.text.trim();
+      nameController.dispose();
       final json = await BackupService.exportLibrary(backupName: backupName);
       if (!mounted) return;
       setState(() => _busyData = false);
