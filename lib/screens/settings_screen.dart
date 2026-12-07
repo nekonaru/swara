@@ -54,6 +54,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
   bool _actionableSnackVisible = false;
   ScaffoldFeatureController<SnackBar, SnackBarClosedReason>? _actionableSnackHandle;
   bool _loudnessEnabled = false;
+  // Draft values while a shuffle-weight slider is being dragged. Committing on
+  // every tick wrote prefs, reshuffled the whole queue and rebuilt every
+  // listener; the readout only needs the draft.
+  double? _draftRarity;
+  double? _draftFreshness;
   // App version shown in About, loaded once from package info.
   String _appVersion = '';
 
@@ -1001,13 +1006,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Widget build(BuildContext context) {
     final themeProvider = context.watch<ThemeProvider>();
     final languageProvider = context.watch<LanguageProvider>();
-    final libView = context.select<LibraryProvider, (bool, bool, int, int, bool, int)>((lib) => (
+    final libView = context.select<LibraryProvider, (bool, bool, bool)>((lib) => (
       lib.isScanning,
       lib.isBulkScanningMetadata,
-      lib.bulkScanProgress,
-      lib.bulkScanTotal,
       lib.bulkScanCancelRequested,
-      lib.totalCount,
     ));
     final lib = context.read<LibraryProvider>();
     final l10n = AppLocalizations.of(context)!;
@@ -1233,29 +1235,36 @@ class _SettingsScreenState extends State<SettingsScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Slider(
-                  value: PlayerService.instance.rarityWeight,
+                  value: _draftRarity ?? PlayerService.instance.rarityWeight,
                   min: 0,
                   max: 2,
                   divisions: 8,
-                  label: PlayerService.instance.rarityWeight.toStringAsFixed(1),
-                  onChanged: (v) =>
-                      setState(() => PlayerService.instance
-                          .setShuffleWeights(
-                              rarity: v,
-                              freshness: PlayerService
-                                  .instance.freshnessWeight)),
+                  label: (_draftRarity ?? PlayerService.instance.rarityWeight)
+                      .toStringAsFixed(1),
+                  onChanged: (v) => setState(() => _draftRarity = v),
+                  onChangeEnd: (v) {
+                    setState(() => _draftRarity = null);
+                    PlayerService.instance.setShuffleWeights(
+                        rarity: v,
+                        freshness: PlayerService.instance.freshnessWeight);
+                  },
                 ),
                 Slider(
-                  value: PlayerService.instance.freshnessWeight,
+                  value: _draftFreshness ??
+                      PlayerService.instance.freshnessWeight,
                   min: 0,
                   max: 2,
                   divisions: 8,
-                  label: PlayerService.instance.freshnessWeight.toStringAsFixed(1),
-                  onChanged: (v) =>
-                      setState(() => PlayerService.instance
-                          .setShuffleWeights(
-                              rarity: PlayerService.instance.rarityWeight,
-                              freshness: v)),
+                  label: (_draftFreshness ??
+                          PlayerService.instance.freshnessWeight)
+                      .toStringAsFixed(1),
+                  onChanged: (v) => setState(() => _draftFreshness = v),
+                  onChangeEnd: (v) {
+                    setState(() => _draftFreshness = null);
+                    PlayerService.instance.setShuffleWeights(
+                        rarity: PlayerService.instance.rarityWeight,
+                        freshness: v);
+                  },
                 ),
                 SwitchListTile(
               title: Text(V6.shuffleFair),
@@ -1419,15 +1428,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     child: CircularProgressIndicator(strokeWidth: 2))
                 : const Icon(Icons.cloud_sync_outlined),
             title: Text(l10n.settingsScanMissing),
-            subtitle: Text(libView.$2
-                ? l10n.settingsScanProgress(libView.$3,
-                    libView.$4)
-                : l10n.settingsScanMissingSubtitle),
+            subtitle: libView.$2
+                ? const _ScanProgressText()
+                : Text(l10n.settingsScanMissingSubtitle),
             // While a scan runs the tile itself cannot start another one, and
             // the button on the right ends the running one.
             trailing: libView.$2
                 ? TextButton(
-                    onPressed: libView.$5
+                    onPressed: libView.$3
                         ? null
                         : () => stopBulkMetadataScan(context),
                     child: Text(l10n.settingsScanCancel),
@@ -1446,13 +1454,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 : () => _confirmRescanAll(context, lib),
           ),
           if (libView.$2)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-              child: LinearProgressIndicator(
-                value: libView.$4 == 0
-                    ? null
-                    : libView.$3 / libView.$4,
-              ),
+            const Padding(
+              padding: EdgeInsets.fromLTRB(16, 0, 16, 8),
+              child: _ScanProgressBar(),
             ),
           const Divider(),
 
@@ -1700,6 +1704,36 @@ class _SectionHeader extends StatelessWidget {
               fontSize: 12,
               fontWeight: FontWeight.bold,
               color: Theme.of(context).colorScheme.primary)),
+    );
+  }
+}
+
+// The bulk scan counters advance every ten songs. Selecting them here, in a
+// leaf, keeps the whole settings list from rebuilding on each batch.
+class _ScanProgressText extends StatelessWidget {
+  const _ScanProgressText();
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return Selector<LibraryProvider, (int, int)>(
+      selector: (_, lib) => (lib.bulkScanProgress, lib.bulkScanTotal),
+      builder: (context, progress, _) =>
+          Text(l10n.settingsScanProgress(progress.$1, progress.$2)),
+    );
+  }
+}
+
+class _ScanProgressBar extends StatelessWidget {
+  const _ScanProgressBar();
+
+  @override
+  Widget build(BuildContext context) {
+    return Selector<LibraryProvider, (int, int)>(
+      selector: (_, lib) => (lib.bulkScanProgress, lib.bulkScanTotal),
+      builder: (context, progress, _) => LinearProgressIndicator(
+        value: progress.$2 == 0 ? null : progress.$1 / progress.$2,
+      ),
     );
   }
 }

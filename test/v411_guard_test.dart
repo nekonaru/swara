@@ -24,9 +24,11 @@ void main() {
 
   test('settings only rebuilds on the fields it reads', () {
     final settings = read('lib/screens/settings_screen.dart');
+    // Scan counters are selected by their own leaf widgets, so the page
+    // tuple only carries the booleans it renders directly.
     expect(
         settings.contains('context.select<LibraryProvider, '
-            '(bool, bool, int, int, bool, int)>'),
+            '(bool, bool, bool)>'),
         isTrue);
     expect(settings.contains('context.watch<LibraryProvider>()'), isFalse);
   });
