@@ -716,7 +716,11 @@ class DBHelper {
     for (final sql in statements) {
       try {
         await db.execute(sql);
-      } catch (_) {}
+      } catch (e) {
+        // A broken repair must not abort startup, but a silent swallow would
+        // leave the feature dead with no trace. Match _ensureIndexes.
+        debugPrint('DBHelper: schema repair failed: $e');
+      }
     }
     for (final entry in const [
       ('songs', 'rating', 'ALTER TABLE songs ADD COLUMN rating INTEGER DEFAULT 0'),
@@ -727,7 +731,10 @@ class DBHelper {
       if (!await _hasColumn(db, entry.$1, entry.$2)) {
         try {
           await db.execute(entry.$3);
-        } catch (_) {}
+        } catch (e) {
+          debugPrint('DBHelper: column repair failed for '
+              '${entry.$1}.${entry.$2}: $e');
+        }
       }
     }
   }
@@ -2752,11 +2759,14 @@ class DBHelper {
 
   Future<bool> addBookmark(int songId, int positionMs, String label) async {
     final database = await db;
-    final existing = await database.query('song_bookmarks',
-        columns: ['id'],
-        where: 'songId = ?',
-        whereArgs: [songId]);
-    if (existing.length >= maxBookmarksPerSong) return false;
+    // Count in SQL: loading every bookmark row just to compare its length
+    // wasted a full result set per add.
+    final countRows = await database.rawQuery(
+      'SELECT COUNT(*) AS c FROM song_bookmarks WHERE songId = ?',
+      [songId],
+    );
+    final count = (countRows.first['c'] as num?)?.toInt() ?? 0;
+    if (count >= maxBookmarksPerSong) return false;
     await database.insert('song_bookmarks', {
       'songId': songId,
       'positionMs': positionMs,
@@ -3040,6 +3050,18 @@ class DBHelper {
       for (final row in rows)
         ((row['genre'] as String?) ?? '', (row['n'] as num?)?.toInt() ?? 0),
     ];
+  }
+
+  /// Number of distinct non-empty genres, for callers that only need the
+  /// count (achievements). Uses the genre index instead of grouping the
+  /// whole table and materializing every row.
+  Future<int> getDistinctGenreCount() async {
+    final database = await db;
+    final rows = await database.rawQuery(
+      'SELECT COUNT(DISTINCT genre) AS n FROM songs '
+      "WHERE genre IS NOT NULL AND genre != ''",
+    );
+    return (rows.first['n'] as num?)?.toInt() ?? 0;
   }
 
   Future<List<Song>> getRatedSongs({

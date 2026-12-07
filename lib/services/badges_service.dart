@@ -10,7 +10,7 @@ class BadgesService {
     final db = DBHelper.instance;
     final songCount = await db.getSongCount();
     final streak = await db.getListeningStreak();
-    final genres = (await db.getGenreCounts()).length;
+    final genres = await db.getDistinctGenreCount();
     final daily = await db.getDailyListeningSeries(30);
     final goal = daily.where((row) =>
         ((row['ms'] as num?)?.toInt() ?? 0) > 0).length;
