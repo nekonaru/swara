@@ -1787,6 +1787,7 @@ class PlayerService extends ChangeNotifier {
   Future<void> next() async {
     if (_disposed) return;
     _playGeneration++;
+    final playGen = _playGeneration;
     queueVersion++;
     _logListening();
     final wasCrossfadeActive = isCrossfadeActive;
@@ -1820,6 +1821,9 @@ class PlayerService extends ChangeNotifier {
       return;
     }
     await _vol(() => _crossfadePlayer?.pause() ?? Future<void>.value());
+    // A newer transport command ran while that pause was in flight: it owns
+    // the index now, so this one must not move it again.
+    if (playGen != _playGeneration || _disposed) return;
     _usingCrossfadePlayer = false;
     if (!crossfadeEnabled) _releaseCrossfadePlayer();
     // Only now that a real destination exists: new track, drop A-B.
@@ -1837,6 +1841,7 @@ class PlayerService extends ChangeNotifier {
   Future<void> previous() async {
     if (_disposed) return;
     _playGeneration++;
+    final playGen = _playGeneration;
     queueVersion++;
     _logListening();
     if (_sleepFadeActive) _cancelSleepFadeOut();
@@ -1848,6 +1853,7 @@ class PlayerService extends ChangeNotifier {
     // inside _onNaturalTrackEnd before it ever reaches these methods.
     _pendingSleepStop = false;
     await _vol(() => _crossfadePlayer?.pause() ?? Future<void>.value());
+    if (playGen != _playGeneration || _disposed) return;
     _usingCrossfadePlayer = false;
     if (!crossfadeEnabled) _releaseCrossfadePlayer();
     if (_posInOrder > 0) {
@@ -1890,6 +1896,7 @@ class PlayerService extends ChangeNotifier {
     if (_disposed) return;
     if (posInOrder < 0 || posInOrder >= _playOrder.length) return;
     _playGeneration++;
+    final playGen = _playGeneration;
     queueVersion++;
     _logListening();
     if (_sleepFadeActive) _cancelSleepFadeOut();
@@ -1901,6 +1908,7 @@ class PlayerService extends ChangeNotifier {
     // inside _onNaturalTrackEnd before it ever reaches these methods.
     _pendingSleepStop = false;
     await _vol(() => _crossfadePlayer?.pause() ?? Future<void>.value());
+    if (playGen != _playGeneration || _disposed) return;
     _usingCrossfadePlayer = false;
     if (!crossfadeEnabled) _releaseCrossfadePlayer();
     _posInOrder = posInOrder;
