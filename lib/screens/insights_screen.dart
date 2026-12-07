@@ -31,14 +31,27 @@ class _InsightsScreenState extends State<InsightsScreen> {
   Map<(int, int), int> _matrix = const {};
 
   Future<void> _load() async {
-    _totalMs = await DBHelper.instance.getTotalListeningMs();
-    _streak = await DBHelper.instance.getListeningStreak();
-    _hourly = await DBHelper.instance.getHourlyDistribution();
-    _weekday = await DBHelper.instance.getWeekdayDistribution();
-    _days = await DBHelper.instance.getDailyListeningSeries(30);
-    _recent = await DBHelper.instance.getListeningHistoryPage(limit: 50, offset: 0);
-    _badges = await BadgesService.calculate();
-    _matrix = await DBHelper.instance.getHourWeekdayMatrix();
+    // Independent aggregate queries run together: sequentially this screen
+    // paid the sum of eight round trips before showing anything.
+    final results = await Future.wait<Object?>([
+      DBHelper.instance.getTotalListeningMs(),
+      DBHelper.instance.getListeningStreak(),
+      DBHelper.instance.getHourlyDistribution(),
+      DBHelper.instance.getWeekdayDistribution(),
+      DBHelper.instance.getDailyListeningSeries(30),
+      DBHelper.instance.getListeningHistoryPage(limit: 50, offset: 0),
+      BadgesService.calculate(),
+      DBHelper.instance.getHourWeekdayMatrix(),
+    ]);
+    _totalMs = results[0] as int;
+    _streak = results[1] as int;
+    _hourly = results[2] as Map<int, int>;
+    _weekday = results[3] as Map<int, int>;
+    _days = results[4] as List<Map<String, Object?>>;
+    _recent = results[5] as List<Song>;
+    _badges = results[6]
+        as List<({String key, bool unlocked, int progress, int target})>;
+    _matrix = results[7] as Map<(int, int), int>;
     if (mounted) setState(() {});
   }
 
