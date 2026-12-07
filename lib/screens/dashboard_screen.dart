@@ -110,6 +110,15 @@ class DashboardScreenState extends State<DashboardScreen> {
       ]) {
         if (!map.containsKey(key)) return null;
       }
+      // Song lists are cached as ids. An older build stored full song maps
+      // here, so anything that is not an id list is treated as a miss and
+      // rebuilt on the next load instead of crashing the dashboard.
+      final never = map['neverPlayed'];
+      final lookup = map['lookupSongs'];
+      if (never is! List || lookup is! List) return null;
+      for (final raw in <dynamic>[...never, ...lookup]) {
+        if (raw is! num) return null;
+      }
       return map;
     } catch (_) {
       return null;
@@ -157,8 +166,8 @@ class DashboardScreenState extends State<DashboardScreen> {
           'yearTopSongs': [for (final e in yearTopSongs) [e.key, e.value]],
           'yearTopArtists': [for (final e in yearTopArtists) [e.key, e.value]],
           'hourly': {for (final e in hourly.entries) '${e.key}': e.value},
-          'neverPlayed': [for (final s in neverPlayed) _compactSong(s)],
-          'lookupSongs': [for (final s in lookupSongs) _compactSong(s)],
+          'neverPlayed': [for (final s in neverPlayed) s.id],
+          'lookupSongs': [for (final s in lookupSongs) s.id],
           'yearMs': yearMs,
           'totalSongs': totalSongs,
           'totalMs': totalMs,
@@ -172,13 +181,27 @@ class DashboardScreenState extends State<DashboardScreen> {
     }
   }
 
-  // Full row, not a compact subset: cached songs are passed to
-  // setQueueAndPlay, so lyrics, art and playback fields must survive.
-  Map<String, dynamic> _compactSong(Song s) => s.toMap();
-
-  Song _songFromCompact(Map<String, dynamic> raw) => Song.fromMap(raw);
-
-  void _applyCachedDashboard(Map<String, dynamic> map) {
+  // The cache stores ids only, so no lyrics are gzipped on write or decoded on
+  // read. Full rows (with lyrics and playback fields) are resolved from the DB
+  // here, which is one indexed query instead of thousands of gzip decodes.
+  Future<void> _applyCachedDashboard(Map<String, dynamic> map) async {
+    final neverIds = <int>[
+      for (final raw in (map['neverPlayed'] as List)) (raw as num).toInt(),
+    ];
+    final lookupIds = <int>[
+      for (final raw in (map['lookupSongs'] as List)) (raw as num).toInt(),
+    ];
+    final resolved = await DBHelper.instance
+        .getSongsByIds(<int>{...neverIds, ...lookupIds}.toList());
+    final byId = {for (final s in resolved) s.id: s};
+    // getSongsByIds keeps the requested order and drops deleted ids.
+    final neverPlayed = <Song>[
+      for (final id in neverIds) if (byId[id] != null) byId[id]!,
+    ];
+    final lookups = <Song>[
+      for (final id in lookupIds) if (byId[id] != null) byId[id]!,
+    ];
+    if (!mounted) return;
     setState(() {
       _daily = {
         for (final entry in (map['daily'] as Map).entries)
@@ -214,14 +237,7 @@ class DashboardScreenState extends State<DashboardScreen> {
           int.tryParse(entry.key.toString()) ?? 0:
               (entry.value as num).toInt(),
       };
-      _neverPlayed = [
-        for (final raw in (map['neverPlayed'] as List))
-          if (raw is Map<String, dynamic>) _songFromCompact(raw),
-      ];
-      final lookups = [
-        for (final raw in (map['lookupSongs'] as List))
-          if (raw is Map<String, dynamic>) _songFromCompact(raw),
-      ];
+      _neverPlayed = neverPlayed;
       _songLookup = {for (final s in lookups) s.id: s};
       _yearMs = (map['yearMs'] as num).toInt();
       _totalSongs = (map['totalSongs'] as num).toInt();
@@ -248,8 +264,8 @@ class DashboardScreenState extends State<DashboardScreen> {
       final cacheEpoch = prefs.getInt(_epochKey) ?? 0;
       final cached = forceRefresh ? null : await _readDashboardCache();
       if (cached != null) {
-        // A valid cache means zero DB queries on a dashboard revisit.
-        _applyCachedDashboard(cached);
+        // A valid cache means zero aggregate queries on a dashboard revisit.
+        await _applyCachedDashboard(cached);
         return;
       }
       // Detail queries always run fresh so lists never go stale.
