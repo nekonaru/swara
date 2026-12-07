@@ -606,7 +606,9 @@ class PlayerService extends ChangeNotifier {
       }
       if (_resumeAfterInterruption) {
         _resumeAfterInterruption = false;
-        unawaited(togglePlayPause());
+        // The user may have resumed by hand during the interruption: never
+        // toggle into a pause in that case.
+        if (!player.playing) unawaited(togglePlayPause());
       }
     }
   }
