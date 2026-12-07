@@ -1,5 +1,39 @@
 # Changelog
 
+## v8.2.0
+
+Pass native dan kinerja mendalam untuk fitur yang sudah ada, plus satu perbaikan crash dan penanganan audio focus yang benar.
+
+## Perbaikan bug
+
+- **Sleep timer tidak crash lagi.** Tombol mode memakai Expanded di dalam Wrap, yang melempar error saat layout di build release.
+- **Perintah transport terbaru yang menang.** Tekan next dua kali cepat atau tap antrean tidak bisa lagi meleset satu lagu, dan perintah lama tidak bisa menggeser indeks antrean saat perintah baru berjalan.
+- **Tautan playlist selamat dari pemindaian ulang.** Berkas hasil pindai yang sudah ada dengan id lain kini memperbarui baris itu, bukan menggantinya dan memutus entri playlist, riwayat, dan bookmark-nya.
+- **Tidak ada seek A-B bertumpuk.** Hanya satu seek loop yang berjalan pada satu waktu.
+- **Next di lagu terakhir mempertahankan loop A-B** alih-alih menghapusnya diam-diam.
+
+## Peningkatan
+
+- **Audio focus ditangani secara native.** Panggilan telepon, Asisten, dan aplikasi media lain kini menjeda atau meredam Swara, dan jeda sementara dilanjutkan setelahnya. Kehilangan permanen tidak pernah dilanjutkan, dan jeda manual saat panggilan dihormati.
+- **Slider seek mengikuti jari.** Thumb tidak lagi melompat balik di antara seek yang dibatasi.
+- **Umpan balik haptik** saat play/pause dan saat seek dilepas.
+- **Sorotan lirik hanya menggambar ulang daftar lirik**, bukan seluruh layar pemutar.
+- **Sheet sleep timer** berhenti membangun ulang tiap detik saat tidak ada hitungan mundur.
+- **Slider pengaturan** menyimpan saat dilepas, bukan menulis preferensi dan mengacak ulang antrean di setiap tick geser.
+
+## Kinerja
+
+- **Tulis database dibatch:** hapus lagu massal, rebuild playlist, restore favorit, dan sisip antrean widget.
+- **Indeks baru pada playlist_songs(songId)**, sehingga menghapus lagu tidak lagi memindai seluruh tabel tautan.
+- **Eviksi cache sampul** hanya berjalan saat melebihi anggaran, tidak pernah dua kali bersamaan, alih-alih menghitung ulang folder setelah setiap unduhan.
+- **Streak mendengarkan** hanya memeriksa hari yang dibutuhkan lewat indeks timestamp, bukan seluruh riwayat.
+- **Cache dashboard** menyimpan id lagu, bukan baris penuh dengan lirik, jadi membuka ulang tidak lagi mendekode ribuan blob lirik.
+- **Dropdown filter pencarian** dibangun sekali per perubahan pustaka, bukan setiap ketikan.
+- **Insights dan pengaturan** memuat agregat secara paralel dan hanya membangun ulang bagian yang berubah.
+- **Stream pemutar di-cache per pemutar yang terdengar**, jadi rebuild induk tidak berlangganan ulang.
+- **Simpan resume diserialkan** dan hanya menulis kunci yang berubah, sehingga simpan lama tidak bisa menang dengan posisi basi.
+- **Kerja per tick lebih kecil** saat pemutaran: pengaturan efektif dihitung sekali per lagu, dan jendela media session tidak lagi membangun seluruh antrean.
+
 ## v8.1.0
 
 Rilis ekspor Spotify. Kedua jalur disertakan: ekspor berkas yang selalu bekerja offline, dan pembuatan playlist langsung bagi pengguna yang menghubungkan aplikasi Spotify miliknya.

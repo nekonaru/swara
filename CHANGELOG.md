@@ -1,5 +1,39 @@
 # Changelog
 
+## v8.2.0
+
+Deep native and performance pass over existing features, plus one crash fix and proper audio focus.
+
+## Bug fixes
+
+- **Sleep timer no longer crashes.** The mode buttons used Expanded inside a Wrap, which throws at layout in release builds.
+- **The newest transport command wins.** A fast double next or a queue tap can no longer land one song off, and an older command cannot move the queue index while a newer one runs.
+- **Playlist links survive rescans.** A scanned file that already exists under another id now updates that row instead of replacing it and orphaning its playlist entries, history and bookmarks.
+- **No queued A-B seeks.** Only one loop seek runs at a time.
+- **Next on the last song keeps the A-B loop** instead of silently clearing it.
+
+## Improvements
+
+- **Audio focus is handled natively.** Calls, Assistant and other media apps now pause or duck Swara, and a transient pause resumes afterwards. A permanent loss never resumes, and a manual pause during a call is respected.
+- **Seek slider follows the finger.** The thumb no longer snaps back between throttled seeks.
+- **Haptic feedback** on play/pause and on seek release.
+- **Lyric highlight repaints only the lyric list**, not the whole player screen.
+- **Sleep timer sheet** stops rebuilding every second when nothing is counting down.
+- **Settings sliders** commit on release instead of writing preferences and reshuffling the queue on every drag tick.
+
+## Performance
+
+- **Batched database writes:** bulk song deletes, playlist rebuilds, favorite restores and widget queue inserts.
+- **New index on playlist_songs(songId)**, so deleting a song no longer scans the whole link table.
+- **Art cache eviction** runs only when over budget, never twice at once, instead of re-statting the folder after every download.
+- **Listening streak** probes only the days it needs through the timestamp index instead of scanning the whole history.
+- **Dashboard cache** stores song ids instead of full rows with lyrics, so revisiting it no longer decodes thousands of lyric blobs.
+- **Search filter dropdowns** are built once per library change, not on every keystroke.
+- **Insights and settings** load their aggregates in parallel and rebuild only the leaves that change.
+- **Player streams are cached per audible player**, so parent rebuilds no longer resubscribe.
+- **Resume saves are serialized** and write only changed keys, so an older save can never win with a stale position.
+- **Smaller per-tick work** in playback: effective settings are resolved once per song, and the media session window no longer materializes the whole queue.
+
 ## v8.1.0
 
 Spotify export release. Both paths are included: a file export that always works offline, and a direct playlist creation for users who connect their own Spotify app.
