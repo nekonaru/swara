@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:flutter/services.dart';
 import 'package:just_audio/just_audio.dart';
 import '../utils/motion.dart';
 import 'package:flutter/material.dart';
@@ -46,7 +47,9 @@ class _PlayerScreenState extends State<PlayerScreen>
   final ScrollController _lrcScrollController = ScrollController();
   StreamSubscription<Duration>? _lrcPositionSub;
   List<LrcLine> _lrcLines = [];
-  int _lrcIndex = -1;
+  // Active synced line. A ValueNotifier so the per-line highlight repaints
+  // only the lyric list, not the whole player scaffold.
+  final ValueNotifier<int> _lrcIndex = ValueNotifier<int>(-1);
   int? _lrcSongId;
   bool _lrcLoading = false;
   bool _syncedMode = true;
@@ -192,6 +195,7 @@ class _PlayerScreenState extends State<PlayerScreen>
     _stopLrcFollow();
     _lrcScrollController.dispose();
     _dragOffset.dispose();
+    _lrcIndex.dispose();
     super.dispose();
   }
 
@@ -600,7 +604,7 @@ class _PlayerScreenState extends State<PlayerScreen>
     _lrcSongId = song.id;
     _lrcLoading = true;
     _lrcLines = [];
-    _lrcIndex = -1;
+    _lrcIndex.value = -1;
     _lrcFileOffsetMs = 0;
     _stopLrcFollow();
     try {
@@ -619,7 +623,7 @@ class _PlayerScreenState extends State<PlayerScreen>
       setState(() {
         _lrcLoading = false;
         _lrcLines = lines;
-        _lrcIndex = -1;
+        _lrcIndex.value = -1;
         // parseLrc already folded this into the timestamps; keep the value
         // for display and for the manual offset readout.
         _lrcFileOffsetMs =
@@ -646,8 +650,8 @@ class _PlayerScreenState extends State<PlayerScreen>
     _lrcPositionSub = _player.activePlayer.positionStream.listen((pos) {
       if (!mounted) return;
       final idx = _lrcIndexFor(pos.inMilliseconds);
-      if (idx == _lrcIndex) return;
-      setState(() => _lrcIndex = idx);
+      if (idx == _lrcIndex.value) return;
+      _lrcIndex.value = idx;
       _scrollToLrcLine(idx);
     });
   }
@@ -662,8 +666,8 @@ class _PlayerScreenState extends State<PlayerScreen>
     if (_syncedMode == value) return;
     setState(() {
       _syncedMode = value;
-      _lrcIndex = -1;
     });
+    _lrcIndex.value = -1;
     if (value) {
       _startLrcFollow();
     } else {
@@ -738,7 +742,7 @@ class _PlayerScreenState extends State<PlayerScreen>
       });
     }
     final idx = _lrcIndexFor(_player.activePlayer.position.inMilliseconds);
-    setState(() => _lrcIndex = idx);
+    _lrcIndex.value = idx;
     _scrollToLrcLine(idx);
   }
 
@@ -790,7 +794,7 @@ class _PlayerScreenState extends State<PlayerScreen>
     }
     setState(() => _lrcManualOffsetMs = 0);
     final idx = _lrcIndexFor(_player.activePlayer.position.inMilliseconds);
-    setState(() => _lrcIndex = idx);
+    _lrcIndex.value = idx;
     _scrollToLrcLine(idx);
   }
 
@@ -1249,16 +1253,20 @@ class _PlayerScreenState extends State<PlayerScreen>
   }
 
   Widget _buildSyncedLyricsView() {
-    return ListView.builder(
-      key: ValueKey('synced_$_lrcSongId'),
-      controller: _lrcScrollController,
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-      itemCount: _lrcLines.length,
-      itemExtent: _karaokeMode ? _kLrcLineHeight * 1.8 : _kLrcLineHeight,
-      itemBuilder: (context, i) {
-        final line = _lrcLines[i];
-        final active = i == _lrcIndex;
-        return Container(
+    // Only this list follows the active line, so a line change rebuilds
+    // these rows instead of the whole player scaffold.
+    return ValueListenableBuilder<int>(
+      valueListenable: _lrcIndex,
+      builder: (context, lrcIndex, _) => ListView.builder(
+        key: ValueKey('synced_$_lrcSongId'),
+        controller: _lrcScrollController,
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+        itemCount: _lrcLines.length,
+        itemExtent: _karaokeMode ? _kLrcLineHeight * 1.8 : _kLrcLineHeight,
+        itemBuilder: (context, i) {
+          final line = _lrcLines[i];
+          final active = i == lrcIndex;
+          return Container(
           alignment: Alignment.center,
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
@@ -1280,7 +1288,8 @@ class _PlayerScreenState extends State<PlayerScreen>
             ),
           ),
         );
-      },
+        },
+      ),
     );
   }
 
@@ -1571,6 +1580,7 @@ class _PlayerScreenState extends State<PlayerScreen>
                         _player.setUserSeeking(true);
                       },
                       onChangeEnd: (v) async {
+                        HapticFeedback.selectionClick();
                         _player.setUserSeeking(false);
                         try {
                           await _player.activePlayer
@@ -1671,8 +1681,10 @@ class _PlayerScreenState extends State<PlayerScreen>
                     // Futures passed as onPressed must not surface as
                     // unhandled async errors; a locked DB or dead player
                     // must not crash the tap path.
-                    onPressed: () =>
-                        _player.togglePlayPause().catchError((_) {}),
+                    onPressed: () {
+                      HapticFeedback.lightImpact();
+                      _player.togglePlayPause().catchError((_) {});
+                    },
                   );
                 },
               ),

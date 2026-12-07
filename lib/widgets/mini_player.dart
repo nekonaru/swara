@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:just_audio/just_audio.dart';
 import '../utils/motion.dart';
 import 'package:provider/provider.dart';
@@ -140,6 +141,7 @@ class _MiniPlayerState extends State<MiniPlayer> {
                       ),
                       tooltip: AppLocalizations.of(context)!.playerPlayPause,
                       onPressed: () {
+                        HapticFeedback.lightImpact();
                         player.togglePlayPause().catchError((_) {});
                       },
                     );
