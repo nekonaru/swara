@@ -70,7 +70,12 @@ void main() {
     test('interruptions are handled once by Swara', () {
       final player = read('lib/services/player_service.dart');
       expect(player.contains('AudioPlayer(handleInterruptions: false)'), isTrue);
-      expect(player.contains('unawaited(togglePlayPause());'), isFalse);
+      // Swara owns focus now: it listens to the session stream itself, and
+      // just_audio must stay out of it (no double pause/resume).
+      expect(player.contains('interruptionEventStream'), isTrue);
+      // A permanent loss never resumes; only a transient pause may.
+      expect(player.contains('AudioInterruptionType.unknown'), isTrue);
+      expect(player.contains('_resumeAfterInterruption = false'), isTrue);
       expect(player.contains('Future<void> pausePlayback()'), isTrue);
       final handler = read('lib/services/swara_audio_handler.dart');
       expect(handler.contains('ps.pausePlayback()'), isTrue);

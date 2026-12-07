@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:just_audio/just_audio.dart';
 import '../utils/motion.dart';
 import 'package:flutter/material.dart';
 import 'package:swara/l10n/gen/app_localizations.dart';
@@ -69,6 +70,34 @@ class _PlayerScreenState extends State<PlayerScreen>
   int _lrcFlipCount = -1;
   bool _lyricsSyncScheduled = false;
   DateTime? _lastSeekCommit;
+  // just_audio hands out a new wrapper object on every stream access, so a
+  // StreamBuilder that receives `activePlayer.positionStream` directly
+  // resubscribes on every parent rebuild. Cache per audible player.
+  AudioPlayer? _streamCachePlayer;
+  Stream<Duration>? _cachedPositionStream;
+  Stream<PlayerState>? _cachedPlayerStateStream;
+
+  Stream<Duration> get _positionStream {
+    _refreshStreamCache();
+    return _cachedPositionStream!;
+  }
+
+  Stream<PlayerState> get _playerStateStream {
+    _refreshStreamCache();
+    return _cachedPlayerStateStream!;
+  }
+
+  void _refreshStreamCache() {
+    final active = _player.activePlayer;
+    if (identical(active, _streamCachePlayer)) return;
+    _streamCachePlayer = active;
+    _cachedPositionStream = active.positionStream;
+    _cachedPlayerStateStream = active.playerStateStream;
+  }
+
+  // Value shown by the seek slider while the finger is down. Null means the
+  // slider follows the position stream.
+  double? _dragMs;
 
   /// Fixed height of a single synced lyric row. The list uses this as its
   /// itemExtent, so the scroll estimate below is always exact.
@@ -1345,7 +1374,7 @@ class _PlayerScreenState extends State<PlayerScreen>
               // audible player is a different instance; without a key this
               // keeps the outgoing player's state stream forever.
               key: ValueKey('art_state_${_player.activePlayer.hashCode}_${song.id}'),
-              stream: _player.activePlayer.playerStateStream,
+              stream: _playerStateStream,
               builder: (context, snapshot) {
                 final playing = snapshot.data?.playing ?? false;
                 return AnimatedScale(
@@ -1515,24 +1544,39 @@ class _PlayerScreenState extends State<PlayerScreen>
             // See above: without a key the slider keeps the outgoing
             // player's position stream after a crossfade.
             key: ValueKey('slider_${_player.activePlayer.hashCode}_${song.id}'),
-            stream: _player.activePlayer.positionStream,
+            stream: _positionStream,
             builder: (context, snapshot) {
               final pos = snapshot.data ?? Duration.zero;
               final dur = _player.activePlayer.duration ?? Duration.zero;
+              final maxMs = dur.inMilliseconds.toDouble() > 0
+                  ? dur.inMilliseconds.toDouble()
+                  : 1.0;
+              // While dragging, the thumb follows the finger instead of
+              // snapping back to the last streamed position between seeks.
+              final shownMs = (_dragMs ?? pos.inMilliseconds.toDouble())
+                  .clamp(0.0, maxMs);
               return Column(
                 children: [
                   SliderTheme(
                     data: sliderThemeData,
                     child: Slider(
-                      value: pos.inMilliseconds.toDouble().clamp(0, dur.inMilliseconds.toDouble()),
-                      max: dur.inMilliseconds.toDouble() > 0 ? dur.inMilliseconds.toDouble() : 1,
-                      onChanged: _commitSeek,
-                      onChangeStart: (_) => _player.setUserSeeking(true),
-                      onChangeEnd: (v) {
+                      value: shownMs,
+                      max: maxMs,
+                      onChanged: (v) {
+                        setState(() => _dragMs = v);
+                        _commitSeek(v);
+                      },
+                      onChangeStart: (v) {
+                        setState(() => _dragMs = v);
+                        _player.setUserSeeking(true);
+                      },
+                      onChangeEnd: (v) async {
                         _player.setUserSeeking(false);
-                        _player.activePlayer
-                            .seek(Duration(milliseconds: v.toInt()))
-                            .catchError((_) {});
+                        try {
+                          await _player.activePlayer
+                              .seek(Duration(milliseconds: v.toInt()));
+                        } catch (_) {}
+                        if (mounted) setState(() => _dragMs = null);
                       },
                     ),
                   ),
@@ -1541,7 +1585,7 @@ class _PlayerScreenState extends State<PlayerScreen>
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text(_fmt(pos)),
+                        Text(_fmt(Duration(milliseconds: shownMs.toInt()))),
                         Text(_fmt(dur)),
                       ],
                     ),
@@ -1609,7 +1653,7 @@ class _PlayerScreenState extends State<PlayerScreen>
                 // Same reasoning as the other two: re-subscribe after a
                 // crossfade flip instead of keeping the dead player.
                 key: ValueKey('pp_${_player.activePlayer.hashCode}_${song.id}'),
-                stream: _player.activePlayer.playerStateStream,
+                stream: _playerStateStream,
                 builder: (context, snapshot) {
                   final playing = snapshot.data?.playing ?? false;
                   return IconButton(

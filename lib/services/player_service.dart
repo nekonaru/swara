@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:math';
+import 'package:audio_session/audio_session.dart';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'extra_features_service.dart';
@@ -43,6 +44,7 @@ class PlayerService extends ChangeNotifier {
       _songTrims = songs;
       _folderTrims = folders;
       _artistTrims = artists;
+      _settingsCache.clear();
       final primarySong = _songByPlayer[_player.hashCode] ??
           currentSong ??
           (_queue.isNotEmpty ? _queue.first : null) ??
@@ -515,6 +517,9 @@ class PlayerService extends ChangeNotifier {
   /// cancel branch (which is only for a second toggle-tap).
   Future<void> pausePlayback() async {
     if (_disposed) return;
+    // Settle the listening clock here too, or the paused gap would be
+    // counted as listening time by the next track change's log.
+    _logListening();
     // Restore both players' volumes and abort any fade before forcing pause.
     _cancelPauseFade();
     if (isCrossfadeActive) _abortCrossfadeForQueueEdit();
@@ -531,6 +536,54 @@ class PlayerService extends ChangeNotifier {
   /// pause path used for them.
   void _onBecomingNoisy() {
     unawaited(pausePlayback());
+  }
+
+  // Audio focus. just_audio's interruption handling is off (see _player), so
+  // the app responds to focus changes itself, with the same semantics:
+  // pause on a call or another media app, duck for short prompts, and resume
+  // only after a transient pause. A permanent loss never resumes.
+  StreamSubscription<AudioInterruptionEvent>? _interruptionSub;
+  bool _resumeAfterInterruption = false;
+  bool _interruptionDucked = false;
+
+  Future<void> _listenForAudioFocus() async {
+    await _interruptionSub?.cancel();
+    try {
+      final session = await AudioSession.instance;
+      _interruptionSub =
+          session.interruptionEventStream.listen(_onInterruption);
+    } catch (e) {
+      debugPrint('Audio focus listener failed: $e');
+    }
+  }
+
+  void _onInterruption(AudioInterruptionEvent event) {
+    if (_disposed) return;
+    if (event.begin) {
+      switch (event.type) {
+        case AudioInterruptionType.duck:
+          if (!player.playing) return;
+          _interruptionDucked = true;
+          unawaited(_vol(() => _setVol(_activePlayer, 0.3)));
+        case AudioInterruptionType.pause:
+          // Transient, for example a phone call: resume when it ends.
+          _resumeAfterInterruption = player.playing;
+          unawaited(pausePlayback());
+        case AudioInterruptionType.unknown:
+          // Permanent: another app owns playback now, never fight it.
+          _resumeAfterInterruption = false;
+          unawaited(pausePlayback());
+      }
+    } else {
+      if (_interruptionDucked) {
+        _interruptionDucked = false;
+        unawaited(_vol(() => _setVol(_activePlayer, 1)));
+      }
+      if (_resumeAfterInterruption) {
+        _resumeAfterInterruption = false;
+        unawaited(togglePlayPause());
+      }
+    }
   }
 
   /// The player that is CURRENTLY audible (switches each time a crossfade finishes)
@@ -841,6 +894,8 @@ class PlayerService extends ChangeNotifier {
     // Listen for ACTION_AUDIO_BECOMING_NOISY (headset unplug, bluetooth
     // route lost) so playback pauses instead of blasting the speakers.
     EqualizerService.instance.onBecomingNoisy(_onBecomingNoisy);
+    // Audio focus (calls, Assistant, another media app) is owned here too.
+    await _listenForAudioFocus();
     // The crossfade completion listener is attached inside
     // _ensureCrossfadePlayer, so nothing is created here. Reattach only
     // when the standby player already exists (for example after hot restart).
@@ -920,10 +975,18 @@ class PlayerService extends ChangeNotifier {
     final song = currentSong;
     final dur = _activePlayer.duration;
     if (song == null || dur == null) return Duration.zero;
-    final outro = settingsFor(song).skipEndMs;
+    // Called several times per position tick; resolve the trim stack once
+    // per song instead of re-running folderOf and three map lookups each time.
+    final outro = _effectiveSettingsFor(song).skipEndMs;
     final end = dur - Duration(milliseconds: outro);
     return end > Duration.zero ? end : dur;
   }
+
+  final Map<int, EffectivePlaybackSettings> _settingsCache =
+      <int, EffectivePlaybackSettings>{};
+
+  EffectivePlaybackSettings _effectiveSettingsFor(Song song) =>
+      _settingsCache[song.id] ??= settingsFor(song);
 
   void _maybeAdvanceAtDuration(Duration position) {
     if (_crossfadeActiveGeneration != -1) return; // fade owns this track's end
@@ -949,15 +1012,24 @@ class PlayerService extends ChangeNotifier {
 
   /// Seek back to A once the position reaches B (with a small tolerance).
   /// Returns true when a loop seek was issued, so crossfade stays out.
+  bool _abSeekInFlight = false;
+
   bool _checkABRepeat(Duration position) {
     final a = _abRepeatA;
     final b = _abRepeatB;
     if (a == null || b == null) return false;
     if (position + abRepeatTolerance >= b) {
+      // While the loop seek is in flight, ticks still past B must not queue
+      // more seeks: each one would restart playback at A again.
+      if (_abSeekInFlight) return true;
+      _abSeekInFlight = true;
       abLoopSeekSerial++;
-      _activePlayer.seek(a).catchError((Object e) {
-        debugPrint('A-B repeat seek failed: $e');
-      });
+      _activePlayer
+          .seek(a)
+          .catchError((Object e) {
+            debugPrint('A-B repeat seek failed: $e');
+          })
+          .whenComplete(() => _abSeekInFlight = false);
       return true;
     }
     return false;
@@ -1064,7 +1136,7 @@ class PlayerService extends ChangeNotifier {
       _accumulatedListenedMs = 0;
       _crossfadeActiveGeneration = -1;
       _markSongPlayed(nextSong);
-      await DBHelper.instance.markPlayed(nextSong.id);
+      unawaited(DBHelper.instance.markPlayed(nextSong.id));
       unawaited(SmartPlaylistService.instance
           .rebuildAll(playStatsOnly: true)
           .catchError((Object e) {
@@ -1536,8 +1608,10 @@ class PlayerService extends ChangeNotifier {
     _accumulatedListenedMs = 0;
     _markSongPlayed(song);
     _recordHistory(song);
-    await DBHelper.instance.markPlayed(song.id);
-      unawaited(SmartPlaylistService.instance
+    // Best effort and self-logging: do not hold the watchdog, position
+    // subscription and notification behind a DB write on a busy database.
+    unawaited(DBHelper.instance.markPlayed(song.id));
+    unawaited(SmartPlaylistService.instance
           .rebuildAll(playStatsOnly: true)
           .catchError((Object e) {
         debugPrint('Smart playlist rebuild failed: $e');
@@ -1570,6 +1644,9 @@ class PlayerService extends ChangeNotifier {
       return;
     }
     if (player.playing) {
+      // A manual pause during an interruption is the user taking over:
+      // do not resume on focus gain after it.
+      _resumeAfterInterruption = false;
       // A manual pause during a sleep fade stops the fade so the volume
       // does not keep dropping in the background.
       if (_sleepFadeActive) _cancelSleepFadeOut();
@@ -1691,7 +1768,6 @@ class PlayerService extends ChangeNotifier {
     if (_sleepFadeActive) _cancelSleepFadeOut();
     _cancelPauseFade();
     _cancelCrossfade();
-    _clearABRepeatSilent(); // new track, drop any A-B segment
     // Manual navigation means the user took over, so a pending "stop after
     // this song" sleep flag must not survive. The natural end path clears it
     // inside _onNaturalTrackEnd before it ever reaches these methods.
@@ -1721,6 +1797,8 @@ class PlayerService extends ChangeNotifier {
     await _vol(() => _crossfadePlayer?.pause() ?? Future<void>.value());
     _usingCrossfadePlayer = false;
     if (!crossfadeEnabled) _releaseCrossfadePlayer();
+    // Only now that a real destination exists: new track, drop A-B.
+    _clearABRepeatSilent();
     if (_posInOrder < _playOrder.length - 1) {
       _posInOrder++;
     } else {
@@ -2646,6 +2724,8 @@ class PlayerService extends ChangeNotifier {
     _crossfadeStateSub?.cancel();
     _effectStateSub?.cancel();
     _effectCrossfadeSub?.cancel();
+    _interruptionSub?.cancel();
+    _interruptionSub = null;
     // The periodic resume save must not keep the singleton alive or write
     // preferences forever after the app is torn down.
     _resumeSaveTimer?.cancel();

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:just_audio/just_audio.dart';
 import '../utils/motion.dart';
 import 'package:provider/provider.dart';
 import 'package:swara/l10n/gen/app_localizations.dart';
@@ -7,12 +8,32 @@ import '../services/player_service.dart';
 import '../screens/player_screen.dart';
 import '../utils/page_transitions.dart';
 
-class MiniPlayer extends StatelessWidget {
+class MiniPlayer extends StatefulWidget {
   const MiniPlayer({super.key});
+
+  @override
+  State<MiniPlayer> createState() => _MiniPlayerState();
+}
+
+class _MiniPlayerState extends State<MiniPlayer> {
+  // just_audio returns a new stream wrapper on every access, so a
+  // StreamBuilder fed `activePlayer.positionStream` directly resubscribes on
+  // every parent rebuild. Cache the streams per audible player instance.
+  AudioPlayer? _streamPlayer;
+  Stream<PlayerState>? _stateStream;
+  Stream<Duration>? _positionStream;
+
+  void _refreshStreams(AudioPlayer active) {
+    if (identical(active, _streamPlayer)) return;
+    _streamPlayer = active;
+    _stateStream = active.playerStateStream;
+    _positionStream = active.positionStream;
+  }
 
   @override
   Widget build(BuildContext context) {
     final player = PlayerService.instance;
+    _refreshStreams(player.activePlayer);
     // Rebuild only when the identity or visible fields of the song change,
     // not on every playback notify (volume drag, favourite toggle). The
     // play/pause icon already listens to the state stream by itself.
@@ -98,7 +119,7 @@ class MiniPlayer extends StatelessWidget {
                   // the play/pause icon gets stuck on the old state.
                   key: ValueKey(
                       'mp_state_${player.activePlayer.hashCode}_${song.id}'),
-                  stream: player.activePlayer.playerStateStream,
+                  stream: _stateStream,
                   builder: (context, snapshot) {
                     final playing =
                         snapshot.data?.playing ?? player.activePlayer.playing;
@@ -142,7 +163,7 @@ class MiniPlayer extends StatelessWidget {
                       // subscription survives a crossfade flip.
                       key: ValueKey(
                           'mp_progress_${player.activePlayer.hashCode}_${song.id}'),
-                      stream: player.activePlayer.positionStream,
+                      stream: _positionStream,
                       builder: (context, snapshot) {
                         final pos = snapshot.data ?? Duration.zero;
                         final dur = player.activePlayer.duration ?? Duration.zero;

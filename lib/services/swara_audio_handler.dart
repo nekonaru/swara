@@ -170,24 +170,27 @@ class SwaraAudioHandler extends BaseAudioHandler {
   // Called from the debounced timer, never directly from the notify path.
   void _publishQueue(PlayerService ps) {
     if (_disposed) return;
-    final slotIds = ps.queueSlotIds;
-    final q = ps.queue;
+    // Per-index accessors, not ps.queue/ps.queueSlotIds: those materialize the
+    // whole queue (two 10k-element lists) only for 40 entries to be used.
     final current = ps.currentIndex;
-    final start = (current - _queueWindowBefore)
-        .clamp(0, q.isEmpty ? 0 : q.length - 1);
-    final end = (start + _queueWindowTotal).clamp(0, q.length);
+    final length = ps.queueOrderLength;
+    final start =
+        (current - _queueWindowBefore).clamp(0, length == 0 ? 0 : length - 1);
+    final end = (start + _queueWindowTotal).clamp(0, length);
     _queueWindowStart = start;
-    final items = <MediaItem>[
-      for (var i = start; i < end; i++)
-        MediaItem(
-          id: 'queue_${slotIds.length > i ? slotIds[i] : i}_${q[i].filePath}',
-          title: q[i].title,
-          artist: q[i].artist,
-          album: q[i].album,
-          duration: Duration(milliseconds: q[i].durationMs),
-          artUri: _safeArtUri(q[i].albumArtPath),
-        ),
-    ];
+    final items = <MediaItem>[];
+    for (var i = start; i < end; i++) {
+      final song = ps.songAtOrderIndex(i);
+      if (song == null) continue;
+      items.add(MediaItem(
+        id: 'queue_${ps.queueSlotIdAt(i) ?? i}_${song.filePath}',
+        title: song.title,
+        artist: song.artist,
+        album: song.album,
+        duration: Duration(milliseconds: song.durationMs),
+        artUri: _safeArtUri(song.albumArtPath),
+      ));
+    }
     try {
       queue.add(items);
       _publishedQueueLength = items.length;
