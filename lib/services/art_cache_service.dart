@@ -30,6 +30,13 @@ class ArtCacheService {
   // synchronous build path can answer without touching the disk.
   final Map<String, String> _knownPathsByHash = {};
   bool _indexPreloaded = false;
+  // Approximate cache footprint in bytes, learned from the last eviction
+  // pass and then adjusted per write. -1 means unknown, so the next write
+  // triggers one measuring pass. This keeps eviction from re-statting the
+  // whole folder after every single download.
+  int _trackedBytes = -1;
+  // Single-flight guard for eviction: concurrent downloads share one pass.
+  Future<void>? _capTask;
 
   // Memo of URL to hash for the sync build path. Lists ask for the hash of
   // the same few hundred cover URLs on every frame, and rehashing each one
@@ -71,6 +78,8 @@ class ArtCacheService {
     _hashByUrl.clear();
     _lastTouchedAt.clear();
     _indexPreloaded = false;
+    _trackedBytes = 0;
+    _capTask = null;
     final dir = await _cacheDir();
     if (dir == null) return;
     try {
@@ -210,9 +219,14 @@ class ArtCacheService {
     final isPng = b.length >= 8 &&
         b[0] == 0x89 && b[1] == 0x50 && b[2] == 0x4E && b[3] == 0x47;
     if (!isJpeg && !isPng) return null;
-    await file.writeAsBytes(res.bodyBytes, flush: true);
+      await file.writeAsBytes(res.bodyBytes, flush: true);
       _knownPaths[url] = file.path;
-      await _enforceCap(dir);
+      // Only measure the cache when the running total is unknown or over
+      // budget, and never from two downloads at once.
+      if (_trackedBytes >= 0) _trackedBytes += res.bodyBytes.length;
+      if (_trackedBytes < 0 || _trackedBytes > maxTotalBytes) {
+        await _scheduleEnforceCap(dir);
+      }
       return file;
     } catch (_) {
       return null;
@@ -234,6 +248,19 @@ class ArtCacheService {
     } catch (_) {
       // Ignore.
     }
+  }
+
+  // Single-flight wrapper: a second download that lands while eviction is
+  // running joins the same pass instead of listing the folder again.
+  Future<void> _scheduleEnforceCap(Directory dir) {
+    final running = _capTask;
+    if (running != null) return running;
+    final task = _enforceCap(dir);
+    _capTask = task;
+    task.whenComplete(() {
+      if (identical(_capTask, task)) _capTask = null;
+    });
+    return task;
   }
 
   // Delete oldest files until the folder fits the budget. Best effort.
@@ -261,7 +288,10 @@ class ArtCacheService {
           // Skip unreadable entries.
         }
       }
-      if (total <= maxTotalBytes) return;
+      if (total <= maxTotalBytes) {
+        _trackedBytes = total;
+        return;
+      }
       files.sort((a, b) {
         final ta = times[a.path] ?? DateTime.fromMillisecondsSinceEpoch(0);
         final tb = times[b.path] ?? DateTime.fromMillisecondsSinceEpoch(0);
@@ -284,6 +314,7 @@ class ArtCacheService {
           // Keep going with the next file.
         }
       }
+      _trackedBytes = total;
     } catch (_) {
       // Cache eviction must never break the UI.
     }

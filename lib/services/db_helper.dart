@@ -636,6 +636,10 @@ class DBHelper {
         'idx_listening_julianday ON listening_entries(julianday(timestamp))',
     'idx_playlist_songs_pid_pos': 'CREATE INDEX IF NOT EXISTS '
         'idx_playlist_songs_pid_pos ON playlist_songs(playlistId, position)',
+    // Song deletes, trash moves and bulk deletes filter playlist_songs by
+    // songId; the (playlistId, songId) primary key cannot serve that.
+    'idx_playlist_songs_song': 'CREATE INDEX IF NOT EXISTS '
+        'idx_playlist_songs_song ON playlist_songs(songId)',
     // Partial indexes for the flag columns used by the favorites view and
     // the metadata-scan bookkeeping; tiny, only matching rows are indexed.
     'idx_songs_favorite': 'CREATE INDEX IF NOT EXISTS '
@@ -888,7 +892,21 @@ class DBHelper {
     }
     final map = s.toMap();
     map['addedAt'] = DateTime.now().toIso8601String();
-    await database.insert('songs', map, conflictAlgorithm: ConflictAlgorithm.replace);
+    // The same file can already exist under another id (restored backup,
+    // path alias). ConflictAlgorithm.replace would delete that row and
+    // orphan its playlist links, history and bookmarks, so upsert by path.
+    final byPath = await database.query('songs',
+        columns: ['id'], where: 'filePath = ?', whereArgs: [s.filePath], limit: 1);
+    if (byPath.isNotEmpty) {
+      await database.update(
+        'songs',
+        {'durationMs': s.durationMs},
+        where: 'id = ?',
+        whereArgs: [byPath.first['id']],
+      );
+      return;
+    }
+    await database.insert('songs', map);
   }
 
   /// Lightweight song rows for screens that only need identity, folder and
@@ -1155,15 +1173,19 @@ class DBHelper {
       final seen = <int>{};
       var position = 0;
       final now = DateTime.now().toIso8601String();
+      // One batch instead of one awaited insert per song: auto playlists can
+      // hold thousands of ids and every await was a platform round trip.
+      final batch = txn.batch();
       for (final id in songIds) {
         if (!seen.add(id)) continue;
-        await txn.insert('playlist_songs', {
+        batch.insert('playlist_songs', {
           'playlistId': playlistId,
           'songId': id,
           'addedAt': now,
           'position': position++,
         }, conflictAlgorithm: ConflictAlgorithm.ignore);
       }
+      await batch.commit(noResult: true);
     });
   }
 
@@ -1174,16 +1196,28 @@ class DBHelper {
   }
 
   /// Delete many songs and all child rows in one transaction.
+  /// Chunked IN deletes: 8 statements per chunk instead of 8 per song.
   Future<List<int>> deleteSongsBulk(List<int> ids) async {
     if (ids.isEmpty) return const <int>[];
     final database = await db;
     final deleted = <int>[];
+    // Stay under SQLite's default 999 bound variables even with the extra
+    // args some statements add.
+    const chunkSize = 400;
     await database.transaction((txn) async {
-      for (final id in ids) {
-        final rows = await txn.query('songs',
-            columns: ['id'], where: 'id = ?', whereArgs: [id], limit: 1);
-        if (rows.isEmpty) continue;
-        await txn.delete('songs', where: 'id = ?', whereArgs: [id]);
+      for (var i = 0; i < ids.length; i += chunkSize) {
+        final end = i + chunkSize < ids.length ? i + chunkSize : ids.length;
+        final chunk = ids.sublist(i, end);
+        final marks = List.filled(chunk.length, '?').join(',');
+        final existing = await txn.query('songs',
+            columns: ['id'], where: 'id IN ($marks)', whereArgs: chunk);
+        if (existing.isEmpty) continue;
+        final present = existing.map((r) => r['id']).toSet();
+        // Keep the caller's order, and only report ids that really existed.
+        final chunkArgs = chunk.where(present.contains).toList();
+        final chunkMarks = List.filled(chunkArgs.length, '?').join(',');
+        await txn.delete('songs',
+            where: 'id IN ($chunkMarks)', whereArgs: chunkArgs);
         for (final table in const [
           'playlist_songs',
           'listening_entries',
@@ -1193,9 +1227,10 @@ class DBHelper {
           'song_labels',
           'song_path_aliases',
         ]) {
-          await txn.delete(table, where: 'songId = ?', whereArgs: [id]);
+          await txn.delete(table,
+              where: 'songId IN ($chunkMarks)', whereArgs: chunkArgs);
         }
-        deleted.add(id);
+        deleted.addAll(chunkArgs);
       }
     });
     return deleted;
@@ -1459,10 +1494,17 @@ class DBHelper {
     required int offset,
     required Set<String> excludedFolders,
   }) async {
+    // Only the path column is needed here. Reading it directly avoids
+    // building a Song object per row just to throw everything but the path
+    // away (this runs per Android Auto browse page).
+    final database = await db;
+    final rows = await database.query('songs', columns: ['filePath']);
     final folders = <String>{};
-    for (final song in await getSongSummaries()) {
-      final folder = folderOf(song.filePath);
-      if (folder.isEmpty || isHiddenPath(song.filePath, excludedFolders)) continue;
+    for (final row in rows) {
+      final path = row['filePath'] as String? ?? '';
+      if (path.isEmpty || isHiddenPath(path, excludedFolders)) continue;
+      final folder = folderOf(path);
+      if (folder.isEmpty) continue;
       folders.add(folder);
     }
     final sorted = folders.toList()..sort();
@@ -2386,48 +2428,34 @@ class DBHelper {
 
   /// Consecutive days with at least one listening entry, ending today
   /// or yesterday. Returns 0 when there is no recent activity.
-  /// No schema change: reads distinct calendar days from listening_entries.
+  /// No schema change: probes listening_entries day by day through the
+  /// timestamp index, so the cost is the streak length, not the whole history.
   Future<int> getListeningStreak() async {
     final database = await db;
-    final rows = await database.rawQuery(
-      'SELECT DISTINCT substr(timestamp, 1, 10) as day '
-      'FROM listening_entries ORDER BY day DESC',
-    );
-    if (rows.isEmpty) return 0;
+    String day(DateTime d) => '${d.year.toString().padLeft(4, '0')}-'
+        '${d.month.toString().padLeft(2, '0')}-'
+        '${d.day.toString().padLeft(2, '0')}';
+    Future<bool> hasDay(DateTime d) async {
+      final rows = await database.rawQuery(
+        'SELECT 1 FROM listening_entries WHERE timestamp >= ? '
+        'AND timestamp < ? LIMIT 1',
+        [day(d), day(DateTime(d.year, d.month, d.day + 1))],
+      );
+      return rows.isNotEmpty;
+    }
+
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
     // The streak stays alive when the latest entry is from today or yesterday.
-    // Corrupt day strings are skipped so one bad row never breaks the streak.
-    DateTime? latest;
-    for (final r in rows) {
-      final raw = r['day']?.toString() ?? '';
-      if (raw.isEmpty) continue;
-      latest = DateTime.tryParse('${raw}T00:00:00');
-      if (latest != null) break;
+    var cursor = today;
+    if (!await hasDay(cursor)) {
+      cursor = DateTime(today.year, today.month, today.day - 1);
+      if (!await hasDay(cursor)) return 0;
     }
-    if (latest == null) return 0;
-    // Calendar day difference, NOT 24-hour difference. subtract(Duration(days:1))
-    // can land at 23:00 on DST transition nights and break the streak one day
-    // early.
-    final latestDay = DateTime(latest.year, latest.month, latest.day);
-    final gap = today.difference(latestDay).inDays;
-    if (gap > 1) return 0;
-    var cursor = gap == 1
-        ? DateTime(today.year, today.month, today.day - 1)
-        : today;
     var streak = 0;
-    for (final r in rows) {
-      final raw = r['day']?.toString() ?? '';
-      if (raw.isEmpty) continue;
-      final day = DateTime.tryParse('${raw}T00:00:00');
-      if (day == null) continue;
-      final dayOnly = DateTime(day.year, day.month, day.day);
-      if (dayOnly == cursor) {
-        streak++;
-        cursor = DateTime(cursor.year, cursor.month, cursor.day - 1);
-      } else if (dayOnly.isBefore(cursor)) {
-        break;
-      }
+    while (await hasDay(cursor)) {
+      streak++;
+      cursor = DateTime(cursor.year, cursor.month, cursor.day - 1);
     }
     return streak;
   }

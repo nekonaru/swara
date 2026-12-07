@@ -501,21 +501,28 @@ class _FoldersScreenState extends State<FoldersScreen> {
   Future<void> _toggleHideFolder(String folder) async {
     final isHidden = _excluded.contains(folder);
     await DBHelper.instance.setFolderIncluded(folder, isHidden);
-    await _load();
+    // Hiding a folder changes nothing about the song set or the folder list,
+    // so recompute only the exclusion filter instead of reloading the whole
+    // library twice (once here, once in the provider).
+    final excluded = await DBHelper.instance.getExcludedFolders();
+    if (!mounted) return;
+    setState(() {
+      _excluded = excluded;
+      _visibleSorted =
+          _computeVisible(_folders, excluded, _showHidden, _sortOption);
+    });
+    await context.read<LibraryProvider>().loadFromDb();
     if (mounted) {
-      await context.read<LibraryProvider>().loadFromDb();
-      if (mounted) {
-        ScaffoldMessenger.of(context)
-          ..hideCurrentSnackBar()
-          ..showSnackBar(
-          SnackBar(
-              behavior: SnackBarBehavior.floating,
-              duration: const Duration(seconds: 2),
-              content: Text(isHidden
-                  ? AppLocalizations.of(context)!.foldersShownAgain
-                  : AppLocalizations.of(context)!.foldersHidden)),
-        );
-      }
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+        SnackBar(
+            behavior: SnackBarBehavior.floating,
+            duration: const Duration(seconds: 2),
+            content: Text(isHidden
+                ? AppLocalizations.of(context)!.foldersShownAgain
+                : AppLocalizations.of(context)!.foldersHidden)),
+      );
     }
   }
 

@@ -660,7 +660,9 @@ class MetadataService {
   /// mapping as a live 200 response. Returns false when the body is
   /// corrupt so the caller can fall back to the network.
   Future<bool> _applyItunesResponseBody(Song song, String body) async {
-    final parsed = await compute(_parseItunesBody, body);
+    // A few KB of JSON decodes in microseconds; spawning an isolate for it
+    // cost far more than the parse itself on every bulk-scan replay.
+    final parsed = _parseItunesBody(body);
     if (parsed == null) return false;
     song.title = _sanitizeField(parsed['title'], song.title);
     song.artist = _sanitizeField(parsed['artist'], song.artist);

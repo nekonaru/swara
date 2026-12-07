@@ -785,13 +785,9 @@ class LibraryProvider extends ChangeNotifier {
 
   Future<void> setRating(int songId, int rating) async {
     await DBHelper.instance.setRating(songId, rating);
-    final updated = <Song>[];
-    for (final song in songs) {
-      if (song.id == songId) {
-        song.rating = rating;
-        updated.add(song);
-      }
-    }
+    // The by-id index returns the live object, so no full-list scan is
+    // needed to patch one rating.
+    songById(songId)?.rating = rating;
     _songsVersion++;
     notifyListeners();
   }
