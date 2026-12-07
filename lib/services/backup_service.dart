@@ -885,16 +885,18 @@ class BackupService {
             columns: ['id'], where: 'isFavorite = 1');
         final alreadyFavorite =
             favoriteRows.map((r) => r['id'] as int).toSet();
-        for (final songId in existingIds) {
-          if (alreadyFavorite.contains(songId)) {
-            favoritesAlreadyPresent++;
-            continue;
-          }
+        final toMark = <int>[
+          for (final songId in existingIds)
+            if (!alreadyFavorite.contains(songId)) songId,
+        ];
+        favoritesAlreadyPresent += existingIds.length - toMark.length;
+        // One batch + one commit instead of one commit per song.
+        if (toMark.isNotEmpty) {
           try {
-            await dbHelper.setFavorite(songId, true);
-            favoritesRestored++;
+            await dbHelper.setFavoritesBulk(toMark, true);
+            favoritesRestored += toMark.length;
           } catch (_) {
-            continue;
+            // Keep playlist and history results even if favorites fail.
           }
         }
       }

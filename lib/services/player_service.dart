@@ -326,11 +326,38 @@ class PlayerService extends ChangeNotifier {
     _positionSub = null;
   }
 
+  /// Serialized entry point: several callers fire this without awaiting, so
+  /// two writes could interleave at awaits and the older one could finish
+  /// last with a stale index. Chaining makes the newest call win.
+  Future<void> _saveResumeState() {
+    final next = _resumeSaveChain.then((_) => _saveResumeStateNow());
+    _resumeSaveChain = next.catchError((Object _) {});
+    return next;
+  }
+
+  Future<void> _resumeSaveChain = Future<void>.value();
+  // Last value written per preference key, so a 5 second tick rewrites only
+  // what actually changed instead of ten platform writes.
+  final Map<String, Object> _resumeMemo = <String, Object>{};
+
+  Future<void> _putChanged(
+      SharedPreferences prefs, String key, Object value) async {
+    if (_resumeMemo.containsKey(key) && _resumeMemo[key] == value) return;
+    _resumeMemo[key] = value;
+    if (value is String) {
+      await prefs.setString(key, value);
+    } else if (value is int) {
+      await prefs.setInt(key, value);
+    } else if (value is bool) {
+      await prefs.setBool(key, value);
+    }
+  }
+
   /// Write the current queue, index, position and repeat mode so a cold
   /// start can resume paused at the same minute:second. Cheap enough to call
   /// often; the 5 second timer plus explicit calls on pause and track change
   /// keep the stored state fresh.
-  Future<void> _saveResumeState() async {
+  Future<void> _saveResumeStateNow() async {
     if (_playOrder.isEmpty || _queue.isEmpty) return;
     try {
       final idx = _posInOrder.clamp(0, _playOrder.length - 1);
@@ -348,29 +375,27 @@ class PlayerService extends ChangeNotifier {
         _resumeSavedQueueVersion = queueVersion;
       }
       final prefs = await SharedPreferences.getInstance();
-      final queueUnchanged = prefs.getString(_prefsResumeQueueKey) == queueKey;
-      if (!queueUnchanged) {
-        await prefs.setString(_prefsResumeQueueKey, queueKey);
-      }
-      await prefs.setInt(_prefsResumeIndexKey, idx);
+      await _putChanged(prefs, _prefsResumeQueueKey, queueKey);
+      await _putChanged(prefs, _prefsResumeIndexKey, idx);
       // Save the song id alongside its index so a library change that drops
       // one song before it does not shift the resume position by one.
       final currentId = _queue[_playOrder[idx]].id;
-      await prefs.setInt(_prefsResumeSongIdKey, currentId);
-      await prefs.setInt(
-        _prefsResumePositionMsKey,
-        _activePlayer.position.inMilliseconds,
-      );
-      await prefs.setBool(_prefsResumeShuffleKey, _shuffle);
-      await prefs.setInt(_prefsResumeRepeatKey, _repeatMode.index);
-      await prefs.setString('resume_ab_a_ms', '${_abRepeatA?.inMilliseconds ?? ''}');
-      await prefs.setString('resume_ab_b_ms', '${_abRepeatB?.inMilliseconds ?? ''}');
-      await prefs.setString('resume_sleep_end',
+      await _putChanged(prefs, _prefsResumeSongIdKey, currentId);
+      await _putChanged(prefs, _prefsResumePositionMsKey,
+          _activePlayer.position.inMilliseconds);
+      await _putChanged(prefs, _prefsResumeShuffleKey, _shuffle);
+      await _putChanged(prefs, _prefsResumeRepeatKey, _repeatMode.index);
+      await _putChanged(prefs, 'resume_ab_a_ms',
+          '${_abRepeatA?.inMilliseconds ?? ''}');
+      await _putChanged(
+          prefs, 'resume_ab_b_ms', '${_abRepeatB?.inMilliseconds ?? ''}');
+      await _putChanged(prefs, 'resume_sleep_end',
           sleepTimerEndTime?.toIso8601String() ?? '');
-      await prefs.setInt('resume_sleep_songs', sleepSongsRemaining ?? 0);
-      await prefs.setBool('resume_sleep_finish_song',
-          _finishCurrentSongOnSleep);
-      await prefs.setBool('resume_sleep_pending_stop', _pendingSleepStop);
+      await _putChanged(
+          prefs, 'resume_sleep_songs', sleepSongsRemaining ?? 0);
+      await _putChanged(
+          prefs, 'resume_sleep_finish_song', _finishCurrentSongOnSleep);
+      await _putChanged(prefs, 'resume_sleep_pending_stop', _pendingSleepStop);
     } catch (e) {
       debugPrint('Failed to persist resume state: $e');
     }
