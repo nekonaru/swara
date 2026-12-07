@@ -3119,7 +3119,21 @@ class DBHelper {
       where.add("s.filePath NOT LIKE ? ESCAPE '\\'");
       args.add('${_escapeLike(folder)}/%');
     }
-    final clause = where.isEmpty ? '' : 'WHERE ${where.join(' AND ')} ';
+    if (where.isEmpty) {
+      // No folder filter, so the page can be picked from the grouped history
+      // first and only those songs joined: the old shape grouped the whole
+      // join before LIMIT.
+      final rows = await database.rawQuery(
+        'SELECT s.*, m.lastTs FROM ('
+        'SELECT songId, MAX(timestamp) AS lastTs FROM listening_entries '
+        'GROUP BY songId ORDER BY julianday(lastTs) DESC LIMIT ? OFFSET ?'
+        ') m JOIN songs s ON s.id = m.songId '
+        'ORDER BY julianday(m.lastTs) DESC',
+        [limit, offset],
+      );
+      return _songsFromRows(rows);
+    }
+    final clause = 'WHERE ${where.join(' AND ')} ';
     final rows = await database.rawQuery(
       'SELECT s.*, MAX(e.timestamp) AS lastTs '
       'FROM listening_entries e JOIN songs s ON s.id = e.songId '
