@@ -83,6 +83,29 @@ class _SearchScreenState extends State<SearchScreen> {
   _SearchFilter? _haystackFilter;
   int _haystackLength = -1;
 
+  // Dropdown option lists for the advanced filters. Rebuilt only when the
+  // library changes, not on every keystroke or search publish.
+  int _filterOptionsVersion = -1;
+  List<String> _genreOptions = const <String>[];
+  List<int> _yearOptions = const <int>[];
+  List<String> _labelOptions = const <String>[];
+
+  void _ensureFilterOptions(LibraryProvider lib) {
+    if (_filterOptionsVersion == lib.songsVersion) return;
+    _filterOptionsVersion = lib.songsVersion;
+    _genreOptions = <String>{
+      for (final song in lib.songs)
+        if ((song.genre ?? '').isNotEmpty) song.genre!,
+    }.toList()
+      ..sort();
+    _yearOptions = <int>{
+      for (final song in lib.songs)
+        if (song.addedAt != null) song.addedAt!.year,
+    }.toList()
+      ..sort((a, b) => b.compareTo(a));
+    _labelOptions = lib.labels.values.toSet().toList()..sort();
+  }
+
   // Multi-select state for song results, mirrors library_screen pattern.
   // Session only, cleared when the query or filter changes.
   bool _multiSelectMode = false;
@@ -638,15 +661,10 @@ class _SearchScreenState extends State<SearchScreen> {
 
   Widget _buildAdvancedFilters() {
     final lib = context.read<LibraryProvider>();
-    final genres = <String>{
-      for (final song in lib.songs)
-        if ((song.genre ?? '').isNotEmpty) song.genre!,
-    }.toList()..sort();
-    final years = <int>{
-      for (final song in lib.songs)
-        if (song.addedAt != null) song.addedAt!.year,
-    }.toList()..sort((a, b) => b.compareTo(a));
-    final labels = lib.labels.values.toSet().toList()..sort();
+    _ensureFilterOptions(lib);
+    final genres = _genreOptions;
+    final years = _yearOptions;
+    final labels = _labelOptions;
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
       child: Wrap(
