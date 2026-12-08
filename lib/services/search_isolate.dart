@@ -84,12 +84,18 @@ void searchIsolateEntry(SendPort replyPort) {
 }
 
 class SearchIsolateClient {
-  SearchIsolateClient();
+  SearchIsolateClient() {
+    // One subscription for the client's lifetime: the reply port belongs to
+    // this isolate and survives a restart of the search isolate.
+    _replySub = _replies.listen(_onReply);
+  }
 
   Isolate? _isolate;
   SendPort? _commands;
   final ReceivePort _replies = ReceivePort();
   StreamSubscription? _replySub;
+  ReceivePort? _exitPort;
+  ReceivePort? _errorPort;
   Completer<SendPort>? _readyCompleter;
   final Map<int, Completer<SearchIsolateResult>> _inFlight = {};
   int _latestIssued = -1;
@@ -103,6 +109,58 @@ class SearchIsolateClient {
     return _starting!;
   }
 
+  void _onReply(dynamic message) {
+    if (message is! Map<String, dynamic>) return;
+    final type = message['type'];
+    if (type == 'ready') {
+      final ready = _readyCompleter;
+      if (ready != null && !ready.isCompleted) {
+        ready.complete(message['port'] as SendPort);
+      }
+      return;
+    }
+    final generation = (message['generation'] as num?)?.toInt() ?? -1;
+    final completer = _inFlight.remove(generation);
+    if (completer == null || completer.isCompleted) return;
+    if (generation != _latestIssued) {
+      completer.complete(const (indices: <int>[], suggestion: null));
+      return;
+    }
+    if (type == 'error') {
+      completer.completeError(StateError(message['message'] as String? ?? ''));
+      return;
+    }
+    completer.complete((
+      indices: (message['indices'] as List? ?? const []).cast<int>(),
+      suggestion: message['suggestion'] as String?,
+    ));
+  }
+
+  /// The search isolate died (killed by the OS, OOM, or an unhandled error).
+  /// Fail everything waiting on it and allow the next search to spawn a new
+  /// one, instead of leaving the futures pending forever.
+  void _onIsolateDeath() {
+    _exitPort?.close();
+    _exitPort = null;
+    _errorPort?.close();
+    _errorPort = null;
+    if (_disposed) return;
+    _isolate = null;
+    _commands = null;
+    _preparedKey = null;
+    for (final completer in _inFlight.values) {
+      if (!completer.isCompleted) {
+        completer.complete(const (indices: <int>[], suggestion: null));
+      }
+    }
+    _inFlight.clear();
+    final ready = _readyCompleter;
+    if (ready != null && !ready.isCompleted) {
+      ready.completeError(StateError('Search isolate died'));
+    }
+    _starting = null;
+  }
+
   Future<void> _start() async {
     if (_disposed) return;
     final ready = Completer<SendPort>();
@@ -110,35 +168,20 @@ class SearchIsolateClient {
     // _start() reaches the await and an unhandled zone error would surface.
     ready.future.then((SendPort _) {}, onError: (Object _) {});
     _readyCompleter = ready;
-    _replySub = _replies.listen((message) {
-      if (message is! Map<String, dynamic>) return;
-      final type = message['type'];
-      if (type == 'ready') {
-        if (!ready.isCompleted) ready.complete(message['port'] as SendPort);
-        return;
-      }
-      final generation = (message['generation'] as num?)?.toInt() ?? -1;
-      final completer = _inFlight.remove(generation);
-      if (completer == null || completer.isCompleted) return;
-      if (generation != _latestIssued) {
-        completer.complete(const (
-            indices: <int>[], suggestion: null));
-        return;
-      }
-      if (type == 'error') {
-        completer.completeError(StateError(message['message'] as String? ?? ''));
-        return;
-      }
-      completer.complete((
-        indices: (message['indices'] as List? ?? const []).cast<int>(),
-        suggestion: message['suggestion'] as String?,
-      ));
-    });
-    final spawned = await Isolate.spawn(searchIsolateEntry, _replies.sendPort);
+    final exitPort = ReceivePort();
+    final errorPort = ReceivePort();
+    _exitPort = exitPort;
+    _errorPort = errorPort;
+    final spawned = await Isolate.spawn(searchIsolateEntry, _replies.sendPort,
+        onExit: exitPort.sendPort,
+        onError: errorPort.sendPort,
+        errorsAreFatal: true);
     if (_disposed) {
       spawned.kill();
       return;
     }
+    exitPort.listen((_) => _onIsolateDeath());
+    errorPort.listen((_) => _onIsolateDeath());
     _isolate = spawned;
     _commands = await ready.future;
   }
@@ -202,6 +245,10 @@ class SearchIsolateClient {
       ready.completeError(StateError('Search isolate disposed'));
     }
     _commands?.send({'type': 'close'});
+    _exitPort?.close();
+    _exitPort = null;
+    _errorPort?.close();
+    _errorPort = null;
     _replySub?.cancel();
     _replies.close();
     _isolate?.kill();
