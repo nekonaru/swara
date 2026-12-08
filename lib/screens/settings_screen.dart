@@ -719,6 +719,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
     controller.dispose();
     if (!mounted) return;
     if (pasted == null || pasted.isEmpty) return;
+    // Same cap as the file path: an unbounded paste is decoded and held in
+    // memory twice (field + import), which can OOM a low-end device.
+    if (pasted.length > 32 * 1024 * 1024) {
+      _showSnack(l10n.dataFailedGeneric);
+      return;
+    }
 
     // Confirm before writing anything to the DB.
     final confirmed = await showDialog<bool>(

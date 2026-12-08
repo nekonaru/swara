@@ -192,7 +192,8 @@ class M3uService {
   static String _dirnameOf(String path) {
     final value = path.replaceAll('\\', '/');
     final idx = value.lastIndexOf('/');
-    if (idx <= 0) return value;
+    if (idx < 0) return '';
+    if (idx == 0) return '/';
     return value.substring(0, idx);
   }
 
@@ -263,7 +264,15 @@ class M3uService {
     try {
       final dir = await outputDirectory();
       final safeName = _sanitizeFileName(playlistName);
-      final file = File('${dir.path}${Platform.pathSeparator}$safeName.m3u');
+      // Never overwrite an earlier export: a playlist with the same name
+      // would silently replace the file the user saved before.
+      var file = File('${dir.path}${Platform.pathSeparator}$safeName.m3u');
+      var suffix = 1;
+      while (await file.exists()) {
+        file = File(
+            '${dir.path}${Platform.pathSeparator}$safeName ($suffix).m3u');
+        suffix++;
+      }
       await file.writeAsString(content);
       return file;
     } catch (e) {
@@ -280,6 +289,9 @@ class M3uService {
         .trim()
         .replaceAll(RegExp(r'\.+$'), '')
         .trim();
-    return cleaned.isEmpty ? 'playlist' : cleaned;
+    if (cleaned.isEmpty) return 'playlist';
+    // Keep the whole path (dir + name + suffix) well below the 255 byte
+    // limit of common filesystems.
+    return cleaned.length > 80 ? cleaned.substring(0, 80).trim() : cleaned;
   }
 }
