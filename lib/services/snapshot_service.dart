@@ -43,6 +43,10 @@ class SnapshotService {
   static const String kLastSnapshotPrefKey = 'backup_last_snapshot_at';
   static const String kAutoRestoreOfferedPrefKey = 'backup_auto_restore_offered';
   static const Duration defaultInterval = Duration(hours: 24);
+  // A snapshot larger than this cannot be read back on a low-end device
+  // without risking an OOM, so creation and reading share one limit and no
+  // unrestorable snapshot is ever written.
+  static const int maxSnapshotBytes = 64 * 1024 * 1024;
 
   Future<SnapshotInfo?>? _creatingValue;
   Future<void> _restoreLock = Future<void>.value();
@@ -56,7 +60,9 @@ class SnapshotService {
 
   SnapshotInfo? _parse(File file) {
     final name = file.path.split(Platform.pathSeparator).last;
-    final match = RegExp(r'(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})(\d{2})')
+    // Anchored: an unanchored match would list files that the read/delete
+    // validators then refuse forever.
+    final match = RegExp(r'^swara-snapshot-(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})(\d{2})\.json$')
         .firstMatch(name);
     if (match == null) return null;
     final createdAt = DateTime(
@@ -67,7 +73,13 @@ class SnapshotService {
       int.parse(match.group(5)!),
       int.parse(match.group(6)!),
     );
-    return SnapshotInfo(name: name, createdAt: createdAt, bytes: file.lengthSync());
+    try {
+      return SnapshotInfo(
+          name: name, createdAt: createdAt, bytes: file.lengthSync());
+    } catch (_) {
+      // Removed between list and stat: skip it instead of failing the list.
+      return null;
+    }
   }
 
   Future<List<SnapshotInfo>> listSnapshots() async {
@@ -170,6 +182,15 @@ class SnapshotService {
           '$name.${now.microsecondsSinceEpoch}.tmp');
       final finalFile = File('${dir.path}${Platform.pathSeparator}$name');
       await temp.writeAsString(content, flush: true);
+      // Same limit as read/restore: never leave a snapshot that can never be
+      // restored, and never blow the prefs-independent disk budget silently.
+      if (await temp.length() > maxSnapshotBytes) {
+        debugPrint('Snapshot skipped: payload exceeds maxSnapshotBytes');
+        await temp.delete();
+        _lastCreated = null;
+        completer.complete(null);
+        return null;
+      }
       if (await finalFile.exists()) await finalFile.delete();
       await temp.rename(finalFile.path);
       final info = SnapshotInfo(
@@ -230,6 +251,9 @@ class SnapshotService {
       final dir = await _dir();
       final file = File('${dir.path}${Platform.pathSeparator}$name');
       if (!await file.exists()) return null;
+      // Same cap as restore: the preview must not OOM on a huge file that
+      // could never be restored anyway.
+      if (await file.length() > maxSnapshotBytes) return null;
       return await file.readAsString();
     } catch (_) {
       return null;
@@ -259,7 +283,7 @@ class SnapshotService {
       final dir = await _dir();
       final file = File('${dir.path}${Platform.pathSeparator}$name');
       final length = await file.length();
-      if (length <= 0 || length > 32 * 1024 * 1024) {
+      if (length <= 0 || length > maxSnapshotBytes) {
         throw const FormatException('Invalid snapshot: file too large');
       }
       final content = await file.readAsString();
