@@ -152,7 +152,20 @@ class EqualizerService {
   /// Attach the effect to [player]'s audio session. Call after the
   /// player has a source (session id is null before that).
   /// Returns true when the effect is attached.
-  Future<bool> attach(AudioPlayer player) async {
+  ///
+  /// Serialized: callers fire this unawaited on every track change, and two
+  /// overlapping attaches could leave [_sessionId] pointing at a session the
+  /// native effect is not attached to, after which every attach short-circuits
+  /// and the EQ silently stops working.
+  Future<void> _attachChain = Future<void>.value();
+
+  Future<bool> attach(AudioPlayer player) {
+    final next = _attachChain.then((_) => _attachNow(player));
+    _attachChain = next.then((_) {}, onError: (Object _) {});
+    return next;
+  }
+
+  Future<bool> _attachNow(AudioPlayer player) async {
     final sessionId = player.androidAudioSessionId;
     if (sessionId == null) return false;
     if (_ready && sessionId == _sessionId) {
@@ -160,7 +173,7 @@ class EqualizerService {
       await _flushApply();
       return true;
     }
-    await release();
+    await _releaseNow();
     final attached = await _get<bool>(
         () => _native.attachEqualizer(sessionId), 'attach');
     if (attached != true) {
@@ -219,11 +232,19 @@ class EqualizerService {
     for (int i = 0; i < bandCount; i++) {
       final milliBels =
           (gains[i] * 100).round().clamp(minLevelMb, maxLevelMb);
-      _fire(() => _native.setBandLevel(i, milliBels), 'band $i');
+      // Awaited, not fired: _flushApply promises the curve is applied when
+      // it returns, and a pending band write must not outlive release().
+      await _get<void>(() => _native.setBandLevel(i, milliBels), 'band $i');
     }
   }
 
-  Future<void> release() async {
+  Future<void> release() {
+    final next = _attachChain.then((_) => _releaseNow());
+    _attachChain = next.then((_) {}, onError: (Object _) {});
+    return next;
+  }
+
+  Future<void> _releaseNow() async {
     _applyTimer?.cancel();
     _applyTimer = null;
     _applyQueued = false;

@@ -60,6 +60,12 @@ class LoudnessService {
       final attached = await _native
           .attachLoudness(sessionId)
           .timeout(_pluginTimeout);
+      // Toggled off while the attach was in flight: the release already
+      // ran, so this effect must be dropped instead of adopted.
+      if (!_enabled) {
+        await _native.releaseLoudness().timeout(_pluginTimeout);
+        return false;
+      }
       if (attached != true) {
         _sessionId = null;
         return false;
