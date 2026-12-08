@@ -1,5 +1,18 @@
 # Changelog
 
+## v8.2.2
+
+Patch korektnes setelah audit kedua: undo nyata untuk hapus duplikat dan tidak ada lagi kontrol yang diam-diam mati.
+
+## Perbaikan bug
+
+- **Hapus duplikat benar-benar bisa dibatalkan.** Restore kini memindai ulang dulu, sehingga berkasnya kembali dan snapshot mengikat ulang metadatanya alih-alih membuangnya sebagai tidak cocok.
+- **Sampul lama tidak lagi menempel setelah edit tag.** Resolve yang sudah berjalan tidak bisa mengindeks ulang sampul yang sudah di-evict, dan error MediaStore sementara tidak lagi mem-blacklist lagu atau foldernya untuk sesi ini.
+- **Rebuild smart playlist tidak saling menimpa.** Rebuild penuh dan rebuild statistik berbagi satu antrean, dan paging punya urutan total sehingga halaman tidak melewatkan atau menggandakan lagu.
+- **Ekspor M3U tidak pernah menimpa berkas sebelumnya**, dan entri relatif diresolusi dari folder yang benar.
+- **Slider gain pemutaran hanya menawarkan yang bisa diterapkan.** Gain positif diabaikan diam-diam karena volume dibatasi 1.0; rentangnya kini hanya pemangkasan (-12 sampai 0 dB). Mengangkat lagu pelan tetap tugas efek loudness.
+- **Backup yang ditempel dibatasi ukurannya** seperti impor berkas.
+
 ## v8.2.1
 
 Pass audit kedua: penguatan intent, restore backup yang lebih aman, dan lebih sedikit balapan di latar. Tanpa fitur baru.

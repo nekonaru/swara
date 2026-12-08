@@ -1,5 +1,18 @@
 # Changelog
 
+## v8.2.2
+
+Correctness patch after the second audit: real undo for duplicate removal and no more silently dead controls.
+
+## Bug fixes
+
+- **Duplicate removal can really be undone.** Restore now rescans first, so the files come back and the snapshot rebinds their metadata instead of dropping it as unmatched.
+- **Stale covers no longer stick after a tag edit.** A resolve that was already running cannot re-index an evicted cover, and a transient MediaStore error no longer blacklists the song or its folder for the session.
+- **Smart playlist rebuilds never overwrite each other.** Full and play-stats rebuilds share one queue, and paging has a total order so pages cannot skip or duplicate songs.
+- **M3U exports never overwrite an earlier file**, and relative entries resolve from the correct folder.
+- **The playback gain slider only offers what it can apply.** Positive gain was silently ignored because the volume caps at 1.0; the range is now trim-only (-12 to 0 dB). Lifting quiet tracks stays the loudness effect's job.
+- **Pasted backups are size-capped** like file imports.
+
 ## v8.2.1
 
 Second audit pass: intent hardening, safer backup restores and fewer background races. No new features.
