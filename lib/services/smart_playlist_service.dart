@@ -195,16 +195,27 @@ class SmartPlaylistService {
     return ids;
   }
 
-  Future<int> rebuild(int playlistId) async {
-    final rows = await DBHelper.instance.getPlaylists();
-    final row = rows.firstWhere(
-      (p) => (p['id'] as num?)?.toInt() == playlistId,
-      orElse: () => const <String, dynamic>{},
-    );
-    final rule = SmartRule.tryParse(row['rule'] as String?);
-    if (rule == null) return 0;
-    return _rebuildWithRule(playlistId, rule);
+  // Every rebuild shares one chain. A full rebuild and a play-stats rebuild
+  // used to interleave and could overwrite the same playlist with a stale
+  // result (each evaluates, then replaces the members).
+  static Future<void> _rebuildChain = Future<void>.value();
+
+  static Future<T> _serialized<T>(Future<T> Function() op) {
+    final next = _rebuildChain.then((_) => op());
+    _rebuildChain = next.then((_) {}, onError: (Object _) {});
+    return next;
   }
+
+  Future<int> rebuild(int playlistId) => _serialized(() async {
+        final rows = await DBHelper.instance.getPlaylists();
+        final row = rows.firstWhere(
+          (p) => (p['id'] as num?)?.toInt() == playlistId,
+          orElse: () => const <String, dynamic>{},
+        );
+        final rule = SmartRule.tryParse(row['rule'] as String?);
+        if (rule == null) return 0;
+        return _rebuildWithRule(playlistId, rule);
+      });
 
   Future<int> _rebuildWithRule(int playlistId, SmartRule rule) async {
     final ids = await evaluate(rule);
@@ -256,7 +267,10 @@ class SmartPlaylistService {
     return seeded;
   }
 
-  Future<void> rebuildAll({bool playStatsOnly = false}) async {
+  Future<void> rebuildAll({bool playStatsOnly = false}) =>
+      _serialized(() => _rebuildAllInner(playStatsOnly: playStatsOnly));
+
+  Future<void> _rebuildAllInner({required bool playStatsOnly}) async {
     if (playStatsOnly) {
       if (_playStatsRebuildInFlight) return;
       final last = _lastPlayStatsRebuild;

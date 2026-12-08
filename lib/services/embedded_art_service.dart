@@ -105,6 +105,9 @@ class EmbeddedArtService {
   }
 
   Future<String?> _resolveInner(int songId, String? filePath) async {
+    // An evict() during the awaits below (a tag edit) must win over this
+    // result, or the stale art would be re-indexed.
+    final generation = _evictGeneration;
     try {
       final dirPath = await _dir();
       if (dirPath == null) return null;
@@ -136,17 +139,28 @@ class EmbeddedArtService {
         // No embedded tag: look for a sidecar in the song's own folder. This
         // keeps untagged collections offline through MediaStore.
         final folderArt = await _folderArt(songId, filePath, file);
-        if (folderArt != null) return folderArt;
+        if (folderArt != null) {
+          if (generation != _evictGeneration) {
+            // Evicted while probing: never re-index a possibly stale cover.
+            _knownPaths.remove(songId);
+            return null;
+          }
+          return folderArt;
+        }
+        if (generation != _evictGeneration) return null;
         _missing.add(songId);
         return null;
       }
+      if (generation != _evictGeneration) return null;
       // No flush: a thumbnail is rebuilt from the audio file if a crash
       // loses it, while an fsync per cover stalled the first scroll.
       await file.writeAsBytes(bytes);
+      if (generation != _evictGeneration) return null;
       _knownPaths[songId] = file.path;
       return file.path;
     } catch (_) {
-      _missing.add(songId);
+      // Not a definitive "no art": a transient MediaStore or channel error
+      // must not blacklist the song for the rest of the session.
       return null;
     }
   }
@@ -177,7 +191,8 @@ class EmbeddedArtService {
         'cachePath': cacheFile.path,
       });
     } catch (_) {
-      _noSidecarFolders.add(folder);
+      // A channel failure is transient: do not remember this folder as
+      // sidecar-less, or the cover would never be retried this session.
       await _discard(cacheFile);
       return null;
     }
@@ -228,7 +243,11 @@ class EmbeddedArtService {
 
   // Drop a song's embedded cover from every index. Used after a metadata
   // edit that could have changed the embedded artwork.
+  int _evictGeneration = 0;
+
   void evict(int songId) {
+    // In-flight resolves check this token before re-indexing their result.
+    _evictGeneration++;
     _knownPaths.remove(songId);
     _missing.remove(songId);
     // A tag edit could replace the cover, so re-probe sidecars too.
