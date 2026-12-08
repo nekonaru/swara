@@ -250,8 +250,15 @@ Future<void> showSongOptions(
                   ],
                 ),
               );
-              if (ok != true || !context.mounted) return;
-              await DBHelper.instance.setNote(song.id, controller.text);
+              if (ok != true || !context.mounted) {
+                controller.dispose();
+                return;
+              }
+              try {
+                await DBHelper.instance.setNote(song.id, controller.text);
+              } finally {
+                controller.dispose();
+              }
               if (!context.mounted) return;
               ScaffoldMessenger.of(context)
                   ..hideCurrentSnackBar()
@@ -308,14 +315,25 @@ Future<void> showSongOptions(
                   ],
                 ),
               );
-              if (ok != true || !context.mounted) return;
-              await DBHelper.instance.setArtistProfile(
-                song.artist,
-                gainDb: double.tryParse(gain.text) ?? 0,
-                skipStartMs: int.tryParse(start.text) ?? 0,
-                skipEndMs: int.tryParse(end.text) ?? 0,
-                speed: 1,
-              );
+              if (ok != true || !context.mounted) {
+                gain.dispose();
+                start.dispose();
+                end.dispose();
+                return;
+              }
+              try {
+                await DBHelper.instance.setArtistProfile(
+                  song.artist,
+                  gainDb: double.tryParse(gain.text) ?? 0,
+                  skipStartMs: int.tryParse(start.text) ?? 0,
+                  skipEndMs: int.tryParse(end.text) ?? 0,
+                  speed: 1,
+                );
+              } finally {
+                gain.dispose();
+                start.dispose();
+                end.dispose();
+              }
               await PlayerService.instance.refreshPlaybackSettings();
             },
           ),
