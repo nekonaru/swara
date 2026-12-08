@@ -17,6 +17,7 @@ import '../utils/backup_settings_codec.dart';
 
 import '../services/db_helper.dart';
 import '../services/extra_features_service.dart';
+import '../utils/format.dart';
 import 'player_service.dart';
 import 'smart_playlist_service.dart';
 
@@ -519,28 +520,42 @@ class BackupService {
     return compute(_verifyBackupBytes, bytes);
   }
 
-  static Future<BackupImportResult> importLibrary(String rawJson) async {
+  // Imports write overlapping tables (playlist names are UNIQUE), so only one
+  // may run at a time. A second call waits for the first instead of racing it.
+  static Future<void> _importChain = Future<void>.value();
+
+  static Future<BackupImportResult> importLibrary(String rawJson) {
+    final next = _importChain.then((_) => _importLibrary(rawJson));
+    _importChain = next.then((_) {}, onError: (Object _) {});
+    return next;
+  }
+
+  static Future<BackupImportResult> _importLibrary(String rawJson) async {
     final decoded = await compute(_decodeBackup, rawJson);
     // Reject backups from a newer format instead of silently restoring a
     // shape this build does not understand.
     final versionRaw = decoded['version'];
     if (versionRaw != null) {
-      final version = versionRaw is num ? versionRaw.toInt() : -1;
+      // A string version used to slip through as v0 and take the legacy id
+      // path, importing a newer backup as if it were ancient.
+      if (versionRaw is! num) {
+        throw const FormatException('Invalid backup: version must be a number');
+      }
       // Older backups remain importable; only a NEWER format must be rejected.
-      if (version > kBackupFormatVersion) {
+      if (versionRaw > kBackupFormatVersion) {
         throw FormatException(
             'Unsupported backup version: $versionRaw (expected $kBackupFormatVersion)');
       }
     }
     final playlistsRaw = decoded['playlists'];
     var favoritesRaw = decoded['favorites'];
-    final entriesRaw = decoded['listening_entries'];
+    var entriesRaw = decoded['listening_entries'];
     final settingsRaw = decoded['settings'];
     final playbackRaw = decoded['playback_settings'];
     if (playbackRaw != null && playbackRaw is! Map) {
       throw const FormatException('Invalid backup: playback_settings must be an object');
     }
-    final songsPlaybackRaw = playbackRaw is Map ? playbackRaw['songs'] : null;
+    var songsPlaybackRaw = playbackRaw is Map ? playbackRaw['songs'] : null;
     final foldersPlaybackRaw = playbackRaw is Map ? playbackRaw['folders'] : null;
     if (songsPlaybackRaw != null && songsPlaybackRaw is! List) {
       throw const FormatException('Invalid backup: song settings must be a list');
@@ -569,6 +584,8 @@ class BackupService {
     final resolvedV3Songs = <(int id, Map<String, dynamic> raw)>[];
     final identityByPath = <String, int>{};
     final versionNumber = versionRaw is num ? versionRaw.toInt() : 0;
+    // Backup songs whose path/id could not be matched to this library.
+    var v3Unresolved = 0;
     if (versionNumber >= 3) {
       final songsRaw = decoded['songs'];
       if (songsRaw is! List) {
@@ -610,9 +627,11 @@ class BackupService {
       }
 
       int? resolveIdentity(Map<String, dynamic> raw) {
-        final path = (raw['identityKey'] as String?) ??
-            (raw['filePath'] as String?) ??
-            '';
+        final rawKey = raw['identityKey'];
+        final rawPath = raw['filePath'];
+        final path = rawKey is String
+            ? rawKey
+            : (rawPath is String ? rawPath : '');
         final key = normalizeBackupPath(path);
         var direct = byPath[key];
         if (direct == null) {
@@ -620,21 +639,27 @@ class BackupService {
           if (canonical is String) direct = byPath[normalizeBackupPath(canonical)];
         }
         if (direct == null) {
-          for (final alias in (raw['aliases'] as List? ?? const [])) {
-            if (alias is! String) continue;
-            final found = byPath[normalizeBackupPath(alias)];
-            if (found != null) {
-              direct = found;
-              break;
+          final aliases = raw['aliases'];
+          if (aliases is List) {
+            for (final alias in aliases) {
+              if (alias is! String) continue;
+              final found = byPath[normalizeBackupPath(alias)];
+              if (found != null) {
+                direct = found;
+                break;
+              }
             }
           }
         }
         if (direct != null) return direct;
-        final storedBasename = (raw['basename'] as String?)?.trim() ?? '';
+        final rawBasename = raw['basename'];
+        final storedBasename =
+            rawBasename is String ? rawBasename.trim() : '';
         final basename = backupBasename(
             storedBasename.isNotEmpty ? storedBasename : path);
         if (basename.isEmpty || basename == '/') return null;
-        final duration = (raw['durationMs'] as num?)?.toInt() ?? 0;
+        final rawDuration = raw['durationMs'];
+        final duration = rawDuration is num ? rawDuration.toInt() : 0;
         final candidates = <int>[];
         for (final (localDuration, localId)
             in byBasename[basename] ?? const <(int duration, int id)>[]) {
@@ -650,14 +675,19 @@ class BackupService {
         if (item is! Map) continue;
         final raw = Map<String, dynamic>.from(item);
         final localId = resolveIdentity(raw);
-        final legacyId = (raw['legacySongId'] as num?)?.toInt();
-        if (localId == null) continue;
+        final rawLegacy = raw['legacySongId'];
+        final legacyId = rawLegacy is num ? rawLegacy.toInt() : null;
+        if (localId == null) {
+          // Counted so the summary does not claim everything resolved.
+          v3Unresolved++;
+          continue;
+        }
         if (legacyId != null) idMap[legacyId] = localId;
         resolvedV3Songs.add((localId, raw));
       }
 
       int? remap(dynamic value) {
-        final id = (value as num?)?.toInt();
+        final id = value is num ? value.toInt() : null;
         return id == null ? null : idMap[id];
       }
 
@@ -680,20 +710,43 @@ class BackupService {
       if (favoritesRaw is List) {
         favoritesRaw = remapAll(favoritesRaw);
       }
+      // MediaStore ids collide across devices. A history entry or playback
+      // setting whose id did not resolve must be dropped: keeping the source
+      // id would credit plays and gain settings to an unrelated song.
+      final mappedEntries = <Map>[];
       for (final item in (entriesRaw as List? ?? [])) {
         if (item is! Map) continue;
         final mapped = remap(item['songId']);
-        if (mapped != null) item['songId'] = mapped;
+        if (mapped == null) continue;
+        item['songId'] = mapped;
+        mappedEntries.add(item);
       }
+      entriesRaw = mappedEntries;
+      final mappedPlayback = <Map>[];
       for (final item in (songsPlaybackRaw as List? ?? [])) {
         if (item is! Map) continue;
         final mapped = remap(item['songId']);
-        if (mapped != null) item['songId'] = mapped;
+        if (mapped == null) continue;
+        item['songId'] = mapped;
+        mappedPlayback.add(item);
+      }
+      songsPlaybackRaw = mappedPlayback;
+      // Local folders in their real case, keyed by the normalized form.
+      final localFolders = <String, String>{};
+      for (final row in localIdentityRows) {
+        final songPath = row['filePath'];
+        if (songPath is! String || songPath.isEmpty) continue;
+        final folder = folderOf(songPath);
+        if (folder.isEmpty) continue;
+        localFolders[normalizeBackupPath(folder)] = folder;
       }
       for (final item in (foldersPlaybackRaw as List? ?? [])) {
         if (item is! Map) continue;
-        final key = item['folderKey'] as String?;
-        if (key != null && key.isNotEmpty) item['folderPath'] = key;
+        final key = item['folderKey'];
+        if (key is! String || key.isEmpty) continue;
+        // The key is lowercased; the lookup later uses the real path, so an
+        // unresolved folder is cleared and skipped instead of stored wrong.
+        item['folderPath'] = localFolders[normalizeBackupPath(key)] ?? '';
       }
     }
 
@@ -709,7 +762,7 @@ class BackupService {
     int membersSkipped = 0;
     int favoritesSkipped = 0;
     int songsMatched = 0;
-    int songsUnmatched = 0;
+    int songsUnmatched = v3Unresolved;
     int metadataRestored = 0;
     int lyricsRestored = 0;
     int syncedLyricsRestored = 0;
@@ -747,6 +800,9 @@ class BackupService {
           final backupRule = (item['rule'] as String?)?.trim();
           final isNew = !idByName.containsKey(name);
           int playlistId;
+          // A rule-driven playlist is recomputed after a restore, so adding
+          // its old members now only wastes writes that are deleted again.
+          final bool ruleDriven;
           if (!isNew) {
             playlistId = idByName[name]!;
             playlistsAlreadyPresent++;
@@ -754,14 +810,20 @@ class BackupService {
               (row) => (row['id'] as num?)?.toInt() == playlistId,
               orElse: () => const <String, dynamic>{},
             );
+            final localRule = (local['rule'] as String?)?.trim() ?? '';
             final localIsSmart = (local['isAuto'] as num?) == 1 ||
-                (local['rule'] as String?)?.isNotEmpty == true;
-            // A backup rule wins over a stale local smart rule, but must never
-            // convert a hand-curated playlist with the same name.
-            if (backupRule != null && backupRule.isNotEmpty && localIsSmart) {
+                localRule.isNotEmpty;
+            // A backup rule fills an empty smart playlist, but never replaces
+            // a rule the user already has, and never converts a hand-curated
+            // playlist with the same name.
+            if (backupRule != null &&
+                backupRule.isNotEmpty &&
+                localIsSmart &&
+                localRule.isEmpty) {
               await dbHelper.setPlaylistRule(playlistId, backupRule,
                   updateAuto: false);
             }
+            ruleDriven = localIsSmart;
           } else if (createdAt != null) {
             // Preserve the original ordering: insert with the export's
             // timestamp instead of "now".
@@ -769,11 +831,13 @@ class BackupService {
                 rule: backupRule?.isNotEmpty == true ? backupRule : null);
             idByName[name] = playlistId;
             playlistsCreated++;
+            ruleDriven = backupRule?.isNotEmpty == true;
           } else {
             playlistId = await dbHelper.createPlaylist(name,
                 rule: backupRule?.isNotEmpty == true ? backupRule : null);
             idByName[name] = playlistId;
             playlistsCreated++;
+            ruleDriven = backupRule?.isNotEmpty == true;
           }
           // Restore the folder label only when the playlist did not exist
           // before (folders always come from the backup) or when the local
@@ -788,6 +852,9 @@ class BackupService {
           } catch (_) {
             // Folder label is optional metadata; never block a restore.
           }
+          // Rule playlists are rebuilt from their rule at the end of the
+          // import; restoring members first would only be wiped again.
+          if (ruleDriven) continue;
           final current = await dbHelper.getSongsInPlaylist(playlistId);
           final currentIds = current.map((s) => s.id).toSet();
           // Collect the candidates first, then check existence with one query
@@ -1241,8 +1308,6 @@ class BackupService {
           // One bad song row must not abort the rest of the restore.
         }
       }
-      final unresolved = resolvedV3Songs.length - songsMatched - songsUnmatched;
-      if (unresolved > 0) songsUnmatched += unresolved;
     }
 
     // Preferences are additive: only keys the user has never set are filled
@@ -1356,8 +1421,13 @@ class BackupService {
     }
 
     // A restore changed the listening history, so the dashboard aggregate
-    // cache must not survive to show pre-restore numbers.
-    await SmartPlaylistService.instance.rebuildAll();
+    // cache must not survive to show pre-restore numbers. A failed rebuild
+    // must not turn a completed restore into an error in the UI.
+    try {
+      await SmartPlaylistService.instance.rebuildAll();
+    } catch (e) {
+      debugPrint('Smart playlist rebuild after restore failed: $e');
+    }
     await DBHelper.invalidateDashboardCache();
 
     return BackupImportResult(
