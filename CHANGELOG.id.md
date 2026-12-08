@@ -1,5 +1,32 @@
 # Changelog
 
+## v8.2.1
+
+Pass audit kedua: penguatan intent, restore backup yang lebih aman, dan lebih sedikit balapan di latar. Tanpa fitur baru.
+
+## Perbaikan bug
+
+- **Intent share tidak bisa lagi membuat aplikasi crash.** Item tanpa URI dilewati, dan intent eksplisit hanya mengimpor dokumen audio.
+- **Import yang terputus tidak meninggalkan berkas rusak.** Salinan ditulis ke berkas .part dan baru diganti nama setelah sukses, jadi kegagalan tidak tampak seperti duplikat yang selesai nanti.
+- **Kegagalan tulis MediaStore dilaporkan** sebagai import gagal, bukan sukses.
+- **Restore backup tidak lagi menempelkan data ke lagu yang salah.** Riwayat dan pengaturan pemutaran dengan id lama yang tidak cocok dibuang, tidak pernah dikreditkan ke lagu lokal lain.
+- **Pengaturan pemutaran folder berlaku setelah restore**: disimpan dengan path folder aslinya, bukan kunci huruf kecil.
+- **Aturan playlist dipertahankan.** Aturan yang sudah ada menang atas backup, dan playlist berbasis aturan melewati restore anggota karena akan dibangun ulang.
+- **Field backup yang rusak tidak lagi membatalkan seluruh import**, dan versi berupa string ditolak alih-alih diimpor sebagai backup kuno.
+- **Ringkasan restore menghitung lagu yang tidak cocok** alih-alih mengklaim semuanya cocok.
+- **Rebuild smart playlist yang gagal tidak lagi menandai restore yang selesai sebagai gagal.**
+- **Pencarian pulih saat isolate-nya mati** alih-alih membiarkan pencarian menggantung selamanya.
+- **Transisi equalizer dan loudness diserialkan**, jadi ganti lagu tidak bisa meninggalkan EQ terpasang di sesi yang sudah mati.
+- **Aksi antrean di Quick Settings bekerja di Android 14+**, dan baris antrean widget punya id stabil yang unik.
+- **Satu consent rename pada satu waktu**: permintaan kedua ditolak alih-alih membiarkan yang pertama menggantung.
+- **Snapshot dibatasi** oleh satu batas yang sama saat dibuat, dipratinjau, dan direstore.
+
+## Kinerja
+
+- **Pengelompokan duplikat berjalan di isolate**, bukan di frame pertama layar.
+- **Haystack pencarian dibangun bertahap sambil memberi kesempatan frame**, sehingga pustaka besar tidak bisa menahan satu frame.
+- **Paging smart playlist punya urutan total**, sehingga halaman tidak bisa melewatkan atau menggandakan lagu saat pustaka berubah.
+
 ## v8.2.0
 
 Pass native dan kinerja mendalam untuk fitur yang sudah ada, plus satu perbaikan crash dan penanganan audio focus yang benar.

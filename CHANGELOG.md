@@ -1,5 +1,32 @@
 # Changelog
 
+## v8.2.1
+
+Second audit pass: intent hardening, safer backup restores and fewer background races. No new features.
+
+## Bug fixes
+
+- **Share intents can no longer crash the app.** Items without a URI are skipped, and explicit intents only import audio documents.
+- **Interrupted imports leave no broken file.** The copy writes a part file and renames it only on success, so a failure cannot look like a finished duplicate later.
+- **MediaStore write failures are reported** as failed imports instead of success.
+- **Backup restore no longer attaches data to the wrong song.** History and playback settings with an unmatched old id are dropped, never credited to an unrelated local song.
+- **Folder playback settings apply after a restore**: they are stored under the real folder path, not a lowercased key.
+- **Playlist rules are preserved.** An existing rule wins over the backup, and rule playlists skip member restore because they are rebuilt anyway.
+- **Corrupt backup fields no longer abort the whole import**, and a string version is rejected instead of imported as an ancient backup.
+- **The restore summary counts unresolved songs** instead of claiming they all matched.
+- **A failed smart playlist rebuild no longer marks a completed restore as failed.**
+- **Search recovers when its isolate dies** instead of leaving searches pending forever.
+- **Equalizer and loudness transitions are serialized**, so a track change cannot leave the EQ attached to a dead session.
+- **Quick Settings queue action works on Android 14+**, and widget queue rows have unique stable ids.
+- **One rename consent at a time**: a second request is refused instead of stranding the first.
+- **Snapshots are bounded** by one limit at creation, preview and restore.
+
+## Performance
+
+- **Duplicate grouping runs in an isolate**, not on the first frame of the screen.
+- **Search haystacks are built in yielding chunks**, so a large library cannot hold a frame.
+- **Smart playlist paging has a total order**, so pages cannot skip or duplicate songs while the library changes.
+
 ## v8.2.0
 
 Deep native and performance pass over existing features, plus one crash fix and proper audio focus.
