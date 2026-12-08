@@ -144,26 +144,32 @@ class SwaraFileRename : FlutterPlugin, MethodChannel.MethodCallHandler, Activity
             requestScopedWrite(appContext, id, oldPath, newPath, newDisplayName, result)
         } else {
             executor.execute {
-                if (ContextCompat.checkSelfPermission(
+                try {
+                    if (ContextCompat.checkSelfPermission(
+                            appContext,
+                            android.Manifest.permission.WRITE_EXTERNAL_STORAGE,
+                        ) != PackageManager.PERMISSION_GRANTED
+                    ) {
+                        result.error("no_permission", "Write permission missing", null)
+                        return@execute
+                    }
+                    val renamed = oldFile.renameTo(File(newPath))
+                    if (!renamed) {
+                        result.error("failed", "File rename failed", null)
+                        return@execute
+                    }
+                    MediaScannerConnection.scanFile(
                         appContext,
-                        android.Manifest.permission.WRITE_EXTERNAL_STORAGE,
-                    ) != PackageManager.PERMISSION_GRANTED
-                ) {
-                    result.error("no_permission", "Write permission missing", null)
-                    return@execute
+                        arrayOf(oldPath, newPath),
+                        null,
+                        null,
+                    )
+                    appContext.mainExecutor.execute { success(result, id, newPath, newDisplayName) }
+                } catch (e: Exception) {
+                    // An uncaught exception on this executor would kill the
+                    // process and leave the Dart future pending forever.
+                    result.error("failed", e.message ?: "Rename failed", null)
                 }
-                val renamed = oldFile.renameTo(File(newPath))
-                if (!renamed) {
-                    result.error("failed", "File rename failed", null)
-                    return@execute
-                }
-                MediaScannerConnection.scanFile(
-                    appContext,
-                    arrayOf(oldPath, newPath),
-                    null,
-                    null,
-                )
-                appContext.mainExecutor.execute { success(result, id, newPath, newDisplayName) }
             }
         }
     }
@@ -200,35 +206,40 @@ class SwaraFileRename : FlutterPlugin, MethodChannel.MethodCallHandler, Activity
         if (Build.VERSION.SDK_INT == 29) {
             // The write permission was granted by the Dart preflight.
             executor.execute {
-                val values = android.content.ContentValues().apply {
-                    put(MediaStore.MediaColumns.DISPLAY_NAME, newDisplayName)
-                    put(MediaStore.Audio.Media.TITLE, newDisplayName.substringBeforeLast('.'))
-                }
-                val updated = try {
-                    resolver.update(uri, values, null, null)
-                } catch (e: Exception) {
-                    result.error("failed", e.message ?: "MediaStore update failed", null)
-                    return@execute
-                }
-                if (updated <= 0) {
-                    result.error("update_failed", "MediaStore update failed", null)
-                } else {
-                    MediaScannerConnection.scanFile(
-                        context, arrayOf(oldPath, newPath), null, null)
-                    var actualName = newDisplayName
-                    val check = resolver.query(uri,
-                        arrayOf(MediaStore.MediaColumns.DISPLAY_NAME), null, null, null)
-                    check?.use { c ->
-                        if (c.moveToFirst()) {
-                            val idx = c.getColumnIndex(MediaStore.MediaColumns.DISPLAY_NAME)
-                            if (idx >= 0) actualName = c.getString(idx)
+                try {
+                    val values = android.content.ContentValues().apply {
+                        put(MediaStore.MediaColumns.DISPLAY_NAME, newDisplayName)
+                        put(MediaStore.Audio.Media.TITLE, newDisplayName.substringBeforeLast('.'))
+                    }
+                    val updated = try {
+                        resolver.update(uri, values, null, null)
+                    } catch (e: Exception) {
+                        result.error("failed", e.message ?: "MediaStore update failed", null)
+                        return@execute
+                    }
+                    if (updated <= 0) {
+                        result.error("update_failed", "MediaStore update failed", null)
+                    } else {
+                        MediaScannerConnection.scanFile(
+                            context, arrayOf(oldPath, newPath), null, null)
+                        var actualName = newDisplayName
+                        val check = resolver.query(uri,
+                            arrayOf(MediaStore.MediaColumns.DISPLAY_NAME), null, null, null)
+                        check?.use { c ->
+                            if (c.moveToFirst()) {
+                                val idx = c.getColumnIndex(MediaStore.MediaColumns.DISPLAY_NAME)
+                                if (idx >= 0) actualName = c.getString(idx)
+                            }
+                        }
+                        val parent = File(oldPath).parent ?: ""
+                        val actualPath = File(parent, actualName).absolutePath
+                        context.mainExecutor.execute {
+                            success(result, id, actualPath, actualName)
                         }
                     }
-                    val parent = File(oldPath).parent ?: ""
-                    val actualPath = File(parent, actualName).absolutePath
-                    context.mainExecutor.execute {
-                        success(result, id, actualPath, actualName)
-                    }
+                } catch (e: Exception) {
+                    // Never let a provider failure crash the process.
+                    result.error("failed", e.message ?: "Rename failed", null)
                 }
             }
             return
