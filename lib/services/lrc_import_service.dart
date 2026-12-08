@@ -77,8 +77,13 @@ class LrcImportService {
     final lrc = await DBHelper.instance.getSyncedLyrics(song.id);
     if (lrc == null || lrc.isEmpty) return;
     final dir = await getTemporaryDirectory();
-    final safe = song.title.replaceAll(RegExp(r'[\\/:*?"<>|]'), '_');
-    final file = File('${dir.path}${Platform.pathSeparator}$safe.lrc');
+    var safe = song.title.replaceAll(RegExp(r'[\\/:*?"<>|]'), '_').trim();
+    if (safe.isEmpty) safe = 'lyrics';
+    // Cap the name so a long title cannot fail the write with ENAMETOOLONG,
+    // and keep the id so same-titled songs never overwrite each other.
+    if (safe.length > 80) safe = safe.substring(0, 80);
+    final file =
+        File('${dir.path}${Platform.pathSeparator}$safe-${song.id}.lrc');
     await file.writeAsString(lrc);
     await SharePlus.instance
         .share(ShareParams(files: [XFile(file.path)], text: song.title));

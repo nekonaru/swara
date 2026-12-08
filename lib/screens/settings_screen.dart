@@ -113,10 +113,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Future<void> _restoreSnapshot(SnapshotInfo info) async {
     if (_busyData || _restoringSnapshot) return;
     final l = AppLocalizations.of(context)!;
-    final raw = await SnapshotService.instance.readSnapshot(info.name);
-    final preview = raw == null
-        ? null
-        : await BackupService.previewBackup(raw);
+    // A corrupt snapshot used to surface as an unhandled async error with
+    // no dialog at all.
+    String? raw;
+    ({int matched, int unmatched, int playlists})? preview;
+    try {
+      raw = await SnapshotService.instance.readSnapshot(info.name);
+      preview = raw == null ? null : await BackupService.previewBackup(raw);
+    } catch (e) {
+      debugPrint('Snapshot preview failed: $e');
+      if (!mounted) return;
+      _showSnack(l.dataSnapshotFailed(e.toString()));
+      return;
+    }
     if (!mounted) return;
     final ok = await showDialog<bool>(
       context: context,
@@ -1476,7 +1485,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             title: Text(AppLocalizations.of(context)!.dataExport),
             subtitle:
                 Text(AppLocalizations.of(context)!.dataExportSubtitle),
-            onTap: _busyData ? null : _exportData,
+            onTap: (_busyData || _restoringSnapshot) ? null : _exportData,
           ),
           ListTile(
             leading: _busyData
@@ -1488,7 +1497,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
             title: Text(AppLocalizations.of(context)!.dataImport),
             subtitle:
                 Text(AppLocalizations.of(context)!.dataImportSubtitle),
-            onTap: _busyData ? null : _importData,
+            // An import during a snapshot restore would race it: both write
+            // the same tables and playlist names.
+            onTap: (_busyData || _restoringSnapshot) ? null : _importData,
           ),
           _SectionHeader(AppLocalizations.of(context)!.dataSnapshotsSection),
           ListTile(

@@ -88,7 +88,10 @@ class SmartPlaylistService {
       case SmartField.addedAt:
         if (c.op == SmartOp.isNull) return '$expr IS NULL';
         if (c.op == SmartOp.isNotNull) return '$expr IS NOT NULL';
-        final days = (c.value as num?)?.toInt();
+        final rawDays = c.value;
+        final days = rawDays is num
+            ? rawDays.toInt()
+            : int.tryParse('$rawDays');
         if (days == null || days < 0) return null;
         args.add(days);
         if (c.op == SmartOp.beforeDays) {
@@ -105,7 +108,10 @@ class SmartPlaylistService {
         }
         return null;
       default:
-        final value = (c.value as num?)?.toInt();
+        final rawValue = c.value;
+        final value = rawValue is num
+            ? rawValue.toInt()
+            : int.tryParse('$rawValue');
         if (value == null || value < 0) return null;
         args.add(value);
         return switch (c.op) {
@@ -136,11 +142,15 @@ class SmartPlaylistService {
       'lastPlayed_desc' => 's.lastPlayedAt DESC',
       _ => 's.title ASC',
     };
+    // A total order: without the id tiebreak, equal titles can shuffle
+    // between LIMIT/OFFSET pages while the songs table is being written,
+    // silently skipping or duplicating rows.
+    final totalOrder = '$order, s.id ASC';
     final sql = StringBuffer('SELECT s.id, s.filePath FROM songs s');
     if (where.isNotEmpty) {
       sql.write(' WHERE ${where.join(rule.match == 'any' ? ' OR ' : ' AND ')}');
     }
-    sql.write(' ORDER BY $order LIMIT ? OFFSET ?');
+    sql.write(' ORDER BY $totalOrder LIMIT ? OFFSET ?');
     final excluded = await DBHelper.instance.getExcludedFolders();
     final need = rule.limit;
     final chunkSize = need == null

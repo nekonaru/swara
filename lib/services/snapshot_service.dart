@@ -248,6 +248,9 @@ class SnapshotService {
   }
 
   Future<BackupImportResult> restoreSnapshot(String name) async {
+    if (!RegExp(r'^swara-snapshot-\d{8}-\d{6}\.json$').hasMatch(name)) {
+      throw const FormatException('Invalid snapshot name');
+    }
     final previous = _restoreLock;
     final release = Completer<void>();
     _restoreLock = release.future;
