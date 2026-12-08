@@ -320,6 +320,12 @@ class _DuplicatesScreenState extends State<DuplicatesScreen> {
                     label: l10n.dataSnapshotRestore,
                     onPressed: () async {
                       try {
+                        // The rows were deleted but the audio files were
+                        // not: bring them back first, so the snapshot can
+                        // rebind their metadata instead of dropping it as
+                        // unmatched.
+                        await context.read<LibraryProvider>().forceScanDevice();
+                        if (!mounted) return;
                         await SnapshotService.instance
                             .restoreSnapshot(safety.name);
                         if (!mounted) return;
@@ -409,6 +415,12 @@ class _DuplicatesScreenState extends State<DuplicatesScreen> {
                     label: l10n.dataSnapshotRestore,
                     onPressed: () async {
                       try {
+                        // The rows were deleted but the audio files were
+                        // not: bring them back first, so the snapshot can
+                        // rebind their metadata instead of dropping it as
+                        // unmatched.
+                        await context.read<LibraryProvider>().forceScanDevice();
+                        if (!mounted) return;
                         await SnapshotService.instance
                             .restoreSnapshot(safety.name);
                         if (!mounted) return;
