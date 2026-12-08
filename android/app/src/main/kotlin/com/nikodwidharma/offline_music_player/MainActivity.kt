@@ -81,7 +81,11 @@ class MainActivity : AudioServiceFragmentActivity() {
             action == android.content.Intent.ACTION_SEND_MULTIPLE
         ) {
             intent.clipData?.let { clip ->
-                for (i in 0 until clip.itemCount) uris.add(clip.getItemAt(i).uri)
+                // A SEND intent may carry text or intent items whose uri is
+                // null; adding them would NPE below.
+                for (i in 0 until clip.itemCount) {
+                    clip.getItemAt(i).uri?.let { uris.add(it) }
+                }
             } ?: intent.data?.let { uris.add(it) }
             if (uris.isEmpty()) {
                 try {
@@ -99,6 +103,17 @@ class MainActivity : AudioServiceFragmentActivity() {
             }
         }
         for (uri in uris) {
+            // An explicit intent from another app bypasses the manifest mime
+            // filter. Only audio documents are imported; an unknown type is
+            // left to the extension allowlist in SwaraAudioImport.
+            if (uri.scheme == "content") {
+                val type = try {
+                    contentResolver.getType(uri)
+                } catch (_: Exception) {
+                    null
+                }
+                if (type != null && !type.startsWith("audio/")) continue
+            }
             // Import only reads the shared file; never take a write grant.
             val flags = intent.flags and
                 android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION

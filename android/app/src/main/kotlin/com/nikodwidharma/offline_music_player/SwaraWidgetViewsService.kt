@@ -94,8 +94,13 @@ class SwaraWidgetViewsFactory(
 
     override fun getViewTypeCount(): Int = 1
 
-    override fun getItemId(position: Int): Long =
-        entries.getOrNull(position)?.slotId?.toLong() ?: position.toLong()
+    override fun getItemId(position: Int): Long {
+        // Stable ids must be unique per row. A slot id is the song's original
+        // queue index and can be -1 for several rows, so fall back to the
+        // position for those.
+        val slot = entries.getOrNull(position)?.slotId ?: -1
+        return if (slot >= 0) slot.toLong() else -(position + 1).toLong()
+    }
 
     override fun hasStableIds(): Boolean = true
 }

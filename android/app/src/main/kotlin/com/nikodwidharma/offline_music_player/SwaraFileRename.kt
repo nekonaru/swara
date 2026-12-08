@@ -57,6 +57,9 @@ class SwaraFileRename : FlutterPlugin, MethodChannel.MethodCallHandler, Activity
     override fun onDetachedFromEngine(binding: FlutterPlugin.FlutterPluginBinding) {
         channel.setMethodCallHandler(null)
         context = null
+        // The engine owns this plugin: leaving the thread alive leaks one
+        // per hot restart or cached engine.
+        executor.shutdown()
     }
 
     override fun onAttachedToActivity(binding: ActivityPluginBinding) {
@@ -239,6 +242,12 @@ class SwaraFileRename : FlutterPlugin, MethodChannel.MethodCallHandler, Activity
         val currentActivity = activity
         if (currentActivity == null) {
             result.error("activity_gone", "No activity to show consent", null)
+            return
+        }
+        // One consent at a time: a second request would overwrite the pending
+        // slot and strand the first Dart future forever.
+        if (pendingResult != null) {
+            result.error("busy", "Another rename is waiting for consent", null)
             return
         }
         pendingResult = result

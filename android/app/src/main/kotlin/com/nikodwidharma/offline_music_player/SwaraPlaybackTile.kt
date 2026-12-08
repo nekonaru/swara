@@ -101,7 +101,25 @@ class SwaraPlaybackTile : TileService() {
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
                 putExtra("swara_widget_action", "swara.widget.OPEN_QUEUE")
             }
-            try { startActivityAndCollapse(intent) } catch (_: Exception) {}
+            try {
+                if (android.os.Build.VERSION.SDK_INT >= 34) {
+                    // The Intent overload throws on Android 14+; the
+                    // PendingIntent one is the supported replacement.
+                    startActivityAndCollapse(
+                        android.app.PendingIntent.getActivity(
+                            this,
+                            0,
+                            intent,
+                            android.app.PendingIntent.FLAG_UPDATE_CURRENT or
+                                android.app.PendingIntent.FLAG_IMMUTABLE,
+                        ),
+                    )
+                } else {
+                    @Suppress("DEPRECATION")
+                    startActivityAndCollapse(intent)
+                }
+            } catch (_: Exception) {
+            }
             return
         }
         val c = controller

@@ -139,7 +139,10 @@ object SwaraAudioImport {
                 val done = android.content.ContentValues().apply {
                     put(MediaStore.MediaColumns.IS_PENDING, 0)
                 }
-                context.contentResolver.update(target, done, null, null)
+                val updated = context.contentResolver.update(target, done, null, null)
+                // A row that stays pending never appears in the library, so
+                // reporting success would lie to the user.
+                if (updated <= 0) return CopyResult(Outcome.FAILED)
                 return CopyResult(Outcome.COPIED, target.toString())
             } catch (e: Exception) {
                 // Leave the row pending. The next share of the same file
@@ -155,17 +158,28 @@ object SwaraAudioImport {
         if (!dir.exists()) dir.mkdirs()
         val target = File(dir, name)
         if (target.exists()) return CopyResult(Outcome.DUPLICATE)
-        context.contentResolver.openInputStream(uri)?.use { input ->
-            FileOutputStream(target).use { output ->
-                val buffer = ByteArray(BUFFER)
-                while (true) {
-                    val read = input.read(buffer)
-                    if (read <= 0) break
-                    output.write(buffer, 0, read)
+        // Copy to a part file first: a failure halfway must not leave a
+        // truncated file that later looks like a finished duplicate.
+        val partial = File(dir, "$name.part")
+        try {
+            context.contentResolver.openInputStream(uri)?.use { input ->
+                FileOutputStream(partial).use { output ->
+                    val buffer = ByteArray(BUFFER)
+                    while (true) {
+                        val read = input.read(buffer)
+                        if (read <= 0) break
+                        output.write(buffer, 0, read)
+                    }
+                    output.flush()
                 }
-                output.flush()
+            } ?: throw IllegalStateException("Could not open source")
+            if (!partial.renameTo(target)) {
+                return CopyResult(Outcome.FAILED)
             }
-        } ?: throw IllegalStateException("Could not open source")
+        } catch (e: Exception) {
+            partial.delete()
+            throw e
+        }
         MediaScannerConnection.scanFile(
             context, arrayOf(target.absolutePath), arrayOf(mimeOf(name)), null)
         return CopyResult(Outcome.COPIED, target.absolutePath)
