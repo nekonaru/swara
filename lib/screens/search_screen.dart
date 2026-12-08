@@ -82,6 +82,9 @@ class _SearchScreenState extends State<SearchScreen> {
   int _haystackLibVersion = -1;
   _SearchFilter? _haystackFilter;
   int _haystackLength = -1;
+  // Token for the chunked haystack build: a newer build (or filter switch)
+  // invalidates the one still running across awaits.
+  int _haystackBuildToken = 0;
 
   // Dropdown option lists for the advanced filters. Rebuilt only when the
   // library changes, not on every keystroke or search publish.
@@ -261,7 +264,9 @@ class _SearchScreenState extends State<SearchScreen> {
     try {
       // Build and ship the haystacks once per version and filter. Each later
       // keystroke sends only the query text and generation to the isolate.
-      _ensureHaystacks(source, version);
+      // A superseded build returns false: the newer search owns the result.
+      if (!await _ensureHaystacks(source, version)) return;
+      if (!mounted || gen != _queryGen) return;
       await _searchIsolate.start();
       _searchIsolate.prepare(
         key: key,
@@ -544,20 +549,35 @@ class _SearchScreenState extends State<SearchScreen> {
   // Rebuild the haystacks only when the library content or the filter tab
   // changed. A new query then reuses them instead of rebuilding a string
   // per song on the UI thread before the isolate hop.
-  void _ensureHaystacks(List<Song> songs, int version) {
+  Future<bool> _ensureHaystacks(List<Song> songs, int version) async {
     if (_haystackLibVersion == version &&
         _haystackFilter == _filter &&
         _haystackLength == songs.length &&
         _suggestHaystacks.length == songs.length) {
-      return;
+      return true;
     }
-    _haystacks = <String>[for (final s in songs) _haystackFor(s)];
-    _suggestHaystacks = <String>[
-      for (final s in songs) '${s.title} ${s.artist} ${s.album}'
-    ];
+    final token = ++_haystackBuildToken;
+    final filter = _filter;
+    final haystacks = <String>[];
+    final suggest = <String>[];
+    for (var i = 0; i < songs.length; i++) {
+      haystacks.add(_haystackFor(songs[i], filter));
+      suggest.add('${songs[i].title} ${songs[i].artist} ${songs[i].album}');
+      // Yield between chunks. The lyrics tab runs an LRC regex over every
+      // song, so one uninterrupted pass would hold a frame for the whole
+      // library on a first open.
+      if (i % 400 == 399) {
+        await Future<void>.delayed(Duration.zero);
+        if (token != _haystackBuildToken) return false;
+      }
+    }
+    if (token != _haystackBuildToken) return false;
+    _haystacks = haystacks;
+    _suggestHaystacks = suggest;
     _haystackLibVersion = version;
-    _haystackFilter = _filter;
+    _haystackFilter = filter;
     _haystackLength = songs.length;
+    return true;
   }
 
   // Filter the library with the given query text and the active filter tab.
@@ -568,8 +588,8 @@ class _SearchScreenState extends State<SearchScreen> {
   // with regular expressions and the typo tolerant pass can run a bounded
   // edit distance against every word of every song, which used to cost a
   // frame per keystroke on a large library.
-  String _haystackFor(Song s) {
-    switch (_filter) {
+  String _haystackFor(Song s, _SearchFilter filter) {
+    switch (filter) {
       case _SearchFilter.lagu:
         return '${s.title} ${s.artist}';
       case _SearchFilter.album:
