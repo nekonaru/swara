@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:swara/l10n/gen/app_localizations.dart';
 import 'package:provider/provider.dart';
@@ -53,6 +54,28 @@ String duplicateGroupKeyForSong(Song song) {
     album: song.album,
     durationMs: song.durationMs,
   );
+}
+
+/// Compact-row variant for the isolate: same keys as [findDuplicateGroups],
+/// but returns song ids per group so nothing but plain data crosses the
+/// isolate boundary. Groups of one are dropped and every group is sorted.
+Map<String, List<int>> duplicateGroupsFromRows(List<Map<String, dynamic>> rows) {
+  final all = <String, List<int>>{};
+  for (final row in rows) {
+    final key = duplicateGroupKey(
+      row['title'] as String? ?? '',
+      row['artist'] as String? ?? '',
+      album: row['album'] as String? ?? '',
+      durationMs: (row['duration'] as num?)?.toInt() ?? 0,
+    );
+    (all[key] ??= []).add((row['id'] as num?)?.toInt() ?? 0);
+  }
+  all.removeWhere((_, ids) => ids.length < 2);
+  for (final ids in all.values) {
+    ids.sort();
+  }
+  final sortedKeys = all.keys.toList()..sort();
+  return {for (final k in sortedKeys) k: all[k]!};
 }
 
 /// Whether [candidate] really is another copy of [keeper] and not a different
@@ -132,14 +155,49 @@ class _DuplicatesScreenState extends State<DuplicatesScreen> {
   final Set<String> _expandedKeys = {};
   bool _working = false;
   // Duplicate groups are rebuilt only when the library changes, never per
-  // render: grouping the whole library is O(n log n) with regexes.
+  // render: grouping the whole library is O(n log n) with regexes, so it runs
+  // in an isolate and the screen shows the previous result (or a spinner)
+  // while it works.
   Map<String, List<Song>> _groupsCache = const {};
   int _groupsVersion = -1;
+  bool _groupsLoading = false;
 
   Map<String, List<Song>> _groupsFor(LibraryProvider lib) {
-    if (_groupsVersion != lib.songsVersion) {
-      _groupsVersion = lib.songsVersion;
-      _groupsCache = findDuplicateGroups(lib.songs);
+    if (_groupsVersion != lib.songsVersion && !_groupsLoading) {
+      _groupsLoading = true;
+      final version = lib.songsVersion;
+      final rows = <Map<String, dynamic>>[
+        for (final s in lib.songs)
+          {
+            'id': s.id,
+            'title': s.title,
+            'artist': s.artist,
+            'album': s.album,
+            'duration': s.durationMs,
+          },
+      ];
+      compute(duplicateGroupsFromRows, rows).then((byKey) {
+        if (!mounted) return;
+        final byId = {for (final s in lib.songs) s.id: s};
+        setState(() {
+          _groupsCache = {
+            for (final entry in byKey.entries)
+              entry.key: [
+                for (final id in entry.value)
+                  if (byId[id] != null) byId[id]!,
+              ],
+          };
+          _groupsVersion = version;
+          _groupsLoading = false;
+        });
+      }).catchError((Object e) {
+        debugPrint('Duplicate grouping failed: $e');
+        if (!mounted) return;
+        setState(() {
+          _groupsVersion = version;
+          _groupsLoading = false;
+        });
+      });
     }
     return _groupsCache;
   }
@@ -395,6 +453,9 @@ class _DuplicatesScreenState extends State<DuplicatesScreen> {
         builder: (context, lib, _) {
           final groups = _groupsFor(lib);
           if (groups.isEmpty) {
+            if (_groupsLoading) {
+              return const Center(child: CircularProgressIndicator());
+            }
             return Center(
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
