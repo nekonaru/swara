@@ -5,12 +5,12 @@ void main() {
   group('EffectivePlaybackSettings.resolve', () {
     test('per-field fallback song > folder > global', () {
       final s = EffectivePlaybackSettings.resolve(
-        songOverride: {'gainDb': 3, 'skipStartMs': 5000},
+        songOverride: {'gainDb': -3, 'skipStartMs': 5000},
         folderOverride: {'gainDb': -2, 'skipStartMs': 1000, 'skipEndMs': 2000},
-        globalDefault: {'gainDb': 1, 'skipStartMs': 100, 'skipEndMs': 100},
+        globalDefault: {'gainDb': -1, 'skipStartMs': 100, 'skipEndMs': 100},
         durationMs: 60000,
       );
-      expect(s.gainDb, 3);
+      expect(s.gainDb, -3);
       expect(s.skipStartMs, 5000);
       expect(s.skipEndMs, 2000);
     });
@@ -20,7 +20,9 @@ void main() {
         songOverride: {'gainDb': 99, 'skipStartMs': 90000, 'skipEndMs': 90000},
         durationMs: 100000,
       );
-      expect(s.gainDb, 6);
+      // Trim only: the volume multiplier can never exceed unity, so a
+      // positive gain is clamped to neutral instead of pretending to boost.
+      expect(s.gainDb, 0);
       expect(s.skipStartMs, 50000);
       expect(s.skipEndMs, 49000);
       expect(s.skipStartMs + s.skipEndMs, lessThanOrEqualTo(99000));

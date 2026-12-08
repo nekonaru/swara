@@ -19,8 +19,10 @@ class EffectivePlaybackSettings {
   static double _gain(dynamic raw) {
     final v = raw is num ? raw.toDouble() : 0.0;
     if (!v.isFinite) return 0;
-    // A mild trim range: quiet tracks can be lifted, loud ones pulled down.
-    return v.clamp(-12.0, 6.0);
+    // Trim only: the player volume is capped at 1.0, so a positive gain
+    // could never be applied. Lifting quiet tracks is the loudness effect's
+    // job; this range only pulls loud ones down.
+    return v.clamp(-12.0, 0.0);
   }
 
   static int _ms(dynamic raw) {

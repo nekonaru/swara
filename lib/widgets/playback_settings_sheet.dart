@@ -57,7 +57,7 @@ class PlaybackSettingsSheet extends StatefulWidget {
 }
 
 class _PlaybackSettingsSheetState extends State<PlaybackSettingsSheet> {
-  late double _gain = widget.initialGainDb.clamp(-12.0, 6.0);
+  late double _gain = widget.initialGainDb.clamp(-12.0, 0.0);
   late double _start = (widget.initialSkipStartMs / 1000).round().toDouble();
   late double _end = (widget.initialSkipEndMs / 1000).round().toDouble();
   bool _saving = false;
@@ -173,8 +173,8 @@ class _PlaybackSettingsSheetState extends State<PlaybackSettingsSheet> {
             Slider(
               value: _gain,
               min: -12,
-              max: 6,
-              divisions: 36,
+              max: 0,
+              divisions: 24,
               label: '${_gain.toStringAsFixed(1)} dB',
               onChanged: _saving ? null : (v) => setState(() => _gain = v),
             ),
