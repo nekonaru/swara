@@ -337,19 +337,18 @@ class DBHelper {
           }
         }
         if (oldVersion < 9) {
-          // The v9 indexes for artist and album were created on the bare
-          // columns, so they use the BINARY collation, while
-          // _sanitizeSongsOrderBy always sorts artist and album COLLATE
-          // NOCASE. SQLite refuses to use such an index for a COLLATE NOCASE
-          // sort, so the sort still full scans. Drop them and let
-          // _ensureIndexes create the matching NOCASE ones on every open.
-          // Only installs that still upgrade through v9 run this, devices that
-          // already reached v9 keep the unused indexes until reinstall.
+          // The v9 index for album was created on the bare column, so it uses
+          // the BINARY collation, while _sanitizeSongsOrderBy always sorts
+          // album COLLATE NOCASE. SQLite refuses to use such an index for a
+          // COLLATE NOCASE sort, so the sort still full scans. Drop it and let
+          // _ensureIndexes create the matching NOCASE one on every open.
+          // idx_songs_artist is kept: _ensureIndexes recreates the BINARY
+          // index anyway because GROUP BY artist uses it, so dropping it here
+          // only cost work.
           try {
-            await db.execute('DROP INDEX IF EXISTS idx_songs_artist');
             await db.execute('DROP INDEX IF EXISTS idx_songs_album');
           } catch (e) {
-            debugPrint('DBHelper: dropping the unused v9 indexes failed: $e');
+            debugPrint('DBHelper: dropping the unused v9 index failed: $e');
           }
         }
         if (oldVersion < 10) {
@@ -3314,9 +3313,91 @@ class DBHelper {
     final moved = <int>[];
     try {
       await database.transaction((txn) async {
-        for (final id in ids) {
-          if (await _moveSongToTrashInTxn(txn, id)) moved.add(id);
+        // Preload everything the payloads need with a few IN queries instead
+        // of nine queries per song.
+        final songById = <int, Map<String, Object?>>{};
+        final labelById = <int, Object?>{};
+        final playlistById = <int, List<Map<String, Object?>>>{};
+        final listeningById = <int, List<Map<String, Object?>>>{};
+        final lyricsById = <int, Map<String, Object?>>{};
+        final bookmarksById = <int, List<Map<String, Object?>>>{};
+        final playbackById = <int, Map<String, Object?>>{};
+        const chunk = 400;
+        for (var off = 0; off < ids.length; off += chunk) {
+          final end = off + chunk > ids.length ? ids.length : off + chunk;
+          final slice = ids.sublist(off, end);
+          final marks = List.filled(slice.length, '?').join(',');
+          for (final row in await txn.query('songs',
+              where: 'id IN ($marks)', whereArgs: slice)) {
+            songById[(row['id'] as num).toInt()] = row;
+          }
+          for (final row in await txn.query('song_labels',
+              where: 'songId IN ($marks)', whereArgs: slice)) {
+            labelById[(row['songId'] as num).toInt()] = row['label'];
+          }
+          Future<void> loadList(
+            String table,
+            Map<int, List<Map<String, Object?>>> out,
+          ) async {
+            for (final row in await txn.query(table,
+                where: 'songId IN ($marks)', whereArgs: slice)) {
+              final songId = (row['songId'] as num).toInt();
+              (out[songId] ??= <Map<String, Object?>>[]).add(row);
+            }
+          }
+
+          Future<void> loadOne(
+            String table,
+            Map<int, Map<String, Object?>> out,
+          ) async {
+            for (final row in await txn.query(table,
+                where: 'songId IN ($marks)', whereArgs: slice)) {
+              out.putIfAbsent((row['songId'] as num).toInt(), () => row);
+            }
+          }
+
+          await loadList('playlist_songs', playlistById);
+          await loadList('listening_entries', listeningById);
+          await loadList('song_bookmarks', bookmarksById);
+          await loadOne('synced_lyrics', lyricsById);
+          await loadOne('song_playback_settings', playbackById);
         }
+
+        final batch = txn.batch();
+        final now = DateTime.now().toIso8601String();
+        for (final id in ids) {
+          final song = songById[id];
+          if (song == null) continue;
+          final payload = <String, Object?>{
+            'song': song,
+            'label': labelById[id] ?? '',
+            'playlistSongs': playlistById[id] ?? const [],
+            'listening': listeningById[id] ?? const [],
+            'lyrics': lyricsById[id] != null ? [lyricsById[id]!] : const [],
+            'bookmarks': bookmarksById[id] ?? const [],
+            'playback': playbackById[id] != null ? [playbackById[id]!] : const [],
+          };
+          batch.insert('trash_songs', {
+            'songId': id,
+            'payload': jsonEncode(payload),
+            'deletedAt': now,
+          }, conflictAlgorithm: ConflictAlgorithm.replace);
+          batch.delete('songs', where: 'id = ?', whereArgs: [id]);
+          for (final table in const [
+            'playlist_songs',
+            'listening_entries',
+            'synced_lyrics',
+            'song_bookmarks',
+            'song_playback_settings',
+            'song_labels',
+          ]) {
+            batch.delete(table, where: 'songId = ?', whereArgs: [id]);
+          }
+          // Path aliases stay: they are the bridge that lets an older backup
+          // find this row after a rename or a trash/restore cycle.
+          moved.add(id);
+        }
+        await batch.commit(noResult: true);
       });
     } catch (_) {
       return const <int>[];

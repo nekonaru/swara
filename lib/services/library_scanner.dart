@@ -87,10 +87,12 @@ _ScanResult _processTracksIsolate(Map<String, dynamic> input) {
   // isolate boundary as an untyped collection. Coerce it here instead of
   // casting to List, so a Set can never fail the cast and abort the scan.
   final excluded = _asStringCollection(input['excluded']);
-  // Copied across the isolate boundary with its original generic type, so
-  // it may be a Map<int, ...>. Read it as an untyped map and keep int keys.
-  final existingById = Map<Object?, Object?>.from(
-      input['existingById'] as Map);
+  // Only membership is needed, so the main thread sends the id set instead
+  // of every stored song row.
+  final existingIds = <int>{
+    for (final value in (input['existingIds'] as List?) ?? const [])
+      if (value is num) value.toInt(),
+  };
 
   String titleFromFilename(String path) {
     final normalized = path.replaceAll(r'\\', '/');
@@ -129,8 +131,7 @@ _ScanResult _processTracksIsolate(Map<String, dynamic> input) {
       album: album,
       durationMs: track.duration ?? 0,
     );
-    final existing = existingById[song.id];
-    if (existing != null) {
+    if (existingIds.contains(song.id)) {
       pendingUpdates.add({
         'filePath': song.filePath,
         'durationMs': song.durationMs,
@@ -199,10 +200,6 @@ class LibraryScanner {
       for (final row in existingRows)
         if (row['id'] is int) row['id'] as int,
     };
-    final existingById = <int, Map<String, Object?>>{
-      for (final row in existingRows)
-        if (row['id'] is int) row['id'] as int: row,
-    };
     final tracks = await _audioQuery.querySongs(
       sortType: SongSortType.TITLE,
       orderType: OrderType.ASC_OR_SMALLER,
@@ -237,7 +234,7 @@ class LibraryScanner {
       // casts this value to List<dynamic>. Sending the Set as-is made that
       // cast throw, which failed every scan before any track was processed.
       'excluded': excluded.toList(),
-      'existingById': existingById,
+      'existingIds': dbIdsAtScanStart.toList(),
     });
 
     // A trashed song is intentionally absent from the library. Drop it from
