@@ -196,7 +196,9 @@ class SnapshotService {
         // Snapshot itself succeeded.
       }
       return info;
-    } catch (_) {
+    } catch (e) {
+      // The UI can only say "failed", so the reason must at least reach logcat.
+      debugPrint('Snapshot creation failed: $e');
       return null;
     } finally {
       release.complete();

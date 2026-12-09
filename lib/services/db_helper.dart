@@ -727,6 +727,10 @@ class DBHelper {
       ('songs', 'lastPlayedAt', 'ALTER TABLE songs ADD COLUMN lastPlayedAt TEXT'),
       ('playlists', 'rule', 'ALTER TABLE playlists ADD COLUMN rule TEXT'),
       ('playlists', 'folder', "ALTER TABLE playlists ADD COLUMN folder TEXT DEFAULT ''"),
+      // v14's ALTER was swallowed on failure and nothing ever retried it:
+      // every lyric offset read/write then threw "no such column".
+      ('synced_lyrics', 'offsetMs',
+          'ALTER TABLE synced_lyrics ADD COLUMN offsetMs INTEGER DEFAULT 0'),
     ]) {
       if (!await _hasColumn(db, entry.$1, entry.$2)) {
         try {
@@ -1006,13 +1010,15 @@ class DBHelper {
     final songs = <Song>[];
     for (final row in rows) {
       Map<String, Object?> effective = row;
+      var substituted = false;
       final raw = row['lyrics'];
       if (decoded != null && raw is String && raw.startsWith('gz:')) {
         final id = (row['id'] as num?)?.toInt() ?? -1;
         effective = <String, Object?>{...row, 'lyrics': decoded[id]};
+        substituted = true;
       }
       try {
-        songs.add(Song.fromMap(effective));
+        songs.add(Song.fromMap(effective, lyricsDecoded: substituted));
       } catch (e) {
         debugPrint('DBHelper: skipping corrupt songs row ${row['id']}: $e');
       }

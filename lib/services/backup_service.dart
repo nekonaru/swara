@@ -1202,9 +1202,11 @@ class BackupService {
             localLyrics = decodeLyricsFromDb(localLyrics);
           }
           String? lyrics = raw['lyrics'] as String?;
-          // Stored lyrics from an older export may still be gzipped.
+          // Stored lyrics from an older export may still be gzipped. Keep the
+          // value when it merely starts with the marker but is plaintext:
+          // losing real lyrics is worse than an odd prefix.
           if (lyrics != null && lyrics.startsWith('gz:')) {
-            lyrics = decodeLyricsFromDb(lyrics);
+            lyrics = decodeLyricsFromDb(lyrics) ?? lyrics;
           }
           final lrc = raw['syncedLyrics'] as String?;
           final offset = (raw['lyricOffsetMs'] as num?)?.toInt() ?? 0;
@@ -1404,8 +1406,9 @@ class BackupService {
             await prefs.setInt(entry.key, value);
           } else if (value is double) {
             await prefs.setDouble(entry.key, value);
-          } else if (value is List<String>) {
-            await prefs.setStringList(entry.key, value);
+          } else if (value is List && value.every((e) => e is String)) {
+            // JSON arrays are List<dynamic>; a List<String> cast misses them.
+            await prefs.setStringList(entry.key, List<String>.from(value));
           } else {
             continue;
           }

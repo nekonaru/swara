@@ -126,13 +126,16 @@ class SmartPlaylistService {
     }
   }
 
-  Future<List<int>> evaluate(SmartRule rule) async {
+  /// Resolves a rule to song ids. Returns null when the rule has a criterion
+  /// this build cannot evaluate (a hand-edited or imported rule): callers
+  /// must then leave the playlist alone instead of wiping it.
+  Future<List<int>?> evaluate(SmartRule rule) async {
     final database = await DBHelper.instance.db;
     final where = <String>[];
     final args = <Object?>[];
     for (final criterion in rule.criteria) {
       final clause = _clause(criterion, args);
-      if (clause == null) return const <int>[];
+      if (clause == null) return null;
       where.add(clause);
     }
     final order = switch (rule.order) {
@@ -219,6 +222,9 @@ class SmartPlaylistService {
 
   Future<int> _rebuildWithRule(int playlistId, SmartRule rule) async {
     final ids = await evaluate(rule);
+    // Unsupported criterion: keep the current members rather than wiping the
+    // playlist because a rule field could not be evaluated.
+    if (ids == null) return 0;
     await DBHelper.instance.replacePlaylistSongs(playlistId, ids);
     return ids.length;
   }

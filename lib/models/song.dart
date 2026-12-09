@@ -107,7 +107,10 @@ class Song {
         'rating': rating,
       };
 
-  factory Song.fromMap(Map<String, dynamic> map) {
+  /// [lyricsDecoded] is set by callers that already decoded the lyrics
+  /// column off the UI isolate: decoding again would mangle plaintext that
+  /// itself starts with the 'gz:' marker.
+  factory Song.fromMap(Map<String, dynamic> map, {bool lyricsDecoded = false}) {
     final rawId = map['id'];
     final rawPath = map['filePath'];
     if (rawId is! int || rawPath is! String || rawPath.isEmpty) {
@@ -134,7 +137,9 @@ class Song {
         region: _readString(map, 'region'),
         albumArtPath: _readString(map, 'albumArtPath'),
         albumArtUrl: _readString(map, 'albumArtUrl'),
-        lyrics: decodeLyricsFromDb(map['lyrics']),
+        lyrics: lyricsDecoded
+            ? _readString(map, 'lyrics')
+            : decodeLyricsFromDb(map['lyrics']),
         durationMs: (map['durationMs'] as num?)?.toInt() ?? 0,
         isFavorite: (map['isFavorite'] ?? 0) == 1,
         addedAt: parsedAddedAt,

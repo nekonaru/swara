@@ -327,7 +327,9 @@ Future<void> showSongOptions(
                   gainDb: double.tryParse(gain.text) ?? 0,
                   skipStartMs: int.tryParse(start.text) ?? 0,
                   skipEndMs: int.tryParse(end.text) ?? 0,
-                  speed: 1,
+                  // Keep a speed restored from backup: this dialog does not
+                  // edit it, and hardcoding 1 used to reset it.
+                  speed: (current['speed'] as num?)?.toDouble() ?? 1,
                 );
               } finally {
                 gain.dispose();
