@@ -255,11 +255,14 @@ class BackupService {
     for (final playlist in playlistsJson) {
       final ids = (playlist['songIds'] as List?) ?? const <int>[];
       playlist['memberIdentities'] = [
-        for (final id in ids) identityKeyFor(id as int),
+        // A member id that no longer exists yields an empty key, which the
+        // importer skips, instead of aborting the whole export.
+        for (final id in ids) id is int ? identityKeyFor(id) : '',
       ];
     }
     for (final entry in entriesJson) {
-      entry['identityKey'] = identityKeyFor((entry['songId'] as num).toInt());
+      final rawId = entry['songId'];
+      entry['identityKey'] = rawId is num ? identityKeyFor(rawId.toInt()) : '';
     }
 
     final allSongs = await DBHelper.instance.getAllSongs();
