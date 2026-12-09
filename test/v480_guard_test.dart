@@ -77,6 +77,7 @@ void main() {
 
   test('backup only marks restored tags as scanned', () {
     final backup = read('lib/services/backup_service.dart');
-    expect(backup.contains('metadataScanned: raw[\'metadataScanned\'] == true &&'), isTrue);
+    expect(backup.contains("if (raw['metadataScanned'] == true &&"), isTrue);
+    expect(backup.contains("values['metadataScanned'] = 1;"), isTrue);
   });
 }

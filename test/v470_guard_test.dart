@@ -30,7 +30,7 @@ void main() {
     final backup = read('lib/services/backup_service.dart');
     expect(backup.contains('byBasename'), isTrue);
     expect(backup.contains('getBackupSongExtras('), isTrue);
-    expect(backup.contains('metadataScanned: raw[\'metadataScanned\']'), isTrue);
+    expect(backup.contains("raw['metadataScanned'] == true &&"), isTrue);
     expect(backup.contains('resolvedV3Songs.isEmpty &&'), isTrue);
   });
 

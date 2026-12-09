@@ -1199,9 +1199,46 @@ class BackupService {
       // after the backup was made wins over the exported one.
       final localLabels = await DBHelper.instance.getSongLabels();
       final localRatings = await DBHelper.instance.getAllRatings();
+      final database = await DBHelper.instance.db;
+      // Preload the per-song reads: one chunked query per table instead of
+      // four round trips per song. Writes are collected into a single batch.
+      final preloadIds = <int>[
+        for (final (localId, _) in resolvedV3Songs) localId,
+      ];
+      final localRowsById = <int, Map<String, Object?>>{};
+      final localLrcIds = <int>{};
+      final bookmarkCountBySong = <int, int>{};
+      final bookmarkKeys = <String>{};
+      const preloadChunk = 400;
+      for (var off = 0; off < preloadIds.length; off += preloadChunk) {
+        final end = off + preloadChunk > preloadIds.length
+            ? preloadIds.length
+            : off + preloadChunk;
+        final slice = preloadIds.sublist(off, end);
+        final marks = List.filled(slice.length, '?').join(',');
+        for (final row in await database.query('songs',
+            where: 'id IN ($marks)', whereArgs: slice)) {
+          localRowsById[(row['id'] as num).toInt()] = row;
+        }
+        for (final row in await database.rawQuery(
+            'SELECT songId FROM synced_lyrics '
+            "WHERE songId IN ($marks) AND lrc IS NOT NULL AND lrc != ''",
+            slice)) {
+          localLrcIds.add((row['songId'] as num).toInt());
+        }
+        for (final row in await database.query('song_bookmarks',
+            columns: ['songId', 'positionMs', 'label'],
+            where: 'songId IN ($marks)',
+            whereArgs: slice)) {
+          final songId = (row['songId'] as num).toInt();
+          bookmarkCountBySong[songId] = (bookmarkCountBySong[songId] ?? 0) + 1;
+          bookmarkKeys.add('$songId|${row['positionMs']}|${row['label']}');
+        }
+      }
+
+      final batch = database.batch();
       for (final (localId, raw) in resolvedV3Songs) {
-        try {
-          final localRows = await DBHelper.instance.querySongById(localId);
+          final localRows = localRowsById[localId];
           if (localRows == null) {
             songsUnmatched++;
             continue;
@@ -1259,26 +1296,28 @@ class BackupService {
               : null;
           final newLyrics =
               isEmptyText(localLyrics) && !isEmptyText(lyrics) ? lyrics : null;
-          await DBHelper.instance.applyBackupSongMetadata(
-            localId,
-            title: newTitle,
-            artist: newArtist,
-            album: newAlbum,
-            genre: newGenre,
-            region: newRegion,
-            lyrics: newLyrics,
-            // A restored tag set is already enriched; do not let a later
-            // "scan missing metadata" fetch overwrites it.
-            metadataScanned: raw['metadataScanned'] == true &&
-                    (newTitle != null ||
-                        newArtist != null ||
-                        newAlbum != null ||
-                        newGenre != null ||
-                        newRegion != null ||
-                        newLyrics != null)
-                ? true
-                : null,
-          );
+          final values = <String, Object?>{};
+          if (newTitle != null) values['title'] = newTitle;
+          if (newArtist != null) values['artist'] = newArtist;
+          if (newAlbum != null) values['album'] = newAlbum;
+          if (newGenre != null) values['genre'] = newGenre;
+          if (newRegion != null) values['region'] = newRegion;
+          if (newLyrics != null) values['lyrics'] = encodeLyricsForDb(newLyrics);
+          // A restored tag set is already enriched; do not let a later
+          // "scan missing metadata" fetch overwrite it.
+          if (raw['metadataScanned'] == true &&
+              (newTitle != null ||
+                  newArtist != null ||
+                  newAlbum != null ||
+                  newGenre != null ||
+                  newRegion != null ||
+                  newLyrics != null)) {
+            values['metadataScanned'] = 1;
+          }
+          if (values.isNotEmpty) {
+            batch.update('songs', values,
+                where: 'id = ?', whereArgs: [localId]);
+          }
           if (newTitle != null ||
               newArtist != null ||
               newAlbum != null ||
@@ -1288,34 +1327,62 @@ class BackupService {
           }
           if (newLyrics != null) lyricsRestored++;
 
-          final hasLocalLrc =
-              await DBHelper.instance.getSyncedLyrics(localId) != null;
-          if (!hasLocalLrc && lrc != null && lrc.isNotEmpty) {
-            await DBHelper.instance.setSyncedLyrics(localId, lrc,
-                offsetMs: offset);
+          if (!localLrcIds.contains(localId) && lrc != null && lrc.isNotEmpty) {
+            localLrcIds.add(localId);
+            batch.insert(
+              'synced_lyrics',
+              {
+                'songId': localId,
+                'lrc': lrc,
+                'fetchedAt': DateTime.now().toIso8601String(),
+                'offsetMs': offset,
+              },
+              conflictAlgorithm: ConflictAlgorithm.replace,
+            );
             syncedLyricsRestored++;
             if (offset != 0) lyricOffsetsRestored++;
           }
 
           if (raw['isFavorite'] == true) {
-            await DBHelper.instance.setFavorite(localId, true);
+            batch.update('songs', {'isFavorite': 1},
+                where: 'id = ?', whereArgs: [localId]);
           }
           final backedLabel = raw['label'] as String?;
           if ((localLabels[localId] ?? '').isEmpty &&
               backedLabel != null &&
               backedLabel.isNotEmpty) {
-            await DBHelper.instance.setSongLabel(localId, backedLabel);
+            batch.insert(
+              'song_labels',
+              {'songId': localId, 'label': backedLabel.trim()},
+              conflictAlgorithm: ConflictAlgorithm.replace,
+            );
+            localLabels[localId] = backedLabel;
           }
           final backedRating = (raw['rating'] as num?)?.toInt() ?? 0;
           if (backedRating > 0 &&
               (localRatings[localId] ?? 0) == 0) {
-            await DBHelper.instance.setRating(localId, backedRating);
+            batch.update('songs', {'rating': backedRating.clamp(0, 5)},
+                where: 'id = ?', whereArgs: [localId]);
+            localRatings[localId] = backedRating;
           }
           // Recency drives Recently Played and the unplayed smart rules.
-          await DBHelper.instance.restoreLastPlayedAt(
-            localId,
-            raw['lastPlayedAt'] as String?,
-          );
+          // Same conditional SQL as restoreLastPlayedAt.
+          final lastPlayed = raw['lastPlayedAt'] as String?;
+          if (lastPlayed != null && lastPlayed.isNotEmpty) {
+            batch.rawUpdate(
+              'UPDATE songs SET lastPlayedAt = ? '
+              'WHERE id = ? AND lastPlayedAt IS NULL',
+              [lastPlayed, localId],
+            );
+          } else {
+            batch.rawUpdate(
+              'UPDATE songs SET lastPlayedAt = '
+              '(SELECT MAX(timestamp) FROM listening_entries '
+              'WHERE songId = songs.id) '
+              'WHERE id = ? AND lastPlayedAt IS NULL',
+              [localId],
+            );
+          }
 
           for (final item in (raw['bookmarks'] as List? ?? [])) {
             if (item is! Map) continue;
@@ -1324,17 +1391,33 @@ class BackupService {
             final label = (item['label'] as String?) ?? '';
             final createdAt = (item['createdAt'] as String?) ??
                 DateTime.now().toIso8601String();
-            final inserted = await DBHelper.instance.insertBookmarkWithDate(
-                localId, position, label, createdAt);
-            if (inserted) {
-              bookmarksRestored++;
-            } else {
+            // Same dedupe and cap as insertBookmarkWithDate, against the
+            // preloaded rows plus the ones already queued in this batch.
+            if (!bookmarkKeys.add('$localId|$position|$label')) {
               bookmarksSkipped++;
+              continue;
             }
+            final count = bookmarkCountBySong[localId] ?? 0;
+            if (count >= DBHelper.maxBookmarksPerSong) {
+              bookmarksSkipped++;
+              continue;
+            }
+            bookmarkCountBySong[localId] = count + 1;
+            batch.insert('song_bookmarks', {
+              'songId': localId,
+              'positionMs': position,
+              'label': label,
+              'createdAt': createdAt,
+            });
+            bookmarksRestored++;
           }
-        } catch (_) {
-          // One bad song row must not abort the rest of the restore.
-        }
+      }
+      try {
+        // continueOnError keeps one bad row from discarding the whole
+        // restore, matching the old per-song catch.
+        await batch.commit(continueOnError: true, noResult: true);
+      } catch (e) {
+        debugPrint('Backup v3 batch failed: $e');
       }
     }
 

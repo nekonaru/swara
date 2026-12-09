@@ -57,6 +57,8 @@ void main() {
     expect(settings.contains('pickedFile.length()'), isTrue);
     final backup = read('lib/services/backup_service.dart');
     expect(backup.contains("'lastPlayedAt': extras['lastPlayedAt']"), isTrue);
-    expect(backup.contains('restoreLastPlayedAt('), isTrue);
+    // The restore inlines the same conditional SQL in its batch.
+    expect(backup.contains('UPDATE songs SET lastPlayedAt = ?'),
+        isTrue);
   });
 }

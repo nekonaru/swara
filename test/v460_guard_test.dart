@@ -15,8 +15,11 @@ void main() {
     expect(backup.contains("payload['songs'] = songsJson"), isTrue);
     expect(backup.contains('syncedLyrics'), isTrue);
     expect(backup.contains('lyricOffsetMs'), isTrue);
-    expect(backup.contains('insertBookmarkWithDate('), isTrue);
-    expect(backup.contains('applyBackupSongMetadata('), isTrue);
+    // The v3 restore now batches its writes; the behavior is guarded through
+    // the batch operations instead of the per-row helpers.
+    expect(backup.contains("batch.insert('song_bookmarks'"), isTrue);
+    expect(backup.contains("values['lyrics'] = encodeLyricsForDb(newLyrics)"),
+        isTrue);
     expect(backup.contains('favoritesRaw = remapAll(favoritesRaw)'), isTrue);
     final db = read('lib/services/db_helper.dart');
     expect(db.contains('getSongIdentityRows()'), isTrue);
