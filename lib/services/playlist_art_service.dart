@@ -162,7 +162,10 @@ class PlaylistArtService {
       if (jpg == null || jpg.isEmpty) return null;
       // Write through a temp file and rename, so a kill in the middle of the
       // write cannot leave a half written collage that then looks valid.
-      final tempFile = File('${outFile.path}.part');
+      // The suffix is unique per build: two concurrent builds for the same
+      // playlist must not interleave writes into one temp file.
+      final tempFile = File(
+          '${outFile.path}.${DateTime.now().microsecondsSinceEpoch}.part');
       try {
         await tempFile.writeAsBytes(jpg, flush: true);
         await tempFile.rename(outFile.path);
@@ -195,10 +198,12 @@ class PlaylistArtService {
   static Uint8List? _compose(List<String> paths) {
     final canvas = img.Image(width: artSize, height: artSize);
     img.fill(canvas, color: img.ColorRgb8(158, 158, 158));
+    var drawn = 0;
     if (paths.length == 1) {
       final full = _decodeSized(File(paths.first), artSize, artSize);
       if (full != null) {
         img.compositeImage(canvas, full, dstX: 0, dstY: 0);
+        drawn++;
       }
     } else {
       for (var i = 0; i < paths.length && i < maxSources; i++) {
@@ -206,8 +211,12 @@ class PlaylistArtService {
         if (cell == null) continue;
         img.compositeImage(canvas, cell,
             dstX: (i % 2) * cellSize, dstY: (i ~/ 2) * cellSize);
+        drawn++;
       }
     }
+    // Nothing decoded: return null so the caller falls back to the icon
+    // instead of caching (and permanently showing) a gray square.
+    if (drawn == 0) return null;
     return img.encodeJpg(canvas, quality: 85);
   }
 

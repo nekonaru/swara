@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:path/path.dart' as p;
@@ -97,29 +98,34 @@ class M3uService {
 
   // Open the system file picker, read the chosen .m3u/.m3u8 file,
   // and match it against [library]. Returns null when the user
-  // cancels or the picked file has no readable path.
+  // cancels or the picked file cannot be read.
   static Future<M3uPicked?> pickAndMatch(List<Song> library) async {
     final files = await FilePickerPlatform.instance.pickFiles(
       type: FileType.custom,
       allowedExtensions: <String>['m3u', 'm3u8'],
     );
     if (files.isEmpty) return null;
-    final path = files.first.path;
-    if (path == null || path.isEmpty) return null;
-    final file = File(path);
+    final picked = files.first;
+    final path = picked.path ?? '';
+    // SAF picks (Drive, document providers) often have no filesystem path:
+    // read through the platform file instead of File(path).
     // A corrupt or malicious file must not be loaded whole into memory.
-    final length = await file.length();
-    if (length > 5 * 1024 * 1024) {
+    final length = await picked.length();
+    if (length != null && length > 5 * 1024 * 1024) {
       throw const FormatException('M3U file is too large (limit 5 MB)');
     }
-    final content = await file.readAsString();
+    final bytes = await picked.readAsBytes();
+    if (bytes.length > 5 * 1024 * 1024) {
+      throw const FormatException('M3U file is too large (limit 5 MB)');
+    }
+    final content = utf8.decode(bytes, allowMalformed: true);
     final match = matchContent(
       content: content,
-      baseDir: _dirnameOf(path),
+      baseDir: path.isEmpty ? '' : _dirnameOf(path),
       library: library,
     );
     return M3uPicked(
-      playlistName: _playlistNameFromPath(path),
+      playlistName: path.isEmpty ? 'playlist' : _playlistNameFromPath(path),
       match: match,
     );
   }

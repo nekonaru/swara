@@ -48,7 +48,9 @@ class SnapshotService {
   // unrestorable snapshot is ever written.
   static const int maxSnapshotBytes = 64 * 1024 * 1024;
 
-  Future<SnapshotInfo?>? _creatingValue;
+  // Serializes snapshot creation: writers queue instead of racing on the
+  // timestamped filename.
+  Future<void> _createLock = Future<void>.value();
   Future<void> _restoreLock = Future<void>.value();
 
   Future<Directory> _dir() async {
@@ -142,32 +144,24 @@ class SnapshotService {
     bool force = false,
     Duration minInterval = defaultInterval,
   }) async {
-    // Always coalesce, including forced calls: two writers in the same
-    // second would otherwise race on the timestamped filename.
-    final existing = _creatingValue;
-    if (existing != null) {
-      await existing;
-      // A forced call waits for the in-flight one, then takes its own fresh
-      // snapshot instead of returning the automatic one.
-      if (!force) return _lastCreated;
-    }
-    final completer = Completer<SnapshotInfo?>();
-    _creatingValue = completer.future;
+    // Serialize every writer, forced or not: the coalescing below only
+    // handled two callers and two forced calls could still race on the
+    // timestamped filename.
+    final previous = _createLock;
+    final release = Completer<void>();
+    _createLock = release.future;
+    await previous.catchError((Object _) {});
     try {
       if (!force) {
         final last = await lastSnapshot();
         if (last != null &&
             DateTime.now().difference(last) < minInterval) {
-          _lastCreated = null;
-          completer.complete(null);
           return null;
         }
       }
       // A fresh install has an empty library. Do not persist and later offer
       // to restore an empty snapshot.
       if (await DBHelper.instance.getSongCount() == 0) {
-        _lastCreated = null;
-        completer.complete(null);
         return null;
       }
       final previousRestore = _restoreLock;
@@ -187,15 +181,12 @@ class SnapshotService {
       if (await temp.length() > maxSnapshotBytes) {
         debugPrint('Snapshot skipped: payload exceeds maxSnapshotBytes');
         await temp.delete();
-        _lastCreated = null;
-        completer.complete(null);
         return null;
       }
       if (await finalFile.exists()) await finalFile.delete();
       await temp.rename(finalFile.path);
       final info = SnapshotInfo(
           name: name, createdAt: now, bytes: finalFile.lengthSync());
-      _lastCreated = info;
       // No automatic rotation. Old snapshots are removed only after an
       // explicit, confirmed action in Settings.
       try {
@@ -204,18 +195,13 @@ class SnapshotService {
       } catch (_) {
         // Snapshot itself succeeded.
       }
-      completer.complete(info);
       return info;
     } catch (_) {
-      _lastCreated = null;
-      completer.complete(null);
       return null;
     } finally {
-      _creatingValue = null;
+      release.complete();
     }
   }
-
-  SnapshotInfo? _lastCreated;
 
   /// Snapshots beyond [maxSnapshots] that the user confirmed for removal.
   List<SnapshotInfo> oldSnapshots(List<SnapshotInfo> all) =>
