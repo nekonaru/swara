@@ -55,7 +55,8 @@ void main() {
     final markPlayed = db.split('Future<void> markPlayed(int songId)')[1].split('Future<void>')[0];
     expect(markPlayed.indexOf('invalidateDashboardCache()') >
         markPlayed.indexOf('database.update('), isTrue);
-    expect(read('lib/utils/backup_paths.dart').contains('Uri.decodeFull'), isTrue);
+    // Plain MediaStore paths: no percent-decoding (it merged distinct files).
+    expect(read('lib/utils/backup_paths.dart').contains('Uri.decodeFull'), isFalse);
     expect(read('lib/services/db_helper.dart').contains('normalizeBackupPath(path)'), isTrue);
   });
 

@@ -79,7 +79,10 @@ void main() {
     final db = read('lib/services/db_helper.dart');
     expect(db.contains('invalidateDashboardCache();'), isTrue);
     final normalized = read('lib/utils/backup_paths.dart');
-    expect(normalized.contains('Uri.decodeFull'), isTrue);
+    // Paths from MediaStore are plain: decoding percent escapes turned a
+    // literal %2F in a file name into a directory separator and merged two
+    // different songs into one identity.
+    expect(normalized.contains('Uri.decodeFull'), isFalse);
     expect(normalized.contains("replaceAll('//', '/')"), isTrue);
     expect(db.contains('normalizeBackupPath(path)'), isTrue);
   });

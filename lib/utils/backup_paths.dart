@@ -1,17 +1,22 @@
 /// One canonical identity for backup matching. MediaStore ids are unstable,
-/// so paths are decoded, slash-normalized, collapsed and lowercased.
+/// so paths are slash-normalized, collapsed and trimmed of trailing slashes.
+///
+/// Case and percent escapes are preserved: Android storage is case sensitive,
+/// so two files may differ only by case, and a literal '%2F' in a file name
+/// is not a directory separator. Merging those would bind one song's
+/// playlists, favorites and history to another.
 String normalizeBackupPath(String raw) {
   var value = raw.replaceAll('\\', '/').trim();
-  try {
-    value = Uri.decodeFull(value);
-  } catch (_) {
-    // Keep the raw value when it is not a valid URI escape sequence.
-  }
   while (value.contains('//')) {
     value = value.replaceAll('//', '/');
   }
   while (value.length > 1 && value.endsWith('/')) {
     value = value.substring(0, value.length - 1);
   }
-  return value.toLowerCase();
+  return value;
 }
+
+/// Case-folded form, used only as a fallback when the exact path is missing
+/// (a backup from a device that reported a different case, or one written by
+/// an older build that lowercased every identity).
+String foldBackupPath(String raw) => normalizeBackupPath(raw).toLowerCase();

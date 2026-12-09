@@ -470,10 +470,16 @@ class BackupService {
       String rawJson) async {
     final decoded = await compute(_decodeBackup, rawJson);
     final local = await DBHelper.instance.getSongIdentityRows();
-    final localPaths = local
-        .map((r) => r['filePath'] as String?)
-        .whereType<String>()
-        .toSet();
+    // Same normalization as the importer, so the preview does not
+    // under-report a backup that will actually match.
+    final localPaths = <String>{};
+    final localPathsFolded = <String>{};
+    for (final row in local) {
+      final path = row['filePath'] as String?;
+      if (path == null || path.isEmpty) continue;
+      localPaths.add(normalizeBackupPath(path));
+      localPathsFolded.add(foldBackupPath(path));
+    }
     // Basename plus a duration bucket mirrors the real identity matcher,
     // so a backup from another device is not reported as all-unmatched.
     // Group by basename once, then check durations in that bucket. A linear
@@ -502,7 +508,10 @@ class BackupService {
       // The importer only binds when exactly one candidate matches. Duplicate
       // basenames must not inflate the preview.
       final neighbour = candidates.length == 1;
-      if ((path != null && localPaths.contains(path)) || neighbour) {
+      final pathMatch = path != null &&
+          (localPaths.contains(normalizeBackupPath(path)) ||
+              localPathsFolded.contains(foldBackupPath(path)));
+      if (pathMatch || neighbour) {
         matched++;
       }
     }
@@ -583,6 +592,9 @@ class BackupService {
     // below then work unchanged on the corrected ids.
     final resolvedV3Songs = <(int id, Map<String, dynamic> raw)>[];
     final identityByPath = <String, int>{};
+    // Case-folded fallback for backups written by older builds, which
+    // lowercased every identity. Filled together with identityByPath.
+    final foldedIdentityByPath = <String, int>{};
     final versionNumber = versionRaw is num ? versionRaw.toInt() : 0;
     // Backup songs whose path/id could not be matched to this library.
     var v3Unresolved = 0;
@@ -593,6 +605,7 @@ class BackupService {
       }
       final localIdentityRows = await DBHelper.instance.getSongIdentityRows();
       final byPath = identityByPath;
+      final byPathFolded = foldedIdentityByPath;
       // One basename index instead of scanning every local row per imported
       // song: identity resolution stays O(n + m) on large libraries.
       final byBasename = <String, List<(int duration, int id)>>{};
@@ -600,7 +613,10 @@ class BackupService {
         final id = (row['id'] as num?)?.toInt();
         final path = row['filePath'] as String?;
         if (id == null || path == null || path.isEmpty) continue;
-        byPath[normalizeBackupPath(path)] = id;
+        // Exact case first; the folded index is only a fallback and must not
+        // let the last row win over an earlier one.
+        byPath.putIfAbsent(normalizeBackupPath(path), () => id);
+        byPathFolded.putIfAbsent(foldBackupPath(path), () => id);
         final base = backupBasename(path);
         if (base.isEmpty || base == '/') continue;
         final duration = (row['durationMs'] as num?)?.toInt() ?? 0;
@@ -608,6 +624,11 @@ class BackupService {
             .putIfAbsent(base, () => <(int duration, int id)>[])
             .add((duration, id));
       }
+
+      /// Exact identity first, then the case-folded fallback older backups
+      /// need.
+      int? lookupPath(String path) =>
+          byPath[normalizeBackupPath(path)] ?? byPathFolded[foldBackupPath(path)];
 
       final rawAliases = decoded['identityAliases'];
       final aliasMap = rawAliases is Map
@@ -633,17 +654,17 @@ class BackupService {
             ? rawKey
             : (rawPath is String ? rawPath : '');
         final key = normalizeBackupPath(path);
-        var direct = byPath[key];
+        var direct = lookupPath(path);
         if (direct == null) {
-          final canonical = aliasMap[key];
-          if (canonical is String) direct = byPath[normalizeBackupPath(canonical)];
+          final canonical = aliasMap[key] ?? aliasMap[foldBackupPath(path)];
+          if (canonical is String) direct = lookupPath(canonical);
         }
         if (direct == null) {
           final aliases = raw['aliases'];
           if (aliases is List) {
             for (final alias in aliases) {
               if (alias is! String) continue;
-              final found = byPath[normalizeBackupPath(alias)];
+              final found = lookupPath(alias);
               if (found != null) {
                 direct = found;
                 break;
@@ -731,22 +752,27 @@ class BackupService {
         mappedPlayback.add(item);
       }
       songsPlaybackRaw = mappedPlayback;
-      // Local folders in their real case, keyed by the normalized form.
+      // Local folders in their real case: exact key first, case-folded as the
+      // fallback for backups from older builds that lowercased the key.
       final localFolders = <String, String>{};
+      final localFoldersFolded = <String, String>{};
       for (final row in localIdentityRows) {
         final songPath = row['filePath'];
         if (songPath is! String || songPath.isEmpty) continue;
         final folder = folderOf(songPath);
         if (folder.isEmpty) continue;
-        localFolders[normalizeBackupPath(folder)] = folder;
+        localFolders.putIfAbsent(normalizeBackupPath(folder), () => folder);
+        localFoldersFolded.putIfAbsent(foldBackupPath(folder), () => folder);
       }
       for (final item in (foldersPlaybackRaw as List? ?? [])) {
         if (item is! Map) continue;
         final key = item['folderKey'];
         if (key is! String || key.isEmpty) continue;
-        // The key is lowercased; the lookup later uses the real path, so an
-        // unresolved folder is cleared and skipped instead of stored wrong.
-        item['folderPath'] = localFolders[normalizeBackupPath(key)] ?? '';
+        // The lookup later uses the real path, so an unresolved folder is
+        // cleared and skipped instead of stored under a key nothing reads.
+        item['folderPath'] = localFolders[normalizeBackupPath(key)] ??
+            localFoldersFolded[foldBackupPath(key)] ??
+            '';
       }
     }
 
@@ -1320,7 +1346,8 @@ class BackupService {
       final v8Raw = decoded['v8'] as Map?;
       if (v8Raw != null) {
         final v8db = await DBHelper.instance.db;
-        int? localId(String key) => identityByPath[normalizeBackupPath(key)];
+        int? localId(String key) => identityByPath[normalizeBackupPath(key)] ??
+            foldedIdentityByPath[foldBackupPath(key)];
 
         for (final item in (v8Raw['notes'] as List? ?? const [])) {
           if (item is! Map) continue;
