@@ -1,5 +1,19 @@
 # Changelog
 
+## v8.2.3
+
+Schema and restore hardening from the migration audit. No new features.
+
+## Bug fixes
+
+- **A missing lyric-offset column is repaired.** A failed v14 upgrade could leave `synced_lyrics.offsetMs` absent forever, breaking lyric offsets and backup export; the open-time repair now retries it.
+- **The custom EQ curve survives a restore.** A JSON array decodes as `List<dynamic>`, so the old `List<String>` check silently dropped it. Restored numbers are also normalized to the type their readers expect.
+- **Lyrics that start with the `gz:` marker are no longer lost** to a second decode.
+- **An invalid smart rule no longer empties its playlist.** Unsupported criteria keep the current members instead of wiping them.
+- **Snapshot writers never race** on the same filename, concurrent collage builds use unique temp files, and a collage with no decodable cover falls back to the icon instead of caching a gray square.
+- **M3U import reads through the picked platform file**, so picks without a filesystem path (Drive, SAF) work.
+- **Artist profile speed is preserved** when editing gain or skip values.
+
 ## v8.2.2
 
 Correctness patch after the second audit: real undo for duplicate removal and no more silently dead controls.

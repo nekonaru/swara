@@ -1,5 +1,19 @@
 # Changelog
 
+## v8.2.3
+
+Penguatan skema dan restore dari audit migrasi. Tanpa fitur baru.
+
+## Perbaikan bug
+
+- **Kolom offset lirik yang hilang diperbaiki.** Upgrade v14 yang gagal bisa membuat `synced_lyrics.offsetMs` tidak pernah ada, memutus offset lirik dan ekspor backup; perbaikan saat buka database kini mencobanya lagi.
+- **Kurva EQ kustom selamat dari restore.** Array JSON ter-decode sebagai `List<dynamic>`, jadi pemeriksaan `List<String>` lama diam-diam membuangnya. Angka yang direstore juga dinormalkan ke tipe yang dibaca masing-masing kunci.
+- **Lirik yang diawali penanda `gz:` tidak lagi hilang** karena decode kedua.
+- **Aturan smart playlist yang tidak valid tidak lagi mengosongkan playlist-nya.** Kriteria yang tidak didukung mempertahankan anggota saat ini.
+- **Penulis snapshot tidak lagi balapan** pada nama berkas yang sama, build kolase bersamaan memakai berkas sementara unik, dan kolase tanpa sampul yang bisa di-decode jatuh ke ikon alih-alih menyimpan kotak abu-abu.
+- **Impor M3U membaca lewat berkas platform yang dipilih**, sehingga pilihan tanpa path filesystem (Drive, SAF) tetap bekerja.
+- **Kecepatan profil artis dipertahankan** saat mengedit gain atau nilai skip.
+
 ## v8.2.2
 
 Patch korektnes setelah audit kedua: undo nyata untuk hapus duplikat dan tidak ada lagi kontrol yang diam-diam mati.
