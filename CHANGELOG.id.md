@@ -1,5 +1,16 @@
 # Changelog
 
+## v8.2.4
+
+Perbaikan identitas backup: restore tidak bisa lagi menyatukan dua lagu berbeda.
+
+## Perbaikan bug
+
+- **Dua lagu tidak pernah menyatu menjadi satu identitas.** Pencocokan backup dulu menurunkan semua huruf path dan melakukan percent-decode, sehingga berkas yang hanya berbeda kapitalisasi, atau nama dengan escape seperti `%2F`, bertabrakan dan playlist, favorit, serta riwayat satu lagu menempel ke lagu lain. Kini path mempertahankan huruf dan escape aslinya, dengan fallback tanpa beda huruf hanya untuk backup lama yang ditulis dalam huruf kecil.
+- **Path duplikat tidak lagi menimpa lagu sebelumnya** di indeks identitas; baris pertama menang secara deterministik.
+- **Pratinjau restore memakai pencocokan yang sama dengan restore**, jadi backup yang akan cocok tidak lagi dilaporkan tidak cocok.
+- **Pengaturan pemutaran folder dicari dengan huruf asli folder**, dengan fallback tanpa beda huruf untuk backup lama.
+
 ## v8.2.3
 
 Penguatan skema dan restore dari audit migrasi. Tanpa fitur baru.

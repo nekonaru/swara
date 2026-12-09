@@ -1,5 +1,16 @@
 # Changelog
 
+## v8.2.4
+
+Backup identity fix: restoring can no longer merge two different songs.
+
+## Bug fixes
+
+- **Two songs are never merged into one identity.** Backup matching used to lowercase every path and percent-decode it, so files that differ only by case, or names containing escapes like `%2F`, collided and one song's playlists, favorites and history landed on the other. Paths now keep their case and escapes, with a case-folded fallback only for older backups that were written lowercased.
+- **A duplicate path no longer overwrites an earlier song** in the identity index; the first row wins deterministically.
+- **The restore preview uses the same matching as the restore**, so a backup that will match is no longer reported as unmatched.
+- **Folder playback settings are looked up in the real folder case**, with the folded fallback for older backups.
+
 ## v8.2.3
 
 Schema and restore hardening from the migration audit. No new features.
