@@ -2459,4 +2459,28 @@ class AppLocalizationsId extends AppLocalizations {
   String shareImportFailed(String error) {
     return 'Impor gagal: $error';
   }
+
+  @override
+  String get eqToneEffects => 'Efek nada';
+
+  @override
+  String get eqBass => 'Penguat bass';
+
+  @override
+  String get eqSpatial => 'Spasial';
+
+  @override
+  String get eqReverb => 'Reverb';
+
+  @override
+  String get eqReverbOff => 'Mati';
+
+  @override
+  String get eqReverbRoom => 'Ruangan';
+
+  @override
+  String get eqReverbHall => 'Aula';
+
+  @override
+  String get eqReverbPlate => 'Plate';
 }

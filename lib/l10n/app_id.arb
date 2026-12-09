@@ -2899,5 +2899,13 @@
                                    "placeholders": {
                                      "error": {"type": "String"}
                                    }
-                               }
+                               },
+    "eqToneEffects": "Efek nada",
+    "eqBass": "Penguat bass",
+    "eqSpatial": "Spasial",
+    "eqReverb": "Reverb",
+    "eqReverbOff": "Mati",
+    "eqReverbRoom": "Ruangan",
+    "eqReverbHall": "Aula",
+    "eqReverbPlate": "Plate"
 }

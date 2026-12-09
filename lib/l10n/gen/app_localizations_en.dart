@@ -2461,4 +2461,28 @@ class AppLocalizationsEn extends AppLocalizations {
   String shareImportFailed(String error) {
     return 'Import failed: $error';
   }
+
+  @override
+  String get eqToneEffects => 'Tone effects';
+
+  @override
+  String get eqBass => 'Bass boost';
+
+  @override
+  String get eqSpatial => 'Spatial';
+
+  @override
+  String get eqReverb => 'Reverb';
+
+  @override
+  String get eqReverbOff => 'Off';
+
+  @override
+  String get eqReverbRoom => 'Room';
+
+  @override
+  String get eqReverbHall => 'Hall';
+
+  @override
+  String get eqReverbPlate => 'Plate';
 }

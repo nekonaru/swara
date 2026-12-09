@@ -81,6 +81,50 @@ class AudioEffectsService {
     await _invoke<void>('setLoudnessEnabled', {'enabled': enabled});
   }
 
+  /// Attach the native bass boost to [sessionId]. False when the device has
+  /// no support for it.
+  Future<bool> attachBassBoost(int sessionId) async {
+    return (await _invoke<bool>('attachBassBoost', {'sessionId': sessionId})) ??
+        false;
+  }
+
+  /// 0..1000, the device's own strength scale.
+  Future<void> setBassBoostStrength(int strength) async {
+    await _invoke<void>('setBassBoostStrength', {'strength': strength});
+  }
+
+  Future<void> releaseBassBoost() async {
+    await _invoke<void>('releaseBassBoost');
+  }
+
+  Future<bool> attachVirtualizer(int sessionId) async {
+    return (await _invoke<bool>('attachVirtualizer', {'sessionId': sessionId})) ??
+        false;
+  }
+
+  Future<void> setVirtualizerStrength(int strength) async {
+    await _invoke<void>('setVirtualizerStrength', {'strength': strength});
+  }
+
+  Future<void> releaseVirtualizer() async {
+    await _invoke<void>('releaseVirtualizer');
+  }
+
+  Future<bool> attachReverb(int sessionId) async {
+    return (await _invoke<bool>('attachReverb', {'sessionId': sessionId})) ??
+        false;
+  }
+
+  /// 0 none, 1 small room, 2 medium room, 3 large room, 4 medium hall,
+  /// 5 large hall, 6 plate.
+  Future<void> setReverbPreset(int preset) async {
+    await _invoke<void>('setReverbPreset', {'preset': preset});
+  }
+
+  Future<void> releaseReverb() async {
+    await _invoke<void>('releaseReverb');
+  }
+
   /// Device reported capabilities for the attached effect, or null when the
   /// effect is not attached or the device cannot report them.
   Future<Map<String, dynamic>?> getEqualizerInfo() async {

@@ -14,6 +14,7 @@ import 'providers/library_provider.dart';
 import 'providers/playlist_provider.dart';
 import 'providers/theme_provider.dart';
 import 'services/db_helper.dart';
+import 'services/audio_enhancements_service.dart';
 import 'services/extra_features_service.dart';
 import 'services/spotify_service.dart';
 import 'services/equalizer_service.dart';
@@ -538,6 +539,7 @@ Future<bool> _bootApp({
       // DSP effects to the first audio session.
       try {
         await LoudnessService.instance.load();
+        await AudioEnhancementsService.instance.load();
       } catch (e) {
         debugPrint('Loudness load failed: $e');
       }

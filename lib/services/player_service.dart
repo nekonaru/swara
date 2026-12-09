@@ -9,6 +9,7 @@ import 'package:just_audio/just_audio.dart';
 import 'package:swara/providers/language_provider.dart';
 import '../models/song.dart';
 import 'db_helper.dart';
+import 'audio_enhancements_service.dart';
 import 'equalizer_service.dart';
 import 'loudness_service.dart';
 import 'smart_playlist_service.dart';
@@ -1157,6 +1158,7 @@ class PlayerService extends ChangeNotifier {
       // The outgoing player is left alone until its pause above.
       unawaited(EqualizerService.instance.attach(_activePlayer));
       unawaited(LoudnessService.instance.attach(_activePlayer));
+      unawaited(AudioEnhancementsService.instance.attach(_activePlayer));
       _posInOrder = nextPos;
       _clearABRepeatSilent(); // new track, drop any A-B segment
       _playStartedAt = DateTime.now();
@@ -1650,6 +1652,7 @@ class PlayerService extends ChangeNotifier {
     // the service guards its own errors and never blocks playback).
     unawaited(EqualizerService.instance.attach(_player));
     unawaited(LoudnessService.instance.attach(_player));
+    unawaited(AudioEnhancementsService.instance.attach(_player));
     // Re-attach the position listener to the now-active player, so
     // crossfade keeps triggering for the following songs too (not just once).
     await _subscribePosition();
@@ -1749,6 +1752,7 @@ class PlayerService extends ChangeNotifier {
       // dry until the next track change. Both services dedupe by session id.
       unawaited(EqualizerService.instance.attach(target));
       unawaited(LoudnessService.instance.attach(target));
+      unawaited(AudioEnhancementsService.instance.attach(target));
       // Resume position updates for crossfade triggers.
       await _subscribePosition();
       // Watchdog: some devices report playing while staying silent or
@@ -2789,6 +2793,7 @@ class PlayerService extends ChangeNotifier {
     _lastEffectEmit.clear();
     lyricsRevision.dispose();
     unawaited(EqualizerService.instance.release());
+    unawaited(AudioEnhancementsService.instance.release());
     unawaited(LoudnessService.instance.release());
     // Everything above needed _disposed to be false. Set it last, right
     // before super.dispose(), so no async callback can slip in afterwards.

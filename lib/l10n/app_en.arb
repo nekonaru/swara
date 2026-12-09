@@ -2899,5 +2899,13 @@
                                    "placeholders": {
                                      "error": {"type": "String"}
                                    }
-                               }
+                               },
+    "eqToneEffects": "Tone effects",
+    "eqBass": "Bass boost",
+    "eqSpatial": "Spatial",
+    "eqReverb": "Reverb",
+    "eqReverbOff": "Off",
+    "eqReverbRoom": "Room",
+    "eqReverbHall": "Hall",
+    "eqReverbPlate": "Plate"
 }

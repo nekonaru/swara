@@ -30,6 +30,14 @@ class SwaraAudioEffects : FlutterPlugin, MethodChannel.MethodCallHandler {
     private var equalizerSessionId: Int = -1
     private var loudness: LoudnessEnhancer? = null
     private var loudnessSessionId: Int = -1
+    // Extra tone effects. Each is optional: a device that cannot create one
+    // simply reports not attached and the rest keeps working.
+    private var bassBoost: android.media.audiofx.BassBoost? = null
+    private var bassSessionId: Int = -1
+    private var virtualizer: android.media.audiofx.Virtualizer? = null
+    private var virtualizerSessionId: Int = -1
+    private var reverb: android.media.audiofx.PresetReverb? = null
+    private var reverbSessionId: Int = -1
     private var noisyReceiver: BroadcastReceiver? = null
     // Streaming a large update APK through SHA-256 must not run on the
     // platform main looper; keep it on a small background pool.
@@ -46,6 +54,9 @@ class SwaraAudioEffects : FlutterPlugin, MethodChannel.MethodCallHandler {
         channel.setMethodCallHandler(null)
         releaseEqualizer()
         releaseLoudness()
+        releaseBassBoost()
+        releaseVirtualizer()
+        releaseReverb()
         unregisterNoisy()
         digestExecutor.shutdown()
         appContext = null
@@ -91,6 +102,61 @@ class SwaraAudioEffects : FlutterPlugin, MethodChannel.MethodCallHandler {
             }
             "releaseLoudness" -> {
                 releaseLoudness()
+                result.success(null)
+            }
+            // Extra tone effects, attached to the same audio session as the
+            // equalizer. Each returns whether the device supports it.
+            "attachBassBoost" -> {
+                val sessionId = call.argument<Int>("sessionId") ?: -1
+                result.success(attachBassBoost(sessionId))
+            }
+            "setBassBoostStrength" -> {
+                try {
+                    val strength = (call.argument<Int>("strength") ?: 0)
+                        .coerceIn(0, 1000).toShort()
+                    bassBoost?.setStrength(strength)
+                    result.success(null)
+                } catch (e: Exception) {
+                    result.error("bass_failed", e.message, null)
+                }
+            }
+            "releaseBassBoost" -> {
+                releaseBassBoost()
+                result.success(null)
+            }
+            "attachVirtualizer" -> {
+                val sessionId = call.argument<Int>("sessionId") ?: -1
+                result.success(attachVirtualizer(sessionId))
+            }
+            "setVirtualizerStrength" -> {
+                try {
+                    val strength = (call.argument<Int>("strength") ?: 0)
+                        .coerceIn(0, 1000).toShort()
+                    virtualizer?.setStrength(strength)
+                    result.success(null)
+                } catch (e: Exception) {
+                    result.error("virtualizer_failed", e.message, null)
+                }
+            }
+            "releaseVirtualizer" -> {
+                releaseVirtualizer()
+                result.success(null)
+            }
+            "attachReverb" -> {
+                val sessionId = call.argument<Int>("sessionId") ?: -1
+                result.success(attachReverb(sessionId))
+            }
+            "setReverbPreset" -> {
+                try {
+                    reverb?.preset = (call.argument<Int>("preset") ?: 0)
+                        .coerceIn(0, 6).toShort()
+                    result.success(null)
+                } catch (e: Exception) {
+                    result.error("reverb_failed", e.message, null)
+                }
+            }
+            "releaseReverb" -> {
+                releaseReverb()
                 result.success(null)
             }
             "setLoudnessEnabled" -> {
@@ -302,6 +368,98 @@ class SwaraAudioEffects : FlutterPlugin, MethodChannel.MethodCallHandler {
         } finally {
             loudness = null
             loudnessSessionId = -1
+        }
+    }
+
+    private fun attachBassBoost(sessionId: Int): Boolean {
+        if (sessionId <= 0) return false
+        if (bassBoost != null && bassSessionId == sessionId) return true
+        releaseBassBoost()
+        return try {
+            val effect = android.media.audiofx.BassBoost(0, sessionId)
+            if (!effect.strengthSupported) {
+                effect.release()
+                return false
+            }
+            effect.enabled = true
+            bassBoost = effect
+            bassSessionId = sessionId
+            true
+        } catch (e: Exception) {
+            bassBoost = null
+            bassSessionId = -1
+            false
+        }
+    }
+
+    private fun releaseBassBoost() {
+        try {
+            bassBoost?.enabled = false
+            bassBoost?.release()
+        } catch (_: Exception) {
+        } finally {
+            bassBoost = null
+            bassSessionId = -1
+        }
+    }
+
+    private fun attachVirtualizer(sessionId: Int): Boolean {
+        if (sessionId <= 0) return false
+        if (virtualizer != null && virtualizerSessionId == sessionId) return true
+        releaseVirtualizer()
+        return try {
+            val effect = android.media.audiofx.Virtualizer(0, sessionId)
+            if (!effect.strengthSupported) {
+                effect.release()
+                return false
+            }
+            effect.enabled = true
+            virtualizer = effect
+            virtualizerSessionId = sessionId
+            true
+        } catch (e: Exception) {
+            virtualizer = null
+            virtualizerSessionId = -1
+            false
+        }
+    }
+
+    private fun releaseVirtualizer() {
+        try {
+            virtualizer?.enabled = false
+            virtualizer?.release()
+        } catch (_: Exception) {
+        } finally {
+            virtualizer = null
+            virtualizerSessionId = -1
+        }
+    }
+
+    private fun attachReverb(sessionId: Int): Boolean {
+        if (sessionId <= 0) return false
+        if (reverb != null && reverbSessionId == sessionId) return true
+        releaseReverb()
+        return try {
+            val effect = android.media.audiofx.PresetReverb(0, sessionId)
+            effect.enabled = true
+            reverb = effect
+            reverbSessionId = sessionId
+            true
+        } catch (e: Exception) {
+            reverb = null
+            reverbSessionId = -1
+            false
+        }
+    }
+
+    private fun releaseReverb() {
+        try {
+            reverb?.enabled = false
+            reverb?.release()
+        } catch (_: Exception) {
+        } finally {
+            reverb = null
+            reverbSessionId = -1
         }
     }
 

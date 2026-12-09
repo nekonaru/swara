@@ -4341,6 +4341,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Import failed: {error}'**
   String shareImportFailed(String error);
+
+  /// No description provided for @eqToneEffects.
+  ///
+  /// In en, this message translates to:
+  /// **'Tone effects'**
+  String get eqToneEffects;
+
+  /// No description provided for @eqBass.
+  ///
+  /// In en, this message translates to:
+  /// **'Bass boost'**
+  String get eqBass;
+
+  /// No description provided for @eqSpatial.
+  ///
+  /// In en, this message translates to:
+  /// **'Spatial'**
+  String get eqSpatial;
+
+  /// No description provided for @eqReverb.
+  ///
+  /// In en, this message translates to:
+  /// **'Reverb'**
+  String get eqReverb;
+
+  /// No description provided for @eqReverbOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get eqReverbOff;
+
+  /// No description provided for @eqReverbRoom.
+  ///
+  /// In en, this message translates to:
+  /// **'Room'**
+  String get eqReverbRoom;
+
+  /// No description provided for @eqReverbHall.
+  ///
+  /// In en, this message translates to:
+  /// **'Hall'**
+  String get eqReverbHall;
+
+  /// No description provided for @eqReverbPlate.
+  ///
+  /// In en, this message translates to:
+  /// **'Plate'**
+  String get eqReverbPlate;
 }
 
 class _AppLocalizationsDelegate

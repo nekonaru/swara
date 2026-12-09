@@ -3,6 +3,7 @@ import '../utils/motion.dart';
 import 'package:provider/provider.dart';
 import 'package:swara/l10n/gen/app_localizations.dart';
 import '../providers/theme_provider.dart';
+import '../services/audio_enhancements_service.dart';
 import '../services/equalizer_service.dart';
 
 const List<String> kEqualizerPresets = [
@@ -164,9 +165,46 @@ class _EqControlsState extends State<EqControls> {
     }
   }
 
+  // Draft values while a tone slider is dragged; committed on release.
+  double? _bassDraft;
+  double? _spatialDraft;
+
+  Widget _toneSlider({
+    required String label,
+    required double value,
+    required ValueChanged<double> onChanged,
+    required ValueChanged<double> onChangeEnd,
+  }) {
+    return Row(
+      children: [
+        SizedBox(
+          width: 96 * MediaQuery.textScalerOf(context).scale(1.0),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(label, style: const TextStyle(fontSize: 12)),
+          ),
+        ),
+        Expanded(
+          child: Slider(
+            value: value.clamp(0.0, 1.0),
+            min: 0,
+            max: 1,
+            divisions: 10,
+            label: '${(value * 100).round()}%',
+            onChanged: onChanged,
+            onChangeEnd: onChangeEnd,
+          ),
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final themeProvider = context.watch<ThemeProvider>();
+    final l = AppLocalizations.of(context)!;
+    final tone = AudioEnhancementsService.instance;
     if (_lastPresetToken != themeProvider.equalizerPreset) {
       _lastPresetToken = themeProvider.equalizerPreset;
       _resetEqDraft();
@@ -251,6 +289,58 @@ class _EqControlsState extends State<EqControls> {
               }),
             ),
           ),
+        // Native tone effects on the same audio session as the equalizer.
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(l.eqToneEffects,
+                  style: Theme.of(context).textTheme.titleSmall),
+              _toneSlider(
+                label: l.eqBass,
+                value: _bassDraft ?? tone.bass,
+                onChanged: (v) => setState(() => _bassDraft = v),
+                onChangeEnd: (v) async {
+                  await tone.setBass(v);
+                  if (mounted) setState(() => _bassDraft = null);
+                },
+              ),
+              _toneSlider(
+                label: l.eqSpatial,
+                value: _spatialDraft ?? tone.virtualizer,
+                onChanged: (v) => setState(() => _spatialDraft = v),
+                onChangeEnd: (v) async {
+                  await tone.setVirtualizer(v);
+                  if (mounted) setState(() => _spatialDraft = null);
+                },
+              ),
+              Row(
+                children: [
+                  Text(l.eqReverb, style: const TextStyle(fontSize: 12)),
+                  const Spacer(),
+                  DropdownButton<int>(
+                    value: const [0, 1, 4, 6].contains(tone.reverbPreset)
+                        ? tone.reverbPreset
+                        : null,
+                    hint: Text(l.eqReverbOff),
+                    items: [
+                      DropdownMenuItem(value: 0, child: Text(l.eqReverbOff)),
+                      DropdownMenuItem(value: 1, child: Text(l.eqReverbRoom)),
+                      DropdownMenuItem(value: 4, child: Text(l.eqReverbHall)),
+                      DropdownMenuItem(value: 6, child: Text(l.eqReverbPlate)),
+                    ],
+                    onChanged: (v) async {
+                      if (v == null) return;
+                      await tone.setReverbPreset(v);
+                      if (mounted) setState(() {});
+                    },
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
         // Saved named curves and the save action.
         Padding(
           padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
