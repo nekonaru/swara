@@ -1,5 +1,20 @@
 # Changelog
 
+## v8.3.0
+
+First slice of the big update plan: native tone effects on top of the equalizer. All local, no new permission.
+
+## New features
+
+- **Bass boost.** A native BassBoost effect on the same audio session as the equalizer, with a slider in the equalizer controls. Devices without support simply leave it inactive.
+- **Spatializer.** A native Virtualizer for a wider stereo image, with its own slider.
+- **Reverb.** Preset reverb (Off, Room, Hall, Plate) applied by the device DSP.
+- **Saved and reapplied.** All three values persist and re-attach to every new audio session, so they survive track changes, crossfades and restarts.
+
+## Improvements
+
+- **One session for every effect.** Tone effects attach wherever the equalizer attaches and release together with it, so no effect outlives its audio session.
+
 ## v8.2.5
 
 Performance pass on the remaining heavy paths from the audits. No new features.

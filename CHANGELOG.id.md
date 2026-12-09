@@ -1,5 +1,20 @@
 # Changelog
 
+## v8.3.0
+
+Bagian pertama dari rancangan update besar: efek nada native di atas equalizer. Semua lokal, tanpa izin baru.
+
+## Fitur baru
+
+- **Penguat bass.** Efek BassBoost native pada sesi audio yang sama dengan equalizer, dengan slider di kontrol equalizer. Perangkat tanpa dukungan membiarkannya tidak aktif.
+- **Spasialisasi.** Virtualizer native untuk citra stereo lebih lebar, dengan slider sendiri.
+- **Reverb.** Preset reverb (Mati, Ruangan, Aula, Plate) diterapkan oleh DSP perangkat.
+- **Disimpan dan diterapkan ulang.** Ketiga nilai bertahan dan menempel lagi di setiap sesi audio baru, jadi tidak hilang saat ganti lagu, crossfade, atau restart.
+
+## Peningkatan
+
+- **Satu sesi untuk semua efek.** Efek nada dipasang di semua tempat equalizer dipasang dan dilepas bersamanya, jadi tidak ada efek yang hidup melebihi sesi audionya.
+
 ## v8.2.5
 
 Pass kinerja untuk jalur berat yang tersisa dari audit. Tanpa fitur baru.
