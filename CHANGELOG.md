@@ -1,5 +1,20 @@
 # Changelog
 
+## v8.2.5
+
+Performance pass on the remaining heavy paths from the audits. No new features.
+
+## Performance
+
+- **Backup restore writes once.** The v3 song payload preloads its reads and commits every write in one batch, with per-row error tolerance, instead of eight commits per song.
+- **Trash moves are batched.** Moving many songs to the trash preloads the payload rows and writes them in one batch instead of nine queries per song.
+- **The scanner sends ids.** The scan isolate receives the id set instead of a full copy of every stored song row.
+- **The v9 migration no longer drops an index that is recreated in the same open.**
+
+## Improvements
+
+- **Restore keeps its conflict policy.** Local values still win, and bookmarks are still deduped and capped, now checked against preloaded rows.
+
 ## v8.2.4
 
 Backup identity fix: restoring can no longer merge two different songs.

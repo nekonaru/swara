@@ -1,5 +1,20 @@
 # Changelog
 
+## v8.2.5
+
+Pass kinerja untuk jalur berat yang tersisa dari audit. Tanpa fitur baru.
+
+## Kinerja
+
+- **Restore backup menulis sekali.** Payload lagu v3 memuat semua bacaannya lebih dulu dan mengirim semua tulisan dalam satu batch, dengan toleransi error per baris, bukan delapan commit per lagu.
+- **Pemindahan ke trash dibatch.** Memindahkan banyak lagu ke trash memuat baris payload lebih dulu dan menulisnya dalam satu batch, bukan sembilan query per lagu.
+- **Scanner mengirim id.** Isolate pemindaian menerima kumpulan id, bukan salinan penuh setiap baris lagu yang tersimpan.
+- **Migrasi v9 tidak lagi menghapus indeks yang dibuat ulang pada pembukaan yang sama.**
+
+## Peningkatan
+
+- **Kebijakan konflik restore tetap sama.** Nilai lokal tetap menang, dan bookmark tetap dideduplikasi serta dibatasi, kini diperiksa terhadap baris yang dimuat lebih dulu.
+
 ## v8.2.4
 
 Perbaikan identitas backup: restore tidak bisa lagi menyatukan dua lagu berbeda.
