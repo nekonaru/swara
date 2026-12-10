@@ -146,6 +146,20 @@ void main() {
     expect(helper.contains('release.complete()'), isTrue);
   });
 
+  test('a failed auto playlist sync releases the guard', () {
+    final screen = read('lib/screens/collections_screen.dart');
+    final sync = screen.substring(
+        screen.indexOf('Future<void> _ensureAutoPlaylists('),
+        screen.indexOf('Future<void> _reshuffleDailyMix('));
+    final caught = sync.indexOf('catch (e)');
+    expect(caught, greaterThan(-1));
+    // The flag is set before the await, so an uncaught error would wedge it
+    // true for the rest of the session.
+    final handler = sync.substring(caught);
+    expect(handler.contains('_autoSyncing = false'), isTrue);
+    expect(handler.contains('_autoSynced = true'), isTrue);
+  });
+
   test('merging duplicates keeps the first restored label', () {
     final db = read('lib/services/db_helper.dart');
     final merge = db.substring(db.indexOf('Future<int> mergeSongs('),

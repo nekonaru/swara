@@ -459,7 +459,23 @@ class _CollectionsScreenState extends State<CollectionsScreen> {
     _autoSyncing = true;
     // One authoritative engine for all smart playlists, including the three
     // built-in rules seeded in the database migration.
-    await prov.refreshAllSmart();
+    try {
+      await prov.refreshAllSmart();
+    } catch (e) {
+      // A DB failure must not wedge the guard: without this the flag stays
+      // true for the whole session and no playlist ever syncs again.
+      debugPrint('Auto playlist sync failed: $e');
+      if (!mounted) {
+        _autoSyncing = false;
+        return;
+      }
+      setState(() {
+        _autoSyncing = false;
+        // Give up for this library version instead of retrying every build.
+        _autoSynced = true;
+      });
+      return;
+    }
     if (!mounted) return;
     for (final row in prov.playlists) {
       if ((row['rule'] as String?)?.isNotEmpty == true &&
