@@ -610,10 +610,12 @@ class _PlayerScreenState extends State<PlayerScreen>
     try {
       // A manual correction belongs to one song, so reload the saved value
       // whenever the song changes. A DB error must still release _lrcLoading.
-      _lrcManualOffsetMs =
-          await DBHelper.instance.getSyncedLyricOffset(song.id);
+      // One query returns both the text and the offset: the player needs
+      // both and two reads of the same row were two round trips.
+      final synced = await DBHelper.instance.getSyncedLyricsWithOffset(song.id);
+      _lrcManualOffsetMs = synced.offsetMs;
       if (generation != _lrcLoadGeneration) return;
-      final lrc = await DBHelper.instance.getSyncedLyrics(song.id);
+      final lrc = synced.lrc;
       if (!mounted || generation != _lrcLoadGeneration) return;
       final hasLrc = lrc != null && lrc.isNotEmpty;
       final lines = hasLrc ? parseLrc(lrc) : <LrcLine>[];

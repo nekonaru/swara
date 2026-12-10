@@ -114,9 +114,11 @@ class _EditLyricsScreenState extends State<EditLyricsScreen> {
   }
 
   Future<void> _openTimelineEditor() async {
-    final existing = await DBHelper.instance.getSyncedLyrics(widget.song.id);
-    final savedOffset =
-        await DBHelper.instance.getSyncedLyricOffset(widget.song.id);
+    // Both values belong to the same row, so one read returns them together.
+    final synced =
+        await DBHelper.instance.getSyncedLyricsWithOffset(widget.song.id);
+    final existing = synced.lrc;
+    final savedOffset = synced.offsetMs;
     final lines = (existing == null || existing.isEmpty)
         ? _controller.text
             .split('\n')

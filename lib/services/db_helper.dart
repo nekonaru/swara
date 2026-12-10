@@ -3012,6 +3012,37 @@ class DBHelper {
     return (rows.first['offsetMs'] as num?)?.toInt() ?? 0;
   }
 
+  /// Maps one synced_lyrics row to the combined read result.
+  ///
+  /// Pure and static so the null, empty and corrupt-value handling can be
+  /// guarded in a plain test, without opening a database.
+  static ({String? lrc, int offsetMs}) syncedLyricsFromRow(
+      Map<String, Object?> row) {
+    final lrc = row['lrc'];
+    final offset = row['offsetMs'];
+    return (
+      lrc: lrc is String && lrc.isNotEmpty ? lrc : null,
+      offsetMs: offset is num ? offset.toInt() : 0,
+    );
+  }
+
+  /// Synced lyrics text and saved timing correction for [songId] in one read.
+  ///
+  /// The player and the timeline editor always need both, and they used to
+  /// run two queries against the same row (two round trips to the database
+  /// worker) on every song change.
+  Future<({String? lrc, int offsetMs})> getSyncedLyricsWithOffset(
+      int songId) async {
+    final database = await db;
+    final rows = await database.query('synced_lyrics',
+        columns: ['lrc', 'offsetMs'],
+        where: 'songId = ?',
+        whereArgs: [songId],
+        limit: 1);
+    if (rows.isEmpty) return (lrc: null, offsetMs: 0);
+    return syncedLyricsFromRow(rows.first);
+  }
+
   /// Persist a timing correction without changing the stored LRC text or
   /// pretending it was fetched again.
   Future<void> setSyncedLyricOffset(int songId, int offsetMs) async {

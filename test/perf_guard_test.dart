@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:swara/services/db_helper.dart';
 
 // Guards for the v2.9.7 performance work. Each check pins the structural
 // change that made the app lighter, because the slow version looks
@@ -142,6 +143,35 @@ void main() {
           load.contains('_trash = await DBHelper.instance.getTrashEntries();'),
           isFalse);
       expect(load.contains('for (final id in _widgetIds) {'), isFalse);
+    });
+
+    test('synced lyrics and offset are read once per song', () {
+      // The pure row mapping is the part of the read that runs without a db.
+      expect(DBHelper.syncedLyricsFromRow({'lrc': 'a', 'offsetMs': 120}),
+          (lrc: 'a', offsetMs: 120));
+      expect(DBHelper.syncedLyricsFromRow({'lrc': '', 'offsetMs': 5}).lrc,
+          isNull);
+      expect(DBHelper.syncedLyricsFromRow({'lrc': null}).offsetMs, 0);
+      // A corrupt offset column must not throw on a song change.
+      expect(
+          DBHelper.syncedLyricsFromRow({'lrc': 'x', 'offsetMs': 'bad'})
+              .offsetMs,
+          0);
+
+      final db = read('lib/services/db_helper.dart');
+      final method = db.substring(db
+          .indexOf('Future<({String? lrc, int offsetMs})> getSyncedLyricsWithOffset('));
+      expect(method.contains("columns: ['lrc', 'offsetMs']"), isTrue,
+          reason: 'one row read must return both values');
+
+      final player = read('lib/screens/player_screen.dart');
+      final load = player.substring(
+          player.indexOf('Future<void> _maybeLoadSyncedLyrics('),
+          player.indexOf('void _startLrcFollow('));
+      expect(load.contains('getSyncedLyricsWithOffset'), isTrue);
+      expect(load.contains('getSyncedLyricOffset'), isFalse);
+      expect(load.contains('getSyncedLyrics('), isFalse,
+          reason: 'two queries against the same row are two round trips');
     });
   });
 }
