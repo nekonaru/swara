@@ -393,20 +393,39 @@ class PlayerService extends ChangeNotifier {
 
   bool _completionHandled = false;
 
+  // Serializes subscribe and unsubscribe, the same way _volumeChain and
+  // _resumeSaveChain do. Both await the old subscription's cancel, so an
+  // overlapping pair could resume out of order: the unsubscribe continuation
+  // would clear the field after a newer subscribe stored its listener,
+  // leaving that listener running with no reference left to cancel it.
+  Future<void> _positionSubChain = Future<void>.value();
+
   /// Subscribe to the active player position stream for crossfade triggers.
   /// Cancels any previous subscription first so only one stays active.
-  Future<void> _subscribePosition() async {
-    if (_disposed) return;
-    await _positionSub?.cancel();
-    _positionSub = null;
-    if (_disposed) return;
-    _positionSub = _activePlayer.positionStream.listen(_onPosition);
+  Future<void> _subscribePosition() {
+    final next = _positionSubChain.then((_) async {
+      if (_disposed) return;
+      await _positionSub?.cancel();
+      _positionSub = null;
+      if (_disposed) return;
+      _positionSub = _activePlayer.positionStream.listen(_onPosition);
+    });
+    _positionSubChain = next.catchError((Object e) {
+      debugPrint('Position subscribe failed: $e');
+    });
+    return next;
   }
 
   /// Stop listening to position updates to save battery while paused.
-  Future<void> _unsubscribePosition() async {
-    await _positionSub?.cancel();
-    _positionSub = null;
+  Future<void> _unsubscribePosition() {
+    final next = _positionSubChain.then((_) async {
+      await _positionSub?.cancel();
+      _positionSub = null;
+    });
+    _positionSubChain = next.catchError((Object e) {
+      debugPrint('Position unsubscribe failed: $e');
+    });
+    return next;
   }
 
   /// Serialized entry point: several callers fire this without awaiting, so

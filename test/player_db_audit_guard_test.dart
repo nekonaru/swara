@@ -51,4 +51,13 @@ void main() {
     // The pause generation must never be compared against the play one.
     expect(player.contains('watchGen != _playGeneration'), isFalse);
   });
+
+  test('position listener changes are serialized on one chain', () {
+    final player = read('lib/services/player_service.dart');
+    final region = player.substring(
+        player.indexOf('Future<void> _subscribePosition()'),
+        player.indexOf('Future<void> _saveResumeState()'));
+    expect('_positionSubChain.then'.allMatches(region).length, 2);
+    expect('_positionSubChain = next.catchError'.allMatches(region).length, 2);
+  });
 }
