@@ -3922,8 +3922,17 @@ class DBHelper {
           ('synced_lyrics', 'lyrics'),
           ('song_playback_settings', 'playback'),
         ]) {
-          final item = payload[entry.$2];
-          if (item is Map) {
+          // The trash writers store these as the list of rows a query returns,
+          // so accept both shapes. A bare map covers payloads written by
+          // older builds; a list is what both current writers produce.
+          final raw = payload[entry.$2];
+          final items = raw is Map
+              ? <Object?>[raw]
+              : raw is List
+                  ? raw
+                  : const <Object?>[];
+          for (final item in items) {
+            if (item is! Map) continue;
             await txn.insert(entry.$1, remap(item),
                 conflictAlgorithm: ConflictAlgorithm.ignore);
           }
