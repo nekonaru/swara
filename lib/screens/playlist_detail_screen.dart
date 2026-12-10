@@ -135,6 +135,12 @@ class _PlaylistDetailScreenState extends State<PlaylistDetailScreen> {
     }
   }
 
+  // Bumped when a dismissal is cancelled or fails, so the dismissed row is
+  // rebuilt as a fresh Dismissible. Rebuilding with the same key would keep
+  // the completed dismiss state and trip the "dismissed widget is still part
+  // of the tree" assert.
+  int _dismissEpoch = 0;
+
   Future<void> _removeSong(Song song) async {
     final l = AppLocalizations.of(context)!;
     final ok = await showDialog<bool>(
@@ -156,16 +162,16 @@ class _PlaylistDetailScreenState extends State<PlaylistDetailScreen> {
     );
     if (!mounted) return;
     if (ok != true) {
-      // The tile was dismissed before the question. Rebuild it on cancel.
-      setState(() => _songs = List<Song>.of(_songs));
+      // The tile was dismissed before the question. A new key restores it.
+      setState(() => _dismissEpoch++);
       return;
     }
     try {
       await context.read<PlaylistProvider>().removeSong(widget.playlistId, song.id);
     } catch (e) {
       if (!mounted) return;
-      // Failed - rebuild so the dismissed tile reappears.
-      setState(() {});
+      // Failed - a new key brings the dismissed tile back.
+      setState(() => _dismissEpoch++);
       final l = AppLocalizations.of(context)!;
       ScaffoldMessenger.of(context)
           ..hideCurrentSnackBar()
@@ -708,7 +714,7 @@ class _PlaylistDetailScreenState extends State<PlaylistDetailScreen> {
         selector: (_, ps) => ps.currentSong?.id == songId,
         builder: (context, isCurrentlyPlaying, _) {
     final tile = Dismissible(
-      key: ValueKey('pls_${song.id}'),
+      key: ValueKey('pls_${song.id}_$_dismissEpoch'),
       direction: DismissDirection.endToStart,
       onDismissed: (_) => _removeSong(song),
       background: Container(
