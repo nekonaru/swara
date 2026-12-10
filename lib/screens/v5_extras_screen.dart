@@ -54,35 +54,57 @@ class _V5ExtrasScreenState extends State<V5ExtrasScreen> {
   Future<void> _load() async {
     if (!mounted) return;
     final lib = context.read<LibraryProvider>();
-    _trash = await DBHelper.instance.getTrashEntries();
-    _searchHistory = await SearchHistoryService.recent();
-    _goalMinutes = await ListeningGoalService.targetMinutes();
-    _queueRows = await WidgetSettingsService.queueLength();
-    _compact = await WidgetSettingsService.compact();
-    _volumeFilter = lib.volumeFilter;
     final now = DateTime.now();
-    _todayMinutes = (await DBHelper.instance.getListeningMsSince(
-            DateTime(now.year, now.month, now.day).toIso8601String())) ~/
-        60000;
-    _hourly = await DBHelper.instance.getHourlyDistribution();
-    _weekday = await DBHelper.instance.getWeekdayDistribution();
+    // Every read below is independent (DB, prefs, platform settings), so
+    // start them together and collect the results instead of paying the sum
+    // of a dozen round trips one after another, like InsightsScreen does.
+    final trashF = DBHelper.instance.getTrashEntries();
+    final historyF = SearchHistoryService.recent();
+    final goalF = ListeningGoalService.targetMinutes();
+    final queueRowsF = WidgetSettingsService.queueLength();
+    final compactF = WidgetSettingsService.compact();
+    final todayF = DBHelper.instance.getListeningMsSince(
+        DateTime(now.year, now.month, now.day).toIso8601String());
+    final hourlyF = DBHelper.instance.getHourlyDistribution();
+    final weekdayF = DBHelper.instance.getWeekdayDistribution();
+    final presetsF = DBHelper.instance.getQueuePresets();
+    final compactStyleF = NotificationStyleService.compact();
+    final appIconF = AppIconPreference.load();
+    final prefsF = SharedPreferences.getInstance();
+    await Future.wait<Object?>([
+      trashF, historyF, goalF, queueRowsF, compactF, todayF, hourlyF,
+      weekdayF, presetsF, compactStyleF, appIconF, prefsF,
+    ]);
+    _trash = await trashF;
+    _searchHistory = await historyF;
+    _goalMinutes = await goalF;
+    _queueRows = await queueRowsF;
+    _compact = await compactF;
+    _volumeFilter = lib.volumeFilter;
+    _todayMinutes = (await todayF) ~/ 60000;
+    _hourly = await hourlyF;
+    _weekday = await weekdayF;
     _folderRows = _rowsForFolders(lib.songs);
-    _presets = await DBHelper.instance.getQueuePresets();
-    NotificationStyleService.compactSync =
-        await NotificationStyleService.compact();
-    _appIcon = await AppIconPreference.load();
-    _tileAction = (await SharedPreferences.getInstance())
-        .getString('quick_tile_action_v8') ?? 'toggle';
+    _presets = await presetsF;
+    NotificationStyleService.compactSync = await compactStyleF;
+    _appIcon = await appIconF;
+    _tileAction = (await prefsF).getString('quick_tile_action_v8') ?? 'toggle';
     try {
       const channel = MethodChannel('swara/widget');
       final ids = await channel.invokeMethod<List<dynamic>>('getWidgetIds');
       _widgetIds = (ids ?? const []).map((e) => (e as num).toInt()).toList();
+      // One message per widget is unavoidable (the native side reads one id
+      // at a time), but the calls do not depend on each other, so they are
+      // issued together instead of awaiting each response in turn.
+      final raws = await Future.wait(
+        _widgetIds.map((id) => channel
+            .invokeMethod<Map<dynamic, dynamic>>('getWidgetConfig', {'id': id})),
+      );
       final configs = <int, (int, bool)>{};
-      for (final id in _widgetIds) {
-        final raw = await channel.invokeMethod<Map<dynamic, dynamic>>(
-            'getWidgetConfig', {'id': id});
+      for (var i = 0; i < _widgetIds.length; i++) {
+        final raw = raws[i];
         if (raw != null) {
-          configs[id] = (
+          configs[_widgetIds[i]] = (
             (raw['length'] as num?)?.toInt() ?? 5,
             raw['compact'] as bool? ?? false,
           );

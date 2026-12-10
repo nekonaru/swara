@@ -122,4 +122,26 @@ void main() {
       expect(lyrics.contains('int _missingVersion'), isTrue);
     });
   });
+
+  // Guards for the v8.7.1 optimization round: no new features, only less
+  // duplicate work in paths that already existed.
+  group('v8.7.1 lighter paths', () {
+    test('the extras screen starts its independent loads together', () {
+      final extras = read('lib/screens/v5_extras_screen.dart');
+      final start = extras.indexOf('Future<void> _load() async {');
+      final load = extras.substring(start, extras.indexOf('@override', start));
+      expect(load.contains('await Future.wait<Object?>(['), isTrue,
+          reason: 'a dozen independent DB, prefs and platform reads were '
+              'awaited one after another');
+      expect(load.contains('final prefsF = SharedPreferences.getInstance();'),
+          isTrue);
+      expect(load.contains('final raws = await Future.wait('), isTrue,
+          reason: 'the per-widget config calls do not depend on each other');
+      // The sequential versions must not come back.
+      expect(
+          load.contains('_trash = await DBHelper.instance.getTrashEntries();'),
+          isFalse);
+      expect(load.contains('for (final id in _widgetIds) {'), isFalse);
+    });
+  });
 }
