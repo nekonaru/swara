@@ -36,6 +36,9 @@ class _AzScrollbarState extends State<AzScrollbar>
   final _popupData = ValueNotifier<_PopupData?>(null);
   late final AnimationController _fadeCtrl;
   late final Animation<double> _fadeAnim;
+  // Motion durations come from MediaQuery, which is not readable in
+  // initState. Build the fade once in didChangeDependencies instead.
+  bool _fadeInitialized = false;
   OverlayEntry? _overlayEntry;
   DateTime _lastHaptic = DateTime.fromMillisecondsSinceEpoch(0);
   String? _lastSemanticLetter;
@@ -56,8 +59,10 @@ class _AzScrollbarState extends State<AzScrollbar>
   }
 
   @override
-  void initState() {
-    super.initState();
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_fadeInitialized) return;
+    _fadeInitialized = true;
     _fadeCtrl = AnimationController(
       vsync: this,
       duration: motionDuration(context, const Duration(milliseconds: 120)),
@@ -169,6 +174,9 @@ class _AzScrollbarState extends State<AzScrollbar>
                             color: cs.onPrimary,
                             fontSize: 28,
                             fontWeight: FontWeight.bold,
+                            // Explicit: the bubble is just the letter, with no
+                            // underline inherited from the ambient text style.
+                            decoration: TextDecoration.none,
                           ),
                         ),
                       ),
