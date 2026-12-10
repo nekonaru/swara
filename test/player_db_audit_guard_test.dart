@@ -60,4 +60,15 @@ void main() {
     expect('_positionSubChain.then'.allMatches(region).length, 2);
     expect('_positionSubChain = next.catchError'.allMatches(region).length, 2);
   });
+
+  test('disabling crossfade aborts a running fade before releasing', () {
+    final player = read('lib/services/player_service.dart');
+    final setter = player.substring(
+        player.indexOf('void setCrossfadeEnabled(bool value)'),
+        player.indexOf('// Set the crossfade overlap'));
+    final abort = setter.indexOf('_abortCrossfadeForQueueEdit()');
+    final release = setter.indexOf('_releaseCrossfadePlayer()');
+    // The abort restores the audible volume; a bare cancel would not.
+    expect(abort >= 0 && abort < release, isTrue);
+  });
 }

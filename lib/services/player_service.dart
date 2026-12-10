@@ -2532,10 +2532,13 @@ class PlayerService extends ChangeNotifier {
       await prefs.setBool(_prefsCrossfadeEnabledKey, value);
     }).catchError((Object _) {}));
     if (!value) {
-      // Cancel any fade in flight and drop any stale crossfade state.
+      // Abort instead of a bare cancel: the fade loop returns on the
+      // generation mismatch without running its final volume restore, so a
+      // disable in the middle of a fade left the audible player stuck at
+      // 1-v. The abort also pauses the standby before it is released below.
       // When the standby player is currently audible, the release is
       // deferred to the next track change inside _releaseCrossfadePlayer.
-      _cancelCrossfade();
+      _abortCrossfadeForQueueEdit();
       _releaseCrossfadePlayer();
     } else {
       // Preload cache is only used when crossfade is off.
