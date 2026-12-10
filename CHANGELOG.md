@@ -1,5 +1,13 @@
 # Changelog
 
+## v8.5.0
+
+Next slice of the update plan: per-song statistics.
+
+## New features
+
+- **Statistics for every song.** The song menu now opens a summary with how many times the song was played, total listening time, the last played date and a 30-day bar row. It reads the existing listening history index, so there is no new permission, table or chart dependency.
+
 ## v8.4.0
 
 Next slice of the update plan: merge duplicates, built on the existing duplicate finder and trash.

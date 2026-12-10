@@ -1,5 +1,13 @@
 # Changelog
 
+## v8.5.0
+
+Potongan berikutnya dari rancangan update: statistik per lagu.
+
+## Fitur baru
+
+- **Statistik untuk setiap lagu.** Menu lagu kini membuka ringkasan berisi berapa kali lagu diputar, total waktu mendengarkan, tanggal terakhir diputar, dan grafik batang 30 hari. Dibaca dari indeks riwayat yang sudah ada, jadi tanpa izin baru, tabel baru, atau dependensi chart.
+
 ## v8.4.0
 
 Potongan berikutnya dari rancangan update: gabungkan duplikat, dibangun di atas pencari duplikat dan trash yang sudah ada.
