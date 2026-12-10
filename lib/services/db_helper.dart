@@ -1103,6 +1103,10 @@ class DBHelper {
       batch.delete('synced_lyrics', where: 'songId = ?', whereArgs: [id]);
       batch.delete('song_bookmarks', where: 'songId = ?', whereArgs: [id]);
       batch.delete('song_playback_settings', where: 'songId = ?', whereArgs: [id]);
+      // A permanent delete must not leave orphan per-song rows behind, same
+      // as deleteSong. A later song that reuses the id would inherit them.
+      batch.delete('song_positions', where: 'songId = ?', whereArgs: [id]);
+      batch.delete('replay_gain', where: 'songId = ?', whereArgs: [id]);
     }
     await batch.commit(noResult: true);
     return ghostIds.length;
@@ -1272,6 +1276,11 @@ class DBHelper {
           'song_playback_settings',
           'song_labels',
           'song_path_aliases',
+          // Same per-song rows the single delete clears. Leaving them behind
+          // lets a later song that reuses the id inherit the old resume
+          // position and ReplayGain.
+          'song_positions',
+          'replay_gain',
         ]) {
           await txn.delete(table,
               where: 'songId IN ($chunkMarks)', whereArgs: chunkArgs);

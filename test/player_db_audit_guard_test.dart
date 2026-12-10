@@ -23,4 +23,24 @@ void main() {
     expect(trash.contains('playbackById[id] != null ? [playbackById[id]!]'),
         isTrue);
   });
+
+  test('every permanent bulk delete clears the per-song rows too', () {
+    final db = read('lib/services/db_helper.dart');
+    // The single delete clears both tables; the bulk paths must match or the
+    // rows stay orphaned and a reused id inherits them.
+    final single =
+        db.substring(db.indexOf('Future<void> deleteSong('),
+            db.indexOf('Future<void> saveSongPosition('));
+    expect(single.contains("delete('song_positions'"), isTrue);
+    expect(single.contains("delete('replay_gain'"), isTrue);
+    final bulk = db.substring(db.indexOf('Future<List<int>> deleteSongsBulk('),
+        db.indexOf('Future<int> mergeSongs('));
+    expect(bulk.contains("'song_positions'"), isTrue);
+    expect(bulk.contains("'replay_gain'"), isTrue);
+    final ghosts = db.substring(
+        db.indexOf('deleteSongsMissingFromDevice('),
+        db.indexOf('// ---------- Playback settings'));
+    expect(ghosts.contains("delete('song_positions'"), isTrue);
+    expect(ghosts.contains("delete('replay_gain'"), isTrue);
+  });
 }
