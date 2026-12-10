@@ -1041,6 +1041,12 @@ class AppLocalizationsId extends AppLocalizations {
   String get sleepTitle => 'Timer tidur';
 
   @override
+  String get sleepQuickPresets => 'Pilihan cepat';
+
+  @override
+  String get sleepCustomDuration => 'Durasi khusus';
+
+  @override
   String get sleepSetTimeAboveZero => 'Set waktu lebih dari 0';
 
   @override

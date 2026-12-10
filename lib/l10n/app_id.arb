@@ -801,6 +801,8 @@
     "queueEmpty":  "Antrean kosong",
     "queueReorderHint":  "Tahan-geser untuk urutkan · geser ke kiri untuk hapus",
     "sleepTitle":  "Timer tidur",
+    "sleepQuickPresets":  "Pilihan cepat",
+    "sleepCustomDuration":  "Durasi khusus",
     "sleepSetTimeAboveZero":  "Set waktu lebih dari 0",
     "sleepRemaining":  "tersisa",
     "sleepFinishLastSong":  "Selesaikan lagu terakhir",

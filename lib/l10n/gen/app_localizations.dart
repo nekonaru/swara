@@ -1910,6 +1910,18 @@ abstract class AppLocalizations {
   /// **'Sleep timer'**
   String get sleepTitle;
 
+  /// No description provided for @sleepQuickPresets.
+  ///
+  /// In en, this message translates to:
+  /// **'Quick presets'**
+  String get sleepQuickPresets;
+
+  /// No description provided for @sleepCustomDuration.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom duration'**
+  String get sleepCustomDuration;
+
   /// No description provided for @sleepSetTimeAboveZero.
   ///
   /// In en, this message translates to:

@@ -801,6 +801,8 @@
     "queueEmpty":  "Queue is empty",
     "queueReorderHint":  "Press and hold to reorder - swipe left to remove",
     "sleepTitle":  "Sleep timer",
+    "sleepQuickPresets":  "Quick presets",
+    "sleepCustomDuration":  "Custom duration",
     "sleepSetTimeAboveZero":  "Set a time greater than 0",
     "sleepRemaining":  "remaining",
     "sleepFinishLastSong":  "Finish the last song",

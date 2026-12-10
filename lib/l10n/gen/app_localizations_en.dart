@@ -1040,6 +1040,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sleepTitle => 'Sleep timer';
 
   @override
+  String get sleepQuickPresets => 'Quick presets';
+
+  @override
+  String get sleepCustomDuration => 'Custom duration';
+
+  @override
   String get sleepSetTimeAboveZero => 'Set a time greater than 0';
 
   @override
