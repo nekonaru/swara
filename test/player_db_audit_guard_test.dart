@@ -101,6 +101,21 @@ void main() {
     expect(scan.contains('Folder reload after scan failed'), isTrue);
   });
 
+  test('daily listening buckets by the local day, not the parsed UTC day', () {
+    final db = read('lib/services/db_helper.dart');
+    final daily = db.substring(
+        db.indexOf('Future<Map<DateTime, int>> getDailyListeningLast7Days('),
+        db.indexOf('Future<List<MapEntry<int, int>>> getTopSongIds('));
+    // A timestamp with an offset parses as UTC, so its UTC fields can land on
+    // the previous day. The bucket key must come from the local time.
+    expect(daily.contains('ts.toLocal()'), isTrue);
+    expect(daily.contains('DateTime(local.year, local.month, local.day)'),
+        isTrue);
+    expect(daily.contains('DateTime(ts.year, ts.month, ts.day)'), isFalse);
+    // The corrupt-row skip stays.
+    expect(daily.contains('if (ts == null) continue;'), isTrue);
+  });
+
   test('merging duplicates keeps the first restored label', () {
     final db = read('lib/services/db_helper.dart');
     final merge = db.substring(db.indexOf('Future<int> mergeSongs('),

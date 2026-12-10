@@ -2070,7 +2070,10 @@ class DBHelper {
       if (rawTs is! String) continue;
       final ts = DateTime.tryParse(rawTs);
       if (ts == null) continue;
-      final key = DateTime(ts.year, ts.month, ts.day);
+      // An offset-bearing timestamp parses as UTC, so its UTC fields can fall
+      // on the previous day. Bucket by the local calendar day instead.
+      final local = ts.toLocal();
+      final key = DateTime(local.year, local.month, local.day);
       if (result.containsKey(key)) {
         result[key] = (result[key] ?? 0) + ((r['listenedMs'] as num?)?.toInt() ?? 0);
       }
