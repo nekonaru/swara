@@ -1341,6 +1341,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
               PlayerService.instance.setSkipSilence(v);
             }),
           ),
+          SwitchListTile(
+            title: Text(V8.rememberPosition),
+            subtitle: Text(V8.rememberPositionSubtitle),
+            secondary: const Icon(Icons.restore_outlined),
+            value: PlayerService.instance.rememberPosition,
+            onChanged: (v) => setState(() {
+              PlayerService.instance.setRememberPosition(v);
+            }),
+          ),
           const Divider(),
 
           // -- EQUALIZER --

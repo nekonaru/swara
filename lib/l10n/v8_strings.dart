@@ -42,6 +42,11 @@ class V8 {
       id ? 'Sampai daftar putar habis' : 'Until playlist ends';
   static String get syncThisLine =>
       id ? 'Sinkronkan baris ini' : 'Sync this line';
+  static String get rememberPosition =>
+      id ? 'Ingat posisi tiap lagu' : 'Remember song position';
+  static String get rememberPositionSubtitle => id
+      ? 'Lanjutkan tiap lagu dari posisi terakhirnya'
+      : 'Continue each song from where it stopped';
   static String get batchRename =>
       id ? 'Ganti nama massal' : 'Batch rename';
   static String get missingFiles =>

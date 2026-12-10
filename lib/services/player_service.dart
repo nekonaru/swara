@@ -144,6 +144,29 @@ class PlayerService extends ChangeNotifier {
   bool _skipSilence = false;
   bool get skipSilence => _skipSilence;
 
+  // Remember where each song stopped and resume it there on the next play.
+  // On by default; turning it off also drops the stored positions.
+  static const String _prefsRememberPositionKey = 'rememberSongPosition';
+  bool _rememberPosition = true;
+  // Song whose stored position was just cleared on natural completion, so a
+  // repeat-one reload of the same song starts at zero despite the async delete.
+  int? _skipRestoreSongId;
+  bool get rememberPosition => _rememberPosition;
+
+  Future<void> setRememberPosition(bool value) async {
+    _rememberPosition = value;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool(_prefsRememberPositionKey, value);
+    } catch (e) {
+      debugPrint('Remember position save failed: $e');
+    }
+    if (!value) {
+      unawaited(DBHelper.instance.clearAllSongPositions());
+    }
+    notifyListeners();
+  }
+
   Future<void> setSkipSilence(bool value) async {
     _skipSilence = value;
     try {
@@ -424,6 +447,15 @@ class PlayerService extends ChangeNotifier {
       await _putChanged(
           prefs, 'resume_sleep_finish_song', _finishCurrentSongOnSleep);
       await _putChanged(prefs, 'resume_sleep_pending_stop', _pendingSleepStop);
+      // Per-song position for the track currently loaded. The resume slice
+      // above only covers the current session; this one survives queue moves.
+      if (_rememberPosition) {
+        final song = currentSong;
+        final ms = _activePlayer.position.inMilliseconds;
+        if (song != null && ms > 0) {
+          unawaited(DBHelper.instance.saveSongPosition(song.id, ms));
+        }
+      }
     } catch (e) {
       debugPrint('Failed to persist resume state: $e');
     }
@@ -902,6 +934,7 @@ class PlayerService extends ChangeNotifier {
         }
       }
       _skipSilence = prefs.getBool(_prefsSkipSilenceKey) ?? false;
+      _rememberPosition = prefs.getBool(_prefsRememberPositionKey) ?? true;
       unawaited(refreshPlaybackSettings());
     } catch (e) {
       debugPrint('Player settings load failed: $e');
@@ -1013,6 +1046,14 @@ class PlayerService extends ChangeNotifier {
     if (_completionHandled) return;
     _completionHandled = true;
     _logListening();
+    // A finished track starts fresh next time. The id is also remembered so
+    // an immediate repeat-one reload never resumes near the end it just
+    // cleared (the delete below is async).
+    final finished = currentSong;
+    if (_rememberPosition && finished != null) {
+      _skipRestoreSongId = finished.id;
+      unawaited(DBHelper.instance.clearSongPosition(finished.id));
+    }
     _onTrackFinished();
   }
 
@@ -1632,6 +1673,21 @@ class PlayerService extends ChangeNotifier {
       applyTrimToPlayer(_player, song);
       final intro = settingsFor(song).skipStartMs;
       if (intro > 0) await _player.seek(Duration(milliseconds: intro));
+      if (playGen != _playGeneration || _disposed) return;
+      // Continue a song from where it last stopped, unless it just finished.
+      final skipRestore = _skipRestoreSongId == song.id;
+      if (skipRestore) _skipRestoreSongId = null;
+      if (_rememberPosition && !skipRestore) {
+        final savedMs = await DBHelper.instance.getSongPosition(song.id);
+        final resumeMs = resumePositionMs(
+          savedMs: savedMs ?? 0,
+          durationMs: song.durationMs,
+          introSkipMs: intro,
+        );
+        if (resumeMs > 0) {
+          await _player.seek(Duration(milliseconds: resumeMs));
+        }
+      }
       if (playGen != _playGeneration || _disposed) return;
       await _vol(() => _setVol(_player, 1));
     } catch (e) {

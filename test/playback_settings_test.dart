@@ -48,4 +48,20 @@ void main() {
       expect(EffectivePlaybackSettings.folderOf('C:\\Music\\A.mp3'), 'C:/Music');
     });
   });
+
+  group('resumePositionMs', () {
+    test('small saves and near-end saves start from zero', () {
+      expect(resumePositionMs(savedMs: 1000, durationMs: 200000), 0);
+      expect(resumePositionMs(savedMs: 195000, durationMs: 200000), 0);
+      // Unknown duration is still trusted beyond the tail guard.
+      expect(resumePositionMs(savedMs: 195000, durationMs: 0), 195000);
+    });
+
+    test('a mid-track save resumes and must beat the intro skip', () {
+      expect(resumePositionMs(savedMs: 60000, durationMs: 200000), 60000);
+      expect(
+          resumePositionMs(savedMs: 4000, durationMs: 200000, introSkipMs: 5000),
+          0);
+    });
+  });
 }

@@ -43,7 +43,7 @@ class DBHelper {
     final path = p.join(dbPath, 'music_app.db');
     return openDatabase(
       path,
-      version: 19,
+      version: 20,
       onConfigure: (db) async {
         // sqflite calls onConfigure before it opens the migration transaction,
         // which is the only window where the journal mode can still be
@@ -541,6 +541,13 @@ class DBHelper {
                 'ALTER TABLE songs ADD COLUMN rating INTEGER DEFAULT 0');
           }
         }
+        if (oldVersion < 20) {
+          // Last playback position per song, so a track resumes where it
+          // stopped even after the queue moved on.
+          await db.execute('CREATE TABLE IF NOT EXISTS song_positions('
+              'songId INTEGER PRIMARY KEY, positionMs INTEGER DEFAULT 0, '
+              'updatedAt TEXT)');
+        }
         // No automatic prune of listening_entries here. Besides deleting
         // numbers the dashboard still shows (see the note in onCreate), any
         // statement issued while the migration transaction is open joins that
@@ -711,6 +718,9 @@ class DBHelper {
           'oldValue TEXT, newValue TEXT, changedAt TEXT)',
       'CREATE TABLE IF NOT EXISTS label_colors('
           'label TEXT PRIMARY KEY, color INTEGER DEFAULT 0)',
+      'CREATE TABLE IF NOT EXISTS song_positions('
+          'songId INTEGER PRIMARY KEY, positionMs INTEGER DEFAULT 0, '
+          'updatedAt TEXT)',
     ];
     for (final sql in statements) {
       try {
@@ -1385,7 +1395,66 @@ class DBHelper {
       await txn.delete('song_labels', where: 'songId = ?', whereArgs: [id]);
       await txn.delete('song_path_aliases',
           where: 'songId = ?', whereArgs: [id]);
+      await txn.delete('song_positions', where: 'songId = ?', whereArgs: [id]);
     });
+  }
+
+  /// Store the last playback position of [songId]. One small upsert, safe to
+  /// call from the periodic resume save.
+  Future<void> saveSongPosition(int songId, int positionMs) async {
+    if (songId <= 0 || positionMs <= 0) return;
+    try {
+      final database = await db;
+      await database.insert(
+        'song_positions',
+        {
+          'songId': songId,
+          'positionMs': positionMs,
+          'updatedAt': DateTime.now().toIso8601String(),
+        },
+        conflictAlgorithm: ConflictAlgorithm.replace,
+      );
+    } catch (e) {
+      debugPrint('DBHelper: saving song position failed: $e');
+    }
+  }
+
+  /// Stored position for [songId] in milliseconds, or null when none exists.
+  Future<int?> getSongPosition(int songId) async {
+    try {
+      final database = await db;
+      final rows = await database.query(
+        'song_positions',
+        columns: ['positionMs'],
+        where: 'songId = ?',
+        whereArgs: [songId],
+        limit: 1,
+      );
+      if (rows.isEmpty) return null;
+      return (rows.first['positionMs'] as num?)?.toInt();
+    } catch (e) {
+      debugPrint('DBHelper: reading song position failed: $e');
+      return null;
+    }
+  }
+
+  Future<void> clearSongPosition(int songId) async {
+    try {
+      final database = await db;
+      await database.delete('song_positions',
+          where: 'songId = ?', whereArgs: [songId]);
+    } catch (e) {
+      debugPrint('DBHelper: clearing song position failed: $e');
+    }
+  }
+
+  Future<void> clearAllSongPositions() async {
+    try {
+      final database = await db;
+      await database.delete('song_positions');
+    } catch (e) {
+      debugPrint('DBHelper: clearing song positions failed: $e');
+    }
   }
 
   Future<void> updateSongMetadata(Song s) async {

@@ -67,3 +67,22 @@ class EffectivePlaybackSettings {
     return idx < 0 ? '' : normalized.substring(0, idx);
   }
 }
+
+/// Position (ms) to resume a song at, or 0 for "start from the beginning".
+///
+/// A save too close to the start is not worth resuming, a save inside the
+/// last [tailGuardMs] would drop the listener at the end (or on a finished
+/// track), and a position before the intro skip is pointless because the
+/// intro is skipped anyway.
+int resumePositionMs({
+  required int savedMs,
+  required int durationMs,
+  int introSkipMs = 0,
+  int minSavedMs = 3000,
+  int tailGuardMs = 10000,
+}) {
+  if (savedMs < minSavedMs) return 0;
+  if (durationMs > 0 && savedMs > durationMs - tailGuardMs) return 0;
+  if (savedMs <= introSkipMs) return 0;
+  return savedMs;
+}
