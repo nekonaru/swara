@@ -131,6 +131,21 @@ void main() {
     expect(cache.contains('setLastModified(now).catchError'), isTrue);
   });
 
+  test('a snapshot export holds the restore lock, not just waits for it', () {
+    final service = read('lib/services/snapshot_service.dart');
+    final create = service.substring(
+        service.indexOf('Future<SnapshotInfo?> createSnapshot('),
+        service.indexOf('/// Snapshots beyond'));
+    expect(create.contains('_exportExclusive()'), isTrue);
+    // Waiting once let a restore start mid-export and interleave with it.
+    expect(create.contains('await previousRestore.catchError'), isFalse);
+    final helper = service.substring(
+        service.indexOf('Future<String> _exportExclusive()'),
+        service.indexOf('SnapshotInfo? _parse('));
+    expect(helper.contains('_restoreLock = release.future'), isTrue);
+    expect(helper.contains('release.complete()'), isTrue);
+  });
+
   test('merging duplicates keeps the first restored label', () {
     final db = read('lib/services/db_helper.dart');
     final merge = db.substring(db.indexOf('Future<int> mergeSongs('),

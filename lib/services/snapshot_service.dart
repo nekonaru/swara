@@ -60,6 +60,23 @@ class SnapshotService {
     return dir;
   }
 
+  /// Export the library while holding the restore lock.
+  ///
+  /// Waiting for a running restore once is not enough: a restore that starts
+  /// while the export reads the tables would interleave its writes with the
+  /// reads and produce a snapshot that never existed as a whole state.
+  Future<String> _exportExclusive() async {
+    final previousRestore = _restoreLock;
+    final release = Completer<void>();
+    _restoreLock = release.future;
+    try {
+      await previousRestore.catchError((Object _) {});
+      return await BackupService.exportLibrary();
+    } finally {
+      release.complete();
+    }
+  }
+
   SnapshotInfo? _parse(File file) {
     final name = file.path.split(Platform.pathSeparator).last;
     // Anchored: an unanchored match would list files that the read/delete
@@ -164,9 +181,7 @@ class SnapshotService {
       if (await DBHelper.instance.getSongCount() == 0) {
         return null;
       }
-      final previousRestore = _restoreLock;
-      await previousRestore.catchError((Object _) {});
-      final content = await BackupService.exportLibrary();
+      final content = await _exportExclusive();
       final now = DateTime.now();
       String two(int n) => n.toString().padLeft(2, '0');
       final name = 'swara-snapshot-${now.year}${two(now.month)}${two(now.day)}-'
