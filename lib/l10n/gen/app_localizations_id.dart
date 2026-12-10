@@ -2506,4 +2506,28 @@ class AppLocalizationsId extends AppLocalizations {
   String dupMerged(int count) {
     return '$count salinan digabungkan';
   }
+
+  @override
+  String get songStats => 'Statistik';
+
+  @override
+  String songStatsPlays(int count) {
+    return '$count kali diputar';
+  }
+
+  @override
+  String songStatsTime(String time) {
+    return 'Didengar $time';
+  }
+
+  @override
+  String songStatsLast(String date) {
+    return 'Terakhir diputar $date';
+  }
+
+  @override
+  String get songStatsNone => 'Belum ada riwayat mendengarkan';
+
+  @override
+  String get songStatsDaily => '30 hari terakhir';
 }

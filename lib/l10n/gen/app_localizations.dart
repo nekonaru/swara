@@ -4425,6 +4425,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Merged {count} copies'**
   String dupMerged(int count);
+
+  /// No description provided for @songStats.
+  ///
+  /// In en, this message translates to:
+  /// **'Statistics'**
+  String get songStats;
+
+  /// No description provided for @songStatsPlays.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} plays'**
+  String songStatsPlays(int count);
+
+  /// No description provided for @songStatsTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Listened for {time}'**
+  String songStatsTime(String time);
+
+  /// No description provided for @songStatsLast.
+  ///
+  /// In en, this message translates to:
+  /// **'Last played {date}'**
+  String songStatsLast(String date);
+
+  /// No description provided for @songStatsNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No listening history yet'**
+  String get songStatsNone;
+
+  /// No description provided for @songStatsDaily.
+  ///
+  /// In en, this message translates to:
+  /// **'Last 30 days'**
+  String get songStatsDaily;
 }
 
 class _AppLocalizationsDelegate

@@ -2924,5 +2924,26 @@
         "placeholders": {
             "count": {"type": "int"}
         }
-    }
+    },
+    "songStats": "Statistik",
+    "songStatsPlays": "{count} kali diputar",
+    "@songStatsPlays": {
+        "placeholders": {
+            "count": {"type": "int"}
+        }
+    },
+    "songStatsTime": "Didengar {time}",
+    "@songStatsTime": {
+        "placeholders": {
+            "time": {"type": "String"}
+        }
+    },
+    "songStatsLast": "Terakhir diputar {date}",
+    "@songStatsLast": {
+        "placeholders": {
+            "date": {"type": "String"}
+        }
+    },
+    "songStatsNone": "Belum ada riwayat mendengarkan",
+    "songStatsDaily": "30 hari terakhir"
 }

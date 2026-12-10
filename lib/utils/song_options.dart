@@ -21,6 +21,7 @@ import '../services/file_rename_service.dart';
 import '../services/player_service.dart';
 import '../screens/edit_metadata_screen.dart';
 import '../widgets/playback_settings_sheet.dart';
+import 'format.dart';
 
 /// Shared song options menu (bottom sheet) used on all screens.
 ///
@@ -373,6 +374,81 @@ Future<void> showSongOptions(
               );
               if (picked == null || !context.mounted) return;
               await context.read<LibraryProvider>().setRating(song.id, picked);
+            },
+          ),
+          ListTile(
+            leading: const Icon(Icons.insights_outlined),
+            title: Text(AppLocalizations.of(context)!.songStats),
+            onTap: () async {
+              Navigator.pop(ctx);
+              final l = AppLocalizations.of(context)!;
+              final stats =
+                  await DBHelper.instance.getSongListeningStats(song.id);
+              if (!context.mounted) return;
+              final indonesian =
+                  Localizations.localeOf(context).languageCode == 'id';
+              final maxMs = stats.daily30.fold<int>(
+                  0, (m, d) => d.ms > m ? d.ms : m);
+              await showDialog<void>(
+                context: context,
+                builder: (c) => AlertDialog(
+                  title: Text('${l.songStats}: ${song.title}'),
+                  content: stats.plays == 0
+                      ? Text(l.songStatsNone)
+                      : Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(l.songStatsPlays(stats.plays)),
+                            Text(l.songStatsTime(formatDurationLong(
+                                stats.totalMs,
+                                indonesian: indonesian))),
+                            if (stats.lastPlayedAt != null)
+                              Text(l.songStatsLast(
+                                  stats.lastPlayedAt!.split('T').first)),
+                            const SizedBox(height: 12),
+                            Text(l.songStatsDaily,
+                                style: Theme.of(c).textTheme.titleSmall),
+                            const SizedBox(height: 6),
+                            // Tiny bar row instead of a chart dependency.
+                            SizedBox(
+                              height: 48,
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.end,
+                                children: [
+                                  for (final d in stats.daily30)
+                                    Expanded(
+                                      child: Padding(
+                                        padding: const EdgeInsets.symmetric(
+                                            horizontal: 1),
+                                        child: Container(
+                                          height: maxMs == 0
+                                              ? 2
+                                              : (4 + 44 * d.ms / maxMs)
+                                                  .clamp(2.0, 48.0),
+                                          decoration: BoxDecoration(
+                                            color: Theme.of(c)
+                                                .colorScheme
+                                                .primary,
+                                            borderRadius:
+                                                BorderRadius.circular(2),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                  actions: [
+                    TextButton(
+                      onPressed: () => Navigator.pop(c),
+                      child: const Text('OK'),
+                    ),
+                  ],
+                ),
+              );
             },
           ),
           ListTile(

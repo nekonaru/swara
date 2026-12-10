@@ -2508,4 +2508,28 @@ class AppLocalizationsEn extends AppLocalizations {
   String dupMerged(int count) {
     return 'Merged $count copies';
   }
+
+  @override
+  String get songStats => 'Statistics';
+
+  @override
+  String songStatsPlays(int count) {
+    return '$count plays';
+  }
+
+  @override
+  String songStatsTime(String time) {
+    return 'Listened for $time';
+  }
+
+  @override
+  String songStatsLast(String date) {
+    return 'Last played $date';
+  }
+
+  @override
+  String get songStatsNone => 'No listening history yet';
+
+  @override
+  String get songStatsDaily => 'Last 30 days';
 }

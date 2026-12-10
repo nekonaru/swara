@@ -3269,6 +3269,46 @@ class DBHelper {
     return _songsFromRows(rows);
   }
 
+  /// Per-song listening summary for the details sheet: total plays, total
+  /// time, the last stamp and the last 30 days. One query per shape, all
+  /// served by the (songId, timestamp) index.
+  Future<({
+    int plays,
+    int totalMs,
+    String? lastPlayedAt,
+    List<({String day, int ms})> daily30,
+  })> getSongListeningStats(int songId) async {
+    final database = await db;
+    final totals = await database.rawQuery(
+      'SELECT COUNT(*) AS plays, SUM(listenedMs) AS totalMs, '
+      'MAX(timestamp) AS lastTs FROM listening_entries WHERE songId = ?',
+      [songId],
+    );
+    final row = totals.isEmpty ? const <String, Object?>{} : totals.first;
+    final start = DateTime.now().subtract(const Duration(days: 29));
+    String two(int n) => n.toString().padLeft(2, '0');
+    final startDay =
+        '${start.year.toString().padLeft(4, '0')}-${two(start.month)}-${two(start.day)}';
+    final daily = await database.rawQuery(
+      'SELECT substr(timestamp, 1, 10) AS day, SUM(listenedMs) AS ms '
+      'FROM listening_entries WHERE songId = ? AND timestamp >= ? '
+      'GROUP BY day ORDER BY day',
+      [songId, startDay],
+    );
+    return (
+      plays: (row['plays'] as num?)?.toInt() ?? 0,
+      totalMs: (row['totalMs'] as num?)?.toInt() ?? 0,
+      lastPlayedAt: row['lastTs'] as String?,
+      daily30: <({String day, int ms})>[
+        for (final d in daily)
+          (
+            day: (d['day'] as String?) ?? '',
+            ms: (d['ms'] as num?)?.toInt() ?? 0,
+          ),
+      ],
+    );
+  }
+
   // ---------- Labels (v17) ----------
 
   Future<Map<int, String>> getSongLabels() async {
