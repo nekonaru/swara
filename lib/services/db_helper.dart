@@ -1107,6 +1107,7 @@ class DBHelper {
       // as deleteSong. A later song that reuses the id would inherit them.
       batch.delete('song_positions', where: 'songId = ?', whereArgs: [id]);
       batch.delete('replay_gain', where: 'songId = ?', whereArgs: [id]);
+      batch.delete('song_notes', where: 'songId = ?', whereArgs: [id]);
     }
     await batch.commit(noResult: true);
     return ghostIds.length;
@@ -1281,6 +1282,7 @@ class DBHelper {
           // position and ReplayGain.
           'song_positions',
           'replay_gain',
+          'song_notes',
         ]) {
           await txn.delete(table,
               where: 'songId IN ($chunkMarks)', whereArgs: chunkArgs);
@@ -1392,7 +1394,13 @@ class DBHelper {
           );
           keeperHasLabel = true;
         }
-        for (final table in const ['synced_lyrics', 'song_playback_settings']) {
+        for (final table in const [
+          'synced_lyrics',
+          'song_playback_settings',
+          'song_positions',
+          'replay_gain',
+          'song_notes',
+        ]) {
           final hasLocal = await txn.query(table,
               columns: ['songId'],
               where: 'songId = ?',
@@ -1435,6 +1443,7 @@ class DBHelper {
           where: 'songId = ?', whereArgs: [id]);
       await txn.delete('song_positions', where: 'songId = ?', whereArgs: [id]);
       await txn.delete('replay_gain', where: 'songId = ?', whereArgs: [id]);
+      await txn.delete('song_notes', where: 'songId = ?', whereArgs: [id]);
     });
   }
 
@@ -3771,6 +3780,12 @@ class DBHelper {
               where: 'songId = ?', whereArgs: [songId]),
           'playback': await txn.query('song_playback_settings',
               where: 'songId = ?', whereArgs: [songId], limit: 1),
+          'positions': await txn.query('song_positions',
+              where: 'songId = ?', whereArgs: [songId], limit: 1),
+          'replayGain': await txn.query('replay_gain',
+              where: 'songId = ?', whereArgs: [songId], limit: 1),
+          'notes': await txn.query('song_notes',
+              where: 'songId = ?', whereArgs: [songId], limit: 1),
         };
         await txn.insert('trash_songs', {
           'songId': songId,
@@ -3790,6 +3805,15 @@ class DBHelper {
         await txn.delete('song_playback_settings',
             where: 'songId = ?', whereArgs: [songId]);
         await txn.delete('song_labels',
+            where: 'songId = ?', whereArgs: [songId]);
+        // These ride along in the payload now. Leaving the live rows behind
+        // would strand them under the old id when a restore binds to a new
+        // MediaStore id, and let a reused id inherit them.
+        await txn.delete('song_positions',
+            where: 'songId = ?', whereArgs: [songId]);
+        await txn.delete('replay_gain',
+            where: 'songId = ?', whereArgs: [songId]);
+        await txn.delete('song_notes',
             where: 'songId = ?', whereArgs: [songId]);
         // Keep path aliases: they are the bridge that lets an older backup
         // find this row after a rename or a trash/restore cycle.
@@ -3823,6 +3847,9 @@ class DBHelper {
         final lyricsById = <int, Map<String, Object?>>{};
         final bookmarksById = <int, List<Map<String, Object?>>>{};
         final playbackById = <int, Map<String, Object?>>{};
+        final positionsById = <int, Map<String, Object?>>{};
+        final replayGainById = <int, Map<String, Object?>>{};
+        final notesById = <int, Map<String, Object?>>{};
         const chunk = 400;
         for (var off = 0; off < ids.length; off += chunk) {
           final end = off + chunk > ids.length ? ids.length : off + chunk;
@@ -3862,6 +3889,9 @@ class DBHelper {
           await loadList('song_bookmarks', bookmarksById);
           await loadOne('synced_lyrics', lyricsById);
           await loadOne('song_playback_settings', playbackById);
+          await loadOne('song_positions', positionsById);
+          await loadOne('replay_gain', replayGainById);
+          await loadOne('song_notes', notesById);
         }
 
         final batch = txn.batch();
@@ -3877,6 +3907,9 @@ class DBHelper {
             'lyrics': lyricsById[id] != null ? [lyricsById[id]!] : const [],
             'bookmarks': bookmarksById[id] ?? const [],
             'playback': playbackById[id] != null ? [playbackById[id]!] : const [],
+            'positions': positionsById[id] != null ? [positionsById[id]!] : const [],
+            'replayGain': replayGainById[id] != null ? [replayGainById[id]!] : const [],
+            'notes': notesById[id] != null ? [notesById[id]!] : const [],
           };
           batch.insert('trash_songs', {
             'songId': id,
@@ -3891,6 +3924,9 @@ class DBHelper {
             'song_bookmarks',
             'song_playback_settings',
             'song_labels',
+            'song_positions',
+            'replay_gain',
+            'song_notes',
           ]) {
             batch.delete(table, where: 'songId = ?', whereArgs: [id]);
           }
@@ -3969,6 +4005,9 @@ class DBHelper {
         for (final entry in const [
           ('synced_lyrics', 'lyrics'),
           ('song_playback_settings', 'playback'),
+          ('song_positions', 'positions'),
+          ('replay_gain', 'replayGain'),
+          ('song_notes', 'notes'),
         ]) {
           // The trash writers store these as the list of rows a query returns,
           // so accept both shapes. A bare map covers payloads written by
@@ -3983,6 +4022,22 @@ class DBHelper {
             if (item is! Map) continue;
             await txn.insert(entry.$1, remap(item),
                 conflictAlgorithm: ConflictAlgorithm.ignore);
+          }
+        }
+        // Payloads written before these tables rode along in the trash
+        // still have their live rows under the old id. Rebind them to the
+        // resolved target instead of stranding them there.
+        for (final entry in const [
+          ('song_positions', 'positions'),
+          ('replay_gain', 'replayGain'),
+          ('song_notes', 'notes'),
+        ]) {
+          if (payload.containsKey(entry.$2) || target == songId) continue;
+          try {
+            await txn.update(entry.$1, {'songId': target},
+                where: 'songId = ?', whereArgs: [songId]);
+          } catch (_) {
+            // A table an old schema lacks must not break the restore.
           }
         }
         final label = payload['label'] as String?;
@@ -4002,12 +4057,52 @@ class DBHelper {
 
   Future<void> deleteTrashEntry(int songId) async {
     final database = await db;
-    await database.delete('trash_songs',
-        where: 'songId = ?', whereArgs: [songId]);
+    await database.transaction((txn) async {
+      // Payloads from before these tables rode along in the trash left
+      // their live rows behind; a permanent delete must clear them too or
+      // a reused id inherits the position, gain and note. A live song row
+      // with this id means the rows may belong to it now, so leave them.
+      final live = await txn.query('songs',
+          columns: ['id'], where: 'id = ?', whereArgs: [songId], limit: 1);
+      if (live.isEmpty) {
+        for (final table in const [
+          'song_positions',
+          'replay_gain',
+          'song_notes',
+        ]) {
+          await txn.delete(table, where: 'songId = ?', whereArgs: [songId]);
+        }
+      }
+      await txn.delete('trash_songs',
+          where: 'songId = ?', whereArgs: [songId]);
+    });
   }
 
   Future<void> clearTrash() async {
     final database = await db;
-    await database.delete('trash_songs');
+    await database.transaction((txn) async {
+      final rows = await txn.query('trash_songs', columns: ['songId']);
+      final ids = <int>[
+        for (final row in rows)
+          if ((row['songId'] as num?) != null) (row['songId'] as num).toInt(),
+      ];
+      // Same legacy orphan cleanup as deleteTrashEntry, for every entry
+      // whose id no live song uses now.
+      final liveIds = <int>{
+        for (final row in await txn.query('songs', columns: ['id']))
+          if ((row['id'] as num?) != null) (row['id'] as num).toInt(),
+      };
+      for (final table in const [
+        'song_positions',
+        'replay_gain',
+        'song_notes',
+      ]) {
+        for (final id in ids) {
+          if (liveIds.contains(id)) continue;
+          await txn.delete(table, where: 'songId = ?', whereArgs: [id]);
+        }
+      }
+      await txn.delete('trash_songs');
+    });
   }
 }
