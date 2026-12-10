@@ -1791,16 +1791,18 @@ class PlayerService extends ChangeNotifier {
     _suspendAutoActions = false;
     _restoredPositionMs = null;
     _completionHandled = false; // fresh load: completion may fire again
-    try {
-      await _player.play();
-    } catch (e) {
+    // just_audio completes play() only when playback pauses or ends, so
+    // awaiting it here stalls everything below for the whole song. That was
+    // the pause + next bug: the next song audibly played, but the bookkeeping,
+    // the position re-subscription and notifyListeners() never ran, so the UI
+    // kept showing the old title. Start it and report failures without
+    // blocking the rest of the load.
+    unawaited(_player.play().catchError((Object e) {
       if (playGen != _playGeneration || _disposed) return;
       debugPrint('Play failed: $e');
       lastError = '${lookupAppLocalizations(LanguageProvider.instance.locale).corePlayFailed} "${song.title}": $e';
       notifyListeners();
-      return;
-    }
-    if (playGen != _playGeneration || _disposed) return;
+    }));
     _playStartedAt = DateTime.now();
     _accumulatedListenedMs = 0;
     _markSongPlayed(song);

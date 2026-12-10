@@ -1,0 +1,29 @@
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+
+// Guards the pause + next stale title. next() while paused reloads through
+// _playCurrent, which used to await just_audio's play(). That future completes
+// only when playback pauses or ends, so the rest of the load (bookkeeping, the
+// position listener and notifyListeners) was deferred for the whole song while
+// the next song audibly played.
+void main() {
+  String read(String path) =>
+      File(path).readAsStringSync().replaceAll('\r\n', '\n');
+
+  test('a load never awaits the play future that ends with the song', () {
+    final player = read('lib/services/player_service.dart');
+    final load = player.substring(
+        player.indexOf('Future<void> _playCurrent() async {'),
+        player.indexOf('Future<void> togglePlayPause() async {'));
+    expect(load.contains('await _player.play()'), isFalse,
+        reason: 'play() completes on pause or end, so awaiting it froze the UI '
+            'title and the position listener for the whole song');
+    expect(load.contains('unawaited(_player.play().catchError'), isTrue,
+        reason: 'play errors must still reach lastError and the UI');
+    // The final notify must not sit behind the play future.
+    final play = load.indexOf('_player.play()');
+    final notify = load.lastIndexOf('notifyListeners();');
+    expect(play >= 0 && notify > play, isTrue);
+  });
+}
