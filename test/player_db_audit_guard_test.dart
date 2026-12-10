@@ -71,4 +71,14 @@ void main() {
     // The abort restores the audible volume; a bare cancel would not.
     expect(abort >= 0 && abort < release, isTrue);
   });
+
+  test('changing shuffle weights cancels an in-flight crossfade first', () {
+    final player = read('lib/services/player_service.dart');
+    final setter = player.substring(
+        player.indexOf('Future<void> setShuffleWeights('),
+        player.indexOf('/// Weighted random order'));
+    final abort = setter.indexOf('_abortCrossfadeForQueueEdit()');
+    final reorder = setter.indexOf('_shuffledTailAfter');
+    expect(abort >= 0 && abort < reorder, isTrue);
+  });
 }

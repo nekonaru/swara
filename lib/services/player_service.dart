@@ -1667,6 +1667,10 @@ class PlayerService extends ChangeNotifier {
       await prefs.setDouble('shuffle_freshness_v8', _freshnessWeight);
     } catch (_) {}
     if (_shuffle && currentSong != null) {
+      // A fade in flight captured its target slot before the reorder, so it
+      // would land on a different song. Every other order rebuild aborts it
+      // first; do the same here.
+      _abortCrossfadeForQueueEdit();
       _playOrder = _shuffledTailAfter(_playOrder[_posInOrder]);
       _posInOrder = 0;
       queueVersion++;
