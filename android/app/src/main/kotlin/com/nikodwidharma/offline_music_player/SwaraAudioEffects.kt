@@ -315,13 +315,18 @@ class SwaraAudioEffects : FlutterPlugin, MethodChannel.MethodCallHandler {
             return true
         }
         releaseEqualizer()
+        var created: Equalizer? = null
         return try {
             val effect = Equalizer(0, sessionId)
+            created = effect
             effect.enabled = true
             equalizer = effect
             equalizerSessionId = sessionId
             true
         } catch (e: Exception) {
+            // A half attached effect still holds native resources until
+            // released; dropping the reference alone leaks it.
+            try { created?.release() } catch (_: Exception) {}
             equalizer = null
             equalizerSessionId = -1
             false
@@ -344,8 +349,10 @@ class SwaraAudioEffects : FlutterPlugin, MethodChannel.MethodCallHandler {
         if (sessionId <= 0) return false
         if (loudness != null && loudnessSessionId == sessionId) return true
         releaseLoudness()
+        var created: LoudnessEnhancer? = null
         return try {
             val effect = LoudnessEnhancer(sessionId)
+            created = effect
             // +6 dB of target gain, applied to quiet content only.
             effect.setTargetGain(600)
             effect.enabled = true
@@ -353,6 +360,7 @@ class SwaraAudioEffects : FlutterPlugin, MethodChannel.MethodCallHandler {
             loudnessSessionId = sessionId
             true
         } catch (e: Exception) {
+            try { created?.release() } catch (_: Exception) {}
             loudness = null
             loudnessSessionId = -1
             false
@@ -375,8 +383,10 @@ class SwaraAudioEffects : FlutterPlugin, MethodChannel.MethodCallHandler {
         if (sessionId <= 0) return false
         if (bassBoost != null && bassSessionId == sessionId) return true
         releaseBassBoost()
+        var created: android.media.audiofx.BassBoost? = null
         return try {
             val effect = android.media.audiofx.BassBoost(0, sessionId)
+            created = effect
             if (!effect.strengthSupported) {
                 effect.release()
                 return false
@@ -386,6 +396,7 @@ class SwaraAudioEffects : FlutterPlugin, MethodChannel.MethodCallHandler {
             bassSessionId = sessionId
             true
         } catch (e: Exception) {
+            try { created?.release() } catch (_: Exception) {}
             bassBoost = null
             bassSessionId = -1
             false
@@ -407,8 +418,10 @@ class SwaraAudioEffects : FlutterPlugin, MethodChannel.MethodCallHandler {
         if (sessionId <= 0) return false
         if (virtualizer != null && virtualizerSessionId == sessionId) return true
         releaseVirtualizer()
+        var created: android.media.audiofx.Virtualizer? = null
         return try {
             val effect = android.media.audiofx.Virtualizer(0, sessionId)
+            created = effect
             if (!effect.strengthSupported) {
                 effect.release()
                 return false
@@ -418,6 +431,7 @@ class SwaraAudioEffects : FlutterPlugin, MethodChannel.MethodCallHandler {
             virtualizerSessionId = sessionId
             true
         } catch (e: Exception) {
+            try { created?.release() } catch (_: Exception) {}
             virtualizer = null
             virtualizerSessionId = -1
             false
@@ -439,13 +453,16 @@ class SwaraAudioEffects : FlutterPlugin, MethodChannel.MethodCallHandler {
         if (sessionId <= 0) return false
         if (reverb != null && reverbSessionId == sessionId) return true
         releaseReverb()
+        var created: android.media.audiofx.PresetReverb? = null
         return try {
             val effect = android.media.audiofx.PresetReverb(0, sessionId)
+            created = effect
             effect.enabled = true
             reverb = effect
             reverbSessionId = sessionId
             true
         } catch (e: Exception) {
+            try { created?.release() } catch (_: Exception) {}
             reverb = null
             reverbSessionId = -1
             false
