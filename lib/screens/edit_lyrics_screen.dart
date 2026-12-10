@@ -10,6 +10,7 @@ import '../services/db_helper.dart';
 import '../utils/lrc.dart';
 import '../services/lrc_import_service.dart';
 import '../services/player_service.dart';
+import 'lrc_editor_screen.dart';
 
 class EditLyricsScreen extends StatefulWidget {
   final Song song;
@@ -130,71 +131,16 @@ class _EditLyricsScreenState extends State<EditLyricsScreen> {
                 text: line.text))
             .toList();
     if (lines.isEmpty || !mounted) return;
-    final working = List<LrcLine>.of(lines);
-    final l = AppLocalizations.of(context)!;
-    final saved = await showModalBottomSheet<bool>(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setStateSheet) => SafeArea(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Padding(
-                padding: const EdgeInsets.all(16),
-                child: Text(V5.lrcTimeline,
-                    style: Theme.of(ctx).textTheme.titleMedium),
-              ),
-              SizedBox(
-                height: MediaQuery.of(ctx).size.height * 0.5,
-                child: ListView.builder(
-                  itemCount: working.length,
-                  itemBuilder: (context, i) => ListTile(
-                    title: Text(working[i].text),
-                    trailing: Text(
-                      '${working[i].timeMs ~/ 60000}:'
-                      '${((working[i].timeMs ~/ 1000) % 60).toString().padLeft(2, '0')}',
-                    ),
-                    onTap: () {
-                      // Never stamp a line with another song's playhead.
-                      if (PlayerService.instance.currentSong?.id !=
-                          widget.song.id) {
-                        return;
-                      }
-                      final raw = PlayerService.instance.positionForWidget;
-                      final ms = (raw - savedOffset) < 0 ? 0 : raw - savedOffset;
-                      working[i] = LrcLine(timeMs: ms, text: working[i].text);
-                      setStateSheet(() {});
-                    },
-                  ),
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.all(16),
-                child: FilledButton(
-                  onPressed: () => Navigator.pop(ctx, true),
-                  child: Text(l.save),
-                ),
-              ),
-            ],
-          ),
+    await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => LrcEditorScreen(
+          song: widget.song,
+          initialLines: lines,
+          savedOffsetMs: savedOffset,
         ),
       ),
     );
-    if (saved != true) return;
-    String two(int n) => n.toString().padLeft(2, '0');
-    final buffer = StringBuffer();
-    for (final line in working) {
-      final minutes = line.timeMs ~/ 60000;
-      final seconds = (line.timeMs ~/ 1000) % 60;
-      final centis = (line.timeMs % 1000) ~/ 10;
-      buffer.writeln('[${two(minutes)}:${two(seconds)}.${two(centis)}]${line.text}');
-    }
-    final offset = await DBHelper.instance.getSyncedLyricOffset(widget.song.id);
-    await DBHelper.instance.setSyncedLyrics(
-        widget.song.id, buffer.toString(), offsetMs: offset);
-    PlayerService.instance.lyricsRevision.value++;
   }
 
   Future<void> _importLrc() async {

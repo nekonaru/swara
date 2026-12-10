@@ -76,4 +76,19 @@ void main() {
     final settings = read('lib/screens/settings_screen.dart');
     expect(settings.contains('ReplayGainService.instance.setEnabled'), isTrue);
   });
+
+  test('the LRC editor is visual: transport, stamp, nudge, shift, save', () {
+    final screen = read('lib/screens/lrc_editor_screen.dart');
+    expect(screen.contains('Timer.periodic'), isTrue);
+    expect(screen.contains('_stamp('), isTrue);
+    expect(screen.contains('_nudge('), isTrue);
+    expect(screen.contains('shiftLrc('), isTrue);
+    expect(screen.contains('buildLrc('), isTrue);
+    expect(screen.contains('activeLrcIndex('), isTrue);
+    expect(screen.contains('setSyncedLyrics'), isTrue);
+    // The old bottom sheet is gone: the entry button pushes the new screen.
+    final lyrics = read('lib/screens/edit_lyrics_screen.dart');
+    expect(lyrics.contains('LrcEditorScreen('), isTrue);
+    expect(lyrics.contains('showModalBottomSheet<bool>'), isFalse);
+  });
 }

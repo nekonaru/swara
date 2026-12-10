@@ -67,6 +67,21 @@ class V8 {
   static String get replayGainSubtitle => id
       ? 'Redam lagu keras sesuai tag gain di berkas'
       : 'Pull loud songs down to the tagged gain';
+  static String get lrcEditor => id ? 'Editor LRC' : 'LRC editor';
+  static String get lrcPlayToSync => id
+      ? 'Putar lagu ini untuk menyinkronkan baris'
+      : 'Play this song to sync its lines';
+  static String get lrcEditLine => id ? 'Edit baris' : 'Edit line';
+  static String get lrcTimeHint => 'mm:ss.cc';
+  static String get lrcTextHint => id ? 'Teks baris' : 'Line text';
+  static String get lrcTimeInvalid => id ? 'Pakai mm:ss.cc' : 'Use mm:ss.cc';
+  static String get lrcNudgeBack => id ? 'Mundur 0.1 dtk' : '0.1s earlier';
+  static String get lrcNudgeForward => id ? 'Maju 0.1 dtk' : '0.1s later';
+  static String get lrcShiftBack =>
+      id ? 'Geser semua -0.1 dtk' : 'Shift all -0.1s';
+  static String get lrcShiftForward =>
+      id ? 'Geser semua +0.1 dtk' : 'Shift all +0.1s';
+  static String get lrcEmpty => id ? 'Tidak ada baris' : 'No lines yet';
   static String get batchRename =>
       id ? 'Ganti nama massal' : 'Batch rename';
   static String get missingFiles =>

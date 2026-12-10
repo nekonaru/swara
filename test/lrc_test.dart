@@ -81,4 +81,64 @@ void main() {
       expect(lines[0].text, 'Valid');
     });
   });
+
+  group('LRC editor helpers', () {
+    test('buildLrc round trips through parseLrc', () {
+      const lines = [
+        LrcLine(timeMs: 12000, text: 'Hello'),
+        LrcLine(timeMs: 61500, text: 'World'),
+      ];
+      final parsed = parseLrc(buildLrc(lines));
+      expect(parsed.length, 2);
+      expect(parsed[0].timeMs, 12000);
+      expect(parsed[0].text, 'Hello');
+      expect(parsed[1].timeMs, 61500);
+      expect(parsed[1].text, 'World');
+    });
+
+    test('parseLrcTimestamp accepts the editor formats', () {
+      expect(parseLrcTimestamp('00:12.34'), 12340);
+      expect(parseLrcTimestamp('1:02'), 62000);
+      expect(parseLrcTimestamp('01:02:5'), 62500);
+      expect(parseLrcTimestamp(' 01:02.05 '), 62050);
+      expect(parseLrcTimestamp('00:99.00'), isNull);
+      expect(parseLrcTimestamp('abc'), isNull);
+      expect(parseLrcTimestamp(''), isNull);
+    });
+
+    test('shiftLrc clamps at zero and keeps order', () {
+      const lines = [
+        LrcLine(timeMs: 500, text: 'a'),
+        LrcLine(timeMs: 2000, text: 'b'),
+      ];
+      final shifted = shiftLrc(lines, -1000);
+      expect(shifted[0].timeMs, 0);
+      expect(shifted[1].timeMs, 1000);
+      expect(shiftLrc(lines, 100)[1].timeMs, 2100);
+    });
+
+    test('activeLrcIndex finds the line at the playhead', () {
+      const lines = [
+        LrcLine(timeMs: 1000, text: 'a'),
+        LrcLine(timeMs: 2000, text: 'b'),
+        LrcLine(timeMs: 3000, text: 'c'),
+      ];
+      expect(activeLrcIndex(lines, 0), -1);
+      expect(activeLrcIndex(lines, 999), -1);
+      expect(activeLrcIndex(lines, 1000), 0);
+      expect(activeLrcIndex(lines, 2500), 1);
+      expect(activeLrcIndex(lines, 999999), 2);
+      expect(activeLrcIndex(const [], 5000), -1);
+    });
+
+    test('replaceLrcLine updates time and text and clamps', () {
+      const lines = [LrcLine(timeMs: 1000, text: 'a')];
+      final updated = replaceLrcLine(lines, 0, timeMs: -50, text: 'b');
+      expect(updated[0].timeMs, 0);
+      expect(updated[0].text, 'b');
+      // Unchanged fields stay.
+      expect(replaceLrcLine(lines, 0, timeMs: 2000)[0].text, 'a');
+      expect(identical(replaceLrcLine(lines, 5, timeMs: 1), lines), isTrue);
+    });
+  });
 }

@@ -89,3 +89,77 @@ List<LrcLine> parseLrc(String raw) {
   lines.sort((a, b) => a.timeMs.compareTo(b.timeMs));
   return lines;
 }
+
+/// Serialize [lines] back to LRC text (`[mm:ss.cc]text`), one entry per line.
+/// The inverse of [parseLrc] for the timestamp and text fields.
+String buildLrc(List<LrcLine> lines) {
+  String two(int n) => n.toString().padLeft(2, '0');
+  final buffer = StringBuffer();
+  for (final line in lines) {
+    final minutes = line.timeMs ~/ 60000;
+    final seconds = (line.timeMs ~/ 1000) % 60;
+    final centis = (line.timeMs % 1000) ~/ 10;
+    buffer.writeln(
+        '[${two(minutes)}:${two(seconds)}.${two(centis)}]${line.text}');
+  }
+  return buffer.toString();
+}
+
+/// Parse a bare `mm:ss.xx` (or `m:ss`, or `mm:ss:xx`) timestamp to
+/// milliseconds. Used by the editor when a time is typed by hand.
+int? parseLrcTimestamp(String raw) {
+  final match = RegExp(r'^\s*(\d{1,3}):(\d{1,2})(?:[.,:](\d{1,3}))?\s*$')
+      .firstMatch(raw);
+  if (match == null) return null;
+  final minutes = int.parse(match.group(1)!);
+  final seconds = int.parse(match.group(2)!);
+  if (seconds > 59) return null;
+  final frac = match.group(3);
+  final millis = frac == null ? 0 : int.parse('${frac}000'.substring(0, 3));
+  return minutes * 60000 + seconds * 1000 + millis;
+}
+
+/// Shift every timestamp by [deltaMs], clamped at zero. Order is kept even
+/// when a clamp makes two lines share a timestamp, which is legal LRC.
+List<LrcLine> shiftLrc(List<LrcLine> lines, int deltaMs) => [
+      for (final line in lines)
+        LrcLine(
+          timeMs: (line.timeMs + deltaMs).clamp(0, 1 << 30),
+          text: line.text,
+        ),
+    ];
+
+/// Index of the line active at [positionMs]: the last line at or before it,
+/// or -1 before the first timestamp. [lines] must be sorted by time.
+int activeLrcIndex(List<LrcLine> lines, int positionMs) {
+  var low = 0;
+  var high = lines.length - 1;
+  var result = -1;
+  while (low <= high) {
+    final mid = (low + high) >> 1;
+    if (lines[mid].timeMs <= positionMs) {
+      result = mid;
+      low = mid + 1;
+    } else {
+      high = mid - 1;
+    }
+  }
+  return result;
+}
+
+/// Replace one line's timestamp (and optionally its text), returning a new
+/// list. Out of range indices return the list unchanged.
+List<LrcLine> replaceLrcLine(
+  List<LrcLine> lines,
+  int index, {
+  int? timeMs,
+  String? text,
+}) {
+  if (index < 0 || index >= lines.length) return lines;
+  final out = List<LrcLine>.of(lines);
+  out[index] = LrcLine(
+    timeMs: (timeMs ?? out[index].timeMs).clamp(0, 1 << 30),
+    text: text ?? out[index].text,
+  );
+  return out;
+}
