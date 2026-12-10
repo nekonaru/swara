@@ -4401,6 +4401,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Jump over silent stretches while playing'**
   String get settingsSkipSilenceSubtitle;
+
+  /// No description provided for @dupMerge.
+  ///
+  /// In en, this message translates to:
+  /// **'Merge'**
+  String get dupMerge;
+
+  /// No description provided for @dupMergeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Merge duplicates'**
+  String get dupMergeTitle;
+
+  /// No description provided for @dupMergeMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Merge {count} copies into \"{title}\"? Playlists, history, favorites and lyrics are combined, and the other copies move to the trash.'**
+  String dupMergeMessage(int count, String title);
+
+  /// No description provided for @dupMerged.
+  ///
+  /// In en, this message translates to:
+  /// **'Merged {count} copies'**
+  String dupMerged(int count);
 }
 
 class _AppLocalizationsDelegate

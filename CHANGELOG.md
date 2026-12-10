@@ -1,5 +1,14 @@
 # Changelog
 
+## v8.4.0
+
+Next slice of the update plan: merge duplicates, built on the existing duplicate finder and trash.
+
+## New features
+
+- **Merge duplicates.** Fold every copy of a group into one song with a single action. Playlists, listening history, bookmarks, favorites, rating, lyrics, labels and playback settings are combined into the kept song, and existing data is never downgraded.
+- **Undoable by design.** Merged copies move to the trash with their payload, so a merge can be restored like any other trashed song.
+
 ## v8.3.1
 
 Next slice of the update plan: skip silence, on top of the tone effects.

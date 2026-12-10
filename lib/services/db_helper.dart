@@ -1248,6 +1248,126 @@ class DBHelper {
     return deleted;
   }
 
+  /// Fold [duplicateIds] into [keeperId]: links, history, ratings, favorites,
+  /// lyrics and labels move to the keeper (never overwriting better local
+  /// data), then each duplicate goes to the trash so the merge is undoable.
+  /// Returns how many duplicates were merged.
+  Future<int> mergeSongs(int keeperId, List<int> duplicateIds) async {
+    final database = await db;
+    var merged = 0;
+    await database.transaction((txn) async {
+      final keeperRows = await txn.query('songs',
+          where: 'id = ?', whereArgs: [keeperId], limit: 1);
+      if (keeperRows.isEmpty) return;
+      var keeper = Map<String, Object?>.from(keeperRows.first);
+      final keeperLabel = await txn.query('song_labels',
+          where: 'songId = ?', whereArgs: [keeperId], limit: 1);
+      for (final dupId in duplicateIds) {
+        if (dupId == keeperId) continue;
+        final dupRows = await txn.query('songs',
+            where: 'id = ?', whereArgs: [dupId], limit: 1);
+        if (dupRows.isEmpty) continue;
+        final dup = dupRows.first;
+
+        // Link rows with composite keys: copy to the keeper when free, the
+        // leftovers are trashed with the duplicate.
+        for (final table in const ['playlist_songs', 'song_bookmarks']) {
+          for (final row in await txn.query(table,
+              where: 'songId = ?', whereArgs: [dupId])) {
+            final copy = Map<String, Object?>.from(row)..['songId'] = keeperId;
+            await txn.insert(table, copy,
+                conflictAlgorithm: ConflictAlgorithm.ignore);
+          }
+        }
+        // Rows with their own id keep it: re-point instead of copying.
+        for (final table in const [
+          'listening_entries',
+          'metadata_history',
+          'song_path_aliases',
+        ]) {
+          try {
+            await txn.update(table, {'songId': keeperId},
+                where: 'songId = ?', whereArgs: [dupId]);
+          } catch (_) {
+            // A table that an old schema lacks must not break the merge.
+          }
+        }
+
+        // Fill the keeper's gaps, never downgrade what it already has.
+        final updates = <String, Object?>{};
+        void fill(String column) {
+          final local = keeper[column];
+          final incoming = dup[column];
+          final isEmpty = local == null || (local is String && local.isEmpty);
+          final hasIncoming =
+              incoming != null && !(incoming is String && incoming.isEmpty);
+          if (isEmpty && hasIncoming) updates[column] = incoming;
+        }
+
+        fill('title');
+        fill('artist');
+        fill('album');
+        fill('genre');
+        fill('region');
+        fill('albumArtPath');
+        fill('albumArtUrl');
+        fill('lyrics');
+        if ((keeper['isFavorite'] ?? 0) != 1 && (dup['isFavorite'] ?? 0) == 1) {
+          updates['isFavorite'] = 1;
+        }
+        if (((keeper['rating'] as num?) ?? 0) <
+            ((dup['rating'] as num?) ?? 0)) {
+          updates['rating'] = dup['rating'];
+        }
+        final localLast = keeper['lastPlayedAt'] as String?;
+        final dupLast = dup['lastPlayedAt'] as String?;
+        if (dupLast != null &&
+            (localLast == null || dupLast.compareTo(localLast) > 0)) {
+          updates['lastPlayedAt'] = dupLast;
+        }
+        if (updates.isNotEmpty) {
+          await txn.update('songs', updates,
+              where: 'id = ?', whereArgs: [keeperId]);
+          keeper.addAll(updates);
+        }
+
+        // One-to-one extras: keep the keeper's, take the duplicate's only
+        // when the keeper has none.
+        final dupLabel = await txn.query('song_labels',
+            where: 'songId = ?', whereArgs: [dupId], limit: 1);
+        if (keeperLabel.isEmpty &&
+            dupLabel.isNotEmpty &&
+            ((dupLabel.first['label'] as String?) ?? '').isNotEmpty) {
+          await txn.insert(
+            'song_labels',
+            {'songId': keeperId, 'label': dupLabel.first['label']},
+            conflictAlgorithm: ConflictAlgorithm.replace,
+          );
+        }
+        for (final table in const ['synced_lyrics', 'song_playback_settings']) {
+          final hasLocal = await txn.query(table,
+              columns: ['songId'],
+              where: 'songId = ?',
+              whereArgs: [keeperId],
+              limit: 1);
+          if (hasLocal.isNotEmpty) continue;
+          final incoming = await txn.query(table,
+              where: 'songId = ?', whereArgs: [dupId], limit: 1);
+          if (incoming.isEmpty) continue;
+          final copy = Map<String, Object?>.from(incoming.first)
+            ..['songId'] = keeperId;
+          await txn.insert(table, copy,
+              conflictAlgorithm: ConflictAlgorithm.ignore);
+        }
+
+        // Trash the duplicate: its payload stays restorable, and what was
+        // already moved to the keeper is not lost if it is restored.
+        if (await _moveSongToTrashInTxn(txn, dupId)) merged++;
+      }
+    });
+    return merged;
+  }
+
   Future<void> deleteSong(int id) async {
     final database = await db;
     // One transaction so a crash between deletes cannot leave a half-deleted

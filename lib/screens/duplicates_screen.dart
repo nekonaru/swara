@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 import '../models/song.dart';
 import '../providers/library_provider.dart';
 import '../providers/playlist_provider.dart';
+import '../services/db_helper.dart';
 import '../services/player_service.dart';
 import '../services/recovery_service.dart';
 import '../services/snapshot_service.dart';
@@ -455,6 +456,62 @@ class _DuplicatesScreenState extends State<DuplicatesScreen> {
     }
   }
 
+  // Fold every other copy of one group into the first one. Unlike delete,
+  // nothing is lost: playlists, history, favorites, rating and lyrics are
+  // combined, and the copies go to the trash so it stays undoable.
+  Future<void> _mergeGroup(List<Song> members) async {
+    if (members.length < 2 || _working) return;
+    final keeper = members.first;
+    final duplicates = members.skip(1).toList();
+    final l10n = AppLocalizations.of(context)!;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(l10n.dupMergeTitle),
+        content: Text(l10n.dupMergeMessage(duplicates.length, keeper.title)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(l10n.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(l10n.dupMerge),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    setState(() => _working = true);
+    try {
+      final merged = await DBHelper.instance
+          .mergeSongs(keeper.id, [for (final s in duplicates) s.id]);
+      if (!mounted) return;
+      await context.read<LibraryProvider>().loadFromDb();
+      if (!mounted) return;
+      await context.read<PlaylistProvider>().load();
+      if (!mounted) return;
+      setState(() {
+        _working = false;
+        // The merged ids no longer exist in the library.
+        _selectedIds.clear();
+      });
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(
+            duration: const Duration(seconds: 2),
+            content: Text(l10n.dupMerged(merged))));
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _working = false);
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(
+            duration: const Duration(seconds: 2),
+            content: Text(l10n.dupDeleteFailed(e.toString()))));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
@@ -561,6 +618,15 @@ class _DuplicatesScreenState extends State<DuplicatesScreen> {
                             trailing: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
+                                if (members.length > 1)
+                                  IconButton(
+                                    tooltip: l10n.dupMerge,
+                                    icon: const Icon(Icons.merge_type,
+                                        size: 20),
+                                    onPressed: _working
+                                        ? null
+                                        : () => _mergeGroup(members),
+                                  ),
                                 Chip(label: Text(l10n.dupKeepOne)),
                                 Icon(expanded
                                     ? Icons.expand_less

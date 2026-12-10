@@ -2492,4 +2492,20 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get settingsSkipSilenceSubtitle =>
       'Jump over silent stretches while playing';
+
+  @override
+  String get dupMerge => 'Merge';
+
+  @override
+  String get dupMergeTitle => 'Merge duplicates';
+
+  @override
+  String dupMergeMessage(int count, String title) {
+    return 'Merge $count copies into \"$title\"? Playlists, history, favorites and lyrics are combined, and the other copies move to the trash.';
+  }
+
+  @override
+  String dupMerged(int count) {
+    return 'Merged $count copies';
+  }
 }

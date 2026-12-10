@@ -2909,5 +2909,20 @@
     "eqReverbHall": "Hall",
     "eqReverbPlate": "Plate",
     "settingsSkipSilence": "Skip silence",
-    "settingsSkipSilenceSubtitle": "Jump over silent stretches while playing"
+    "settingsSkipSilenceSubtitle": "Jump over silent stretches while playing",
+    "dupMerge": "Merge",
+    "dupMergeTitle": "Merge duplicates",
+    "dupMergeMessage": "Merge {count} copies into \"{title}\"? Playlists, history, favorites and lyrics are combined, and the other copies move to the trash.",
+    "@dupMergeMessage": {
+        "placeholders": {
+            "count": {"type": "int"},
+            "title": {"type": "String"}
+        }
+    },
+    "dupMerged": "Merged {count} copies",
+    "@dupMerged": {
+        "placeholders": {
+            "count": {"type": "int"}
+        }
+    }
 }

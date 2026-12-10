@@ -1,5 +1,14 @@
 # Changelog
 
+## v8.4.0
+
+Potongan berikutnya dari rancangan update: gabungkan duplikat, dibangun di atas pencari duplikat dan trash yang sudah ada.
+
+## Fitur baru
+
+- **Gabungkan duplikat.** Satukan semua salinan dalam satu grup menjadi satu lagu dengan satu aksi. Playlist, riwayat mendengarkan, bookmark, favorit, rating, lirik, label dan pengaturan pemutaran digabung ke lagu yang dipertahankan, dan data yang sudah ada tidak pernah diturunkan.
+- **Bisa dibatalkan sejak desain.** Salinan yang digabung pindah ke trash bersama payload-nya, jadi penggabungan bisa dipulihkan seperti lagu trash lainnya.
+
 ## v8.3.1
 
 Potongan berikutnya dari rancangan update: lewati keheningan, di atas efek nada.

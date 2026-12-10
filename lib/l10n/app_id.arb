@@ -2909,5 +2909,20 @@
     "eqReverbHall": "Aula",
     "eqReverbPlate": "Plate",
     "settingsSkipSilence": "Lewati keheningan",
-    "settingsSkipSilenceSubtitle": "Lompati bagian hening saat memutar"
+    "settingsSkipSilenceSubtitle": "Lompati bagian hening saat memutar",
+    "dupMerge": "Gabungkan",
+    "dupMergeTitle": "Gabungkan duplikat",
+    "dupMergeMessage": "Gabungkan {count} salinan ke \"{title}\"? Playlist, riwayat, favorit dan lirik digabung, dan salinan lain dipindah ke trash.",
+    "@dupMergeMessage": {
+        "placeholders": {
+            "count": {"type": "int"},
+            "title": {"type": "String"}
+        }
+    },
+    "dupMerged": "{count} salinan digabungkan",
+    "@dupMerged": {
+        "placeholders": {
+            "count": {"type": "int"}
+        }
+    }
 }

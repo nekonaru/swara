@@ -2490,4 +2490,20 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String get settingsSkipSilenceSubtitle =>
       'Lompati bagian hening saat memutar';
+
+  @override
+  String get dupMerge => 'Gabungkan';
+
+  @override
+  String get dupMergeTitle => 'Gabungkan duplikat';
+
+  @override
+  String dupMergeMessage(int count, String title) {
+    return 'Gabungkan $count salinan ke \"$title\"? Playlist, riwayat, favorit dan lirik digabung, dan salinan lain dipindah ke trash.';
+  }
+
+  @override
+  String dupMerged(int count) {
+    return '$count salinan digabungkan';
+  }
 }
