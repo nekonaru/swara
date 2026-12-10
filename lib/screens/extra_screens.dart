@@ -893,21 +893,31 @@ class _FolderSongsScreenState extends State<_FolderSongsScreen> {
       _scanTotal = targets.length;
     });
     const batchSize = 5;
-    for (int i = 0; i < targets.length; i += batchSize) {
-      // Stop before the next batch starts. The batch already in flight
-      // completes and keeps its results, because enrichSong stores each
-      // song as it finishes.
-      if (_scanCancelRequested) break;
-      final batch = targets.skip(i).take(batchSize);
-      await Future.wait(batch.map((s) => MetadataService.instance.enrichSong(s)));
-      if (mounted) setState(() => _scanProgress += batch.length);
+    try {
+      for (int i = 0; i < targets.length; i += batchSize) {
+        // Stop before the next batch starts. The batch already in flight
+        // completes and keeps its results, because enrichSong stores each
+        // song as it finishes.
+        if (_scanCancelRequested) break;
+        final batch = targets.skip(i).take(batchSize);
+        await Future.wait(batch.map((s) => MetadataService.instance.enrichSong(s)));
+        if (mounted) setState(() => _scanProgress += batch.length);
+      }
+    } catch (e) {
+      // A failing batch must not leave the screen stuck in the scanning
+      // state: fall through to the summary and reset below.
+      debugPrint('Folder scan failed: $e');
     }
     // Captured before the flag is cleared below, so the message can tell a
     // user stop apart from a scan that ran to the end.
     final cancelled = _scanCancelRequested;
     if (mounted) {
       final lib = context.read<LibraryProvider>();
-      await lib.loadFromDb();
+      try {
+        await lib.loadFromDb();
+      } catch (e) {
+        debugPrint('Folder reload after scan failed: $e');
+      }
       if (!mounted) return;
       final updatedIds = _localSongs.map((s) => s.id).toSet();
       setState(() {

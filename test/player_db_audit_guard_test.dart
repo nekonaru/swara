@@ -91,4 +91,13 @@ void main() {
     expect(jump.contains('headerExtent + index *'), isTrue);
     expect(screen.contains('key: _headerKey'), isTrue);
   });
+
+  test('a failing folder scan batch does not wedge the scanning state', () {
+    final screen = read('lib/screens/extra_screens.dart');
+    final scan = screen.substring(
+        screen.indexOf('Future<void> _scanThisFolder('),
+        screen.indexOf('String _sortLabel(_SongSortOption'));
+    expect(scan.contains('Folder scan failed'), isTrue);
+    expect(scan.contains('Folder reload after scan failed'), isTrue);
+  });
 }
