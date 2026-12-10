@@ -443,20 +443,4 @@ class LibraryScanner {
     final name = filePath.replaceAll('\\', '/').split('/').last.toLowerCase();
     return '$name|${durationMs ~/ 2000}';
   }
-
-  /// Unique list of folders where music files were found, for the "Song Folders" feature
-  Future<List<String>> listMusicFolders() async {
-    final all = await DBHelper.instance.getAllSongs();
-    final folders = <String>{};
-    for (final s in all) {
-      folders.add(folderOf(s.filePath));
-    }
-    return folders.toList()..sort();
-  }
-
-  Future<List<Song>> getSongsInFolder(String folderPath) async {
-    final all = await DBHelper.instance.getAllSongs();
-    // Append a trailing '/' so '/storage/Music' never matches '/storage/Music2'
-    return all.where((s) => s.filePath.startsWith('$folderPath/')).toList();
-  }
 }

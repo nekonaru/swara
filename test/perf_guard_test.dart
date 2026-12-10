@@ -173,5 +173,12 @@ void main() {
       expect(load.contains('getSyncedLyrics('), isFalse,
           reason: 'two queries against the same row are two round trips');
     });
+
+    test('the scanner keeps no dead folder helpers', () {
+      final scanner = read('lib/services/library_scanner.dart');
+      // Nothing calls them: the folder screen uses one paged query instead.
+      expect(scanner.contains('listMusicFolders()'), isFalse);
+      expect(scanner.contains('getSongsInFolder('), isFalse);
+    });
   });
 }
