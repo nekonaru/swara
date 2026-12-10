@@ -67,7 +67,7 @@
 | **Aksi notifikasi** | Mulai timer tidur 15 menit, tandai favorit, atau lompat 10 detik mundur dan maju langsung dari notifikasi media |
 | **Acak dan ulangi** | Acak, ulangi mati / semua / satu lagu, plus sleep timer berdasarkan durasi atau jumlah lagu |
 | **Mini player** | Selalu terlihat di setiap halaman dengan garis progres langsung; pengatur kecepatan dan pitch ada di layar pemutar |
-| **Lewati 10 detik** | Tombol seek maju dan mundur yang didedikasikan di layar Now Playing |
+| **Lewati 10 detik** | Lompat mundur dan maju dari notifikasi media, tombol headset dan Android Auto |
 | **Detail lagu** | Tahan lama lagu mana pun untuk artis, album, genre, format, durasi, ukuran, path file, dan jumlah diputar |
 | **Pengaturan pemutaran** | Penyesuaian volume serta titik lewati intro/outro per lagu dan per folder, diwariskan dari default folder |
 | **Acak pintar** | Mengutamakan lagu yang jarang diputar dan lama tidak diputar |

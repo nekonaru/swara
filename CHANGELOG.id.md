@@ -1,5 +1,29 @@
 # Changelog
 
+## v8.7.2
+
+Rilis patch dengan pemutar yang didesain ulang dan perbaikan dari audit pemutaran serta performa.
+
+## Fitur baru
+
+- **Tata letak pemutar lebih rapi.** Transport dipusatkan pada tombol putar/jeda besar. Acak, ulangi, favorit, sleep timer dan antrean ada di satu baris sekunder, dan menu More menyimpan sisanya.
+- **Lembar sleep timer berbagian.** Preset cepat, durasi kustom dan jadwal harian dikelompokkan dalam bagian yang jelas.
+
+## Peningkatan
+
+- **Pop-up A-Z hanya huruf.** Gelembung tidak lagi mewarisi garis bawah dari gaya teks sekitarnya.
+- **Sekali baca per kolom Song.** Song.fromMap membaca setiap kolom teks satu kali.
+- **Tanpa rebuild label tidur saat menganggur.** Label tidur melewati rebuild saat tidak ada timer berjalan.
+- **Indeks per id dipertahankan.** Patch baris di tempat tidak lagi membuang indeks id lagu.
+- **Helper mati dibuang.** Helper folder yang tidak terpakai hilang dari scanner.
+
+## Perbaikan bug
+
+- **Judul mengikuti lagu berikutnya.** Jeda lalu berikutnya tidak lagi menyisakan judul lama saat lagu berikutnya diputar, karena future play() tidak lagi ditunggu.
+- **Await yang sama di jalur resume dan crossfade.** Jalur resume dan loop crossfade tidak lagi menunggu future play.
+- **Pembacaan MediaQuery di rel A-Z.** Rel membaca MediaQuery di didChangeDependencies, bukan initState.
+- **Tata letak lembar tidur.** Assertion debug dan overflow teks 2x di layar kecil diperbaiki.
+
 ## v8.7.1
 
 Rilis patch dengan sembilan perbaikan dari audit pemutaran dan pustaka.

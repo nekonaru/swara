@@ -67,7 +67,7 @@
 | **Notification actions** | Start a 15 minute sleep timer, favorite the current song, or jump 10 seconds back and forward directly from the media notification |
 | **Shuffle and repeat** | Shuffle, repeat off / all / one, plus sleep timer by duration or song count |
 | **Mini player** | Always visible on every page with a live progress line; playback speed and pitch control on the player screen |
-| **Skip 10 seconds** | Dedicated seek-back and seek-forward buttons on the Now Playing screen |
+| **Skip 10 seconds** | Seek back and forward from the media notification, headset buttons and Android Auto |
 | **Song details** | Long-press any song for artist, album, genre, format, duration, size, file path and play count |
 | **Playback settings** | Per-song and per-folder volume trim plus skip intro/outro points, inherited from folder defaults |
 | **Smart shuffle** | Biases playback toward rarely played and long unplayed songs |

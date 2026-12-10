@@ -1,5 +1,29 @@
 # Changelog
 
+## v8.7.2
+
+Patch release with the redesigned player and fixes from a playback and performance audit.
+
+## New features
+
+- **Tidier player layout.** The transport is centered on a large play/pause button. Shuffle, repeat, favorite, sleep timer and queue sit in one secondary row, and the More menu keeps everything else.
+- **Sleep timer sheet in sections.** Quick presets, custom duration and the daily schedule are grouped into clear sections.
+
+## Improvements
+
+- **A-Z popup is just the letter.** The bubble no longer inherits an underline from the surrounding text style.
+- **One read per Song column.** Song.fromMap reads each text column once.
+- **No idle sleep rebuilds.** The sleep label skips rebuilds while no timer runs.
+- **By-id index kept.** In-place row patches no longer drop the song id index.
+- **Dead helpers removed.** Unused folder helpers are gone from the scanner.
+
+## Bug fixes
+
+- **Title follows the next song.** Pause then next no longer leaves the old title while the next song plays, because the play() future is no longer awaited.
+- **Same await on resume and crossfade.** The resume path and the crossfade loop no longer block on the play future.
+- **A-Z rail MediaQuery read.** The rail reads MediaQuery in didChangeDependencies instead of initState.
+- **Sleep sheet layout.** Fixed a debug assertion and 2x text overflows on a small screen.
+
 ## v8.7.1
 
 Patch release with nine fixes from a playback and library audit.
