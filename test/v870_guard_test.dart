@@ -109,4 +109,18 @@ void main() {
     final insights = read('lib/screens/insights_screen.dart');
     expect(insights.contains('WrappedScreen()'), isTrue);
   });
+
+  test('backups can be encrypted and stay importable either way', () {
+    final crypto = read('lib/utils/backup_crypto.dart');
+    expect(crypto.contains('GCMBlockCipher'), isTrue);
+    expect(crypto.contains('PBKDF2KeyDerivator'), isTrue);
+    expect(crypto.contains('Random.secure()'), isTrue);
+    final backup = read('lib/services/backup_service.dart');
+    expect(backup.contains('_decryptEntry'), isTrue);
+    expect(backup.contains('isEncryptedBackup'), isTrue);
+    expect(backup.contains('_encryptBackupEntry'), isTrue);
+    final settings = read('lib/screens/settings_screen.dart');
+    expect(settings.contains('BackupPasswordWrong'), isTrue);
+    expect(settings.contains('BackupPasswordRequired'), isTrue);
+  });
 }

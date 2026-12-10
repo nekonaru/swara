@@ -95,6 +95,18 @@ class V8 {
   static String get wrappedTopGenres => id ? 'Genre teratas' : 'Top genres';
   static String get wrappedBusiestDay => id ? 'Hari tersibuk' : 'Busiest day';
   static String get wrappedTopHour => id ? 'Jam favorit' : 'Favorite hour';
+  static String get backupPassword =>
+      id ? 'Kata sandi cadangan' : 'Backup password';
+  static String get backupPasswordHint => id
+      ? 'Opsional: mengenkripsi cadangan dengan kata sandi'
+      : 'Optional: encrypt the backup with a password';
+  static String get backupPasswordOptional =>
+      id ? 'Isi hanya untuk cadangan terenkripsi' : 'Fill only for an encrypted backup';
+  static String get backupPasswordRequired => id
+      ? 'Cadangan ini terenkripsi, masukkan kata sandinya'
+      : 'This backup is encrypted, enter its password';
+  static String get backupPasswordWrong =>
+      id ? 'Kata sandi salah' : 'Wrong password';
   static String get batchRename =>
       id ? 'Ganti nama massal' : 'Batch rename';
   static String get missingFiles =>

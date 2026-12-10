@@ -9,6 +9,7 @@ import 'package:sqflite/sqflite.dart';
 
 import '../models/song.dart';
 import '../utils/backup_paths.dart';
+import '../utils/backup_crypto.dart';
 import '../widgets/song_art_image.dart';
 import '../providers/language_provider.dart';
 import '../services/art_cache_service.dart';
@@ -57,6 +58,21 @@ Map<String, dynamic> _decodeBackup(String rawJson) {
 
 // Encode the export payload off the main isolate as well.
 String _encodeBackup(Map<String, dynamic> payload) => jsonEncode(payload);
+
+// Top level so they can run on a background isolate: PBKDF2 with many
+// iterations would otherwise freeze the UI for seconds.
+String _encryptBackupEntry((String, String) args) =>
+    encryptBackup(args.$1, args.$2);
+
+({String? text, String? error}) _decryptBackupEntry((String, String) args) {
+  try {
+    return (text: decryptBackup(args.$1, args.$2), error: null);
+  } on BackupPasswordRequired {
+    return (text: null, error: 'required');
+  } on BackupPasswordWrong {
+    return (text: null, error: 'wrong');
+  }
+}
 
 /// Canonical path key for cross-device matching. IDs from MediaStore are not
 /// stable, so the path (with a basename + duration fallback) is the identity.
@@ -161,7 +177,7 @@ class BackupService {
   // The reads run inside one transaction so the exported snapshot is
   // consistent: writes cannot interleave between the favorites read and
   // the history read.
-  static Future<String> exportLibrary({String? backupName}) async {
+  static Future<String> exportLibrary({String? backupName, String? password}) async {
     // Preferences are bundled so a reinstall can restore the user's tunings
     // (EQ curves, crossfade, speeds, theme) along with the library data.
     final prefs = await SharedPreferences.getInstance();
@@ -408,7 +424,11 @@ class BackupService {
     }
     payload['identityAliases'] = identityAliases;
     payload['songs'] = songsJson;
-    return compute(_encodeBackup, payload);
+    final encoded = await compute(_encodeBackup, payload);
+    // Optional password: the envelope runs in an isolate because the key
+    // derivation is deliberately expensive.
+    if (password == null || password.isEmpty) return encoded;
+    return compute(_encryptBackupEntry, (encoded, password));
   }
 
   static const String kLastExportPrefKey = 'backup_last_export_at';
@@ -545,14 +565,30 @@ class BackupService {
   // may run at a time. A second call waits for the first instead of racing it.
   static Future<void> _importChain = Future<void>.value();
 
-  static Future<BackupImportResult> importLibrary(String rawJson) {
-    final next = _importChain.then((_) => _importLibrary(rawJson));
+  static Future<BackupImportResult> importLibrary(String rawJson,
+      {String? password}) {
+    final next =
+        _importChain.then((_) => _importLibrary(rawJson, password: password));
     _importChain = next.then((_) {}, onError: (Object _) {});
     return next;
   }
 
-  static Future<BackupImportResult> _importLibrary(String rawJson) async {
-    final decoded = await compute(_decodeBackup, rawJson);
+  /// Unwrap an encrypted envelope before decoding. Plain backups pass
+  /// through untouched, so old exports keep importing.
+  static Future<String> _decryptEntry(String raw, String? password) async {
+    if (!isEncryptedBackup(raw)) return raw;
+    final result = await compute(_decryptBackupEntry, (raw, password ?? ''));
+    if (result.error == 'required') throw const BackupPasswordRequired();
+    if (result.error != null || result.text == null) {
+      throw const BackupPasswordWrong();
+    }
+    return result.text!;
+  }
+
+  static Future<BackupImportResult> _importLibrary(String rawJson,
+      {String? password}) async {
+    final decrypted = await _decryptEntry(rawJson, password);
+    final decoded = await compute(_decodeBackup, decrypted);
     // Reject backups from a newer format instead of silently restoring a
     // shape this build does not understand.
     final versionRaw = decoded['version'];

@@ -56,6 +56,7 @@ dependencies:
   # Audio focus events (calls, Assistant, other media apps). Already bundled
   # through just_audio; declared directly because PlayerService listens to it.
   audio_session: ^0.1.25
+  pointycastle: ^4.0.0
 
 dev_dependencies:
   flutter_test:

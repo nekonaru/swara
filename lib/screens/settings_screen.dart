@@ -22,6 +22,7 @@ import '../services/update_service.dart';
 import '../l10n/v5_strings.dart';
 import '../l10n/v6_strings.dart';
 import '../l10n/v8_strings.dart';
+import '../utils/backup_crypto.dart';
 import 'v5_extras_screen.dart';
 import '../services/equalizer_service.dart';
 import '../services/eq_profile_service.dart';
@@ -541,14 +542,29 @@ class _SettingsScreenState extends State<SettingsScreen> {
     if (_busyData) return;
     try {
       final nameController = TextEditingController();
+      final passwordController = TextEditingController();
       final l10nBefore = AppLocalizations.of(context)!;
       final named = await showDialog<bool>(
         context: context,
         builder: (ctx) => AlertDialog(
           title: Text(V8.backupName),
-          content: TextField(
-            controller: nameController,
-            decoration: InputDecoration(labelText: V8.backupName),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: nameController,
+                decoration: InputDecoration(labelText: V8.backupName),
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                controller: passwordController,
+                obscureText: true,
+                decoration: InputDecoration(
+                  labelText: V8.backupPassword,
+                  helperText: V8.backupPasswordHint,
+                ),
+              ),
+            ],
           ),
           actions: [
             TextButton(
@@ -564,12 +580,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
       );
       if (named != true || !mounted) {
         nameController.dispose();
+        passwordController.dispose();
         return;
       }
       setState(() => _busyData = true);
       final backupName = nameController.text.trim();
+      final password = passwordController.text;
       nameController.dispose();
-      final json = await BackupService.exportLibrary(backupName: backupName);
+      passwordController.dispose();
+      final json = await BackupService.exportLibrary(
+          backupName: backupName, password: password);
       if (!mounted) return;
       setState(() => _busyData = false);
       final l10n = AppLocalizations.of(context)!;
@@ -637,6 +657,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   // Ask for pasted JSON, offer a paste-from-clipboard button, then import.
   Future<void> _importData() async {
     final controller = TextEditingController();
+    final passwordController = TextEditingController();
     final l10n = AppLocalizations.of(context)!;
     final pasted = await showDialog<String>(
       context: context,
@@ -657,6 +678,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   decoration: InputDecoration(
                     hintText: l10n.dataImportHint,
                     border: const OutlineInputBorder(),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: passwordController,
+                  obscureText: true,
+                  decoration: InputDecoration(
+                    labelText: V8.backupPassword,
+                    helperText: V8.backupPasswordOptional,
                   ),
                 ),
               ],
@@ -718,7 +748,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ],
       ),
     );
+    final importPassword = passwordController.text;
     controller.dispose();
+    passwordController.dispose();
     if (!mounted) return;
     if (pasted == null || pasted.isEmpty) return;
     // Same cap as the file path: an unbounded paste is decoded and held in
@@ -750,7 +782,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
     setState(() => _busyData = true);
     try {
-      final result = await BackupService.importLibrary(pasted);
+      final result =
+          await BackupService.importLibrary(pasted, password: importPassword);
       if (!mounted) return;
       // Refresh library views so restored favorites show up at once.
       try {
@@ -830,6 +863,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
       }
       if (skipped.isNotEmpty) summary.write(' ${skipped.toString()}');
       _showSnack(summary.toString());
+    } on BackupPasswordRequired {
+      if (!mounted) return;
+      setState(() => _busyData = false);
+      _showSnack(V8.backupPasswordRequired);
+    } on BackupPasswordWrong {
+      if (!mounted) return;
+      setState(() => _busyData = false);
+      _showSnack(V8.backupPasswordWrong);
     } catch (e) {
       if (!mounted) return;
       setState(() => _busyData = false);
