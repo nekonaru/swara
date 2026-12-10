@@ -1,3 +1,5 @@
+import 'dart:collection';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:swara/models/song.dart';
 
@@ -156,8 +158,7 @@ void main() {
   // rejects it with a FormatException. The DB loaders must therefore skip
   // such rows (see DBHelper._songsFromRows) instead of letting one bad row
   // blank the whole library. These tests pin that contract.
-  group('Song.fromMap rejects corrupt rows', () {
-    test('throws FormatException on empty filePath', () {
+  group('Song.fromMap rejects corrupt rows', () {    test('throws FormatException on empty filePath', () {
       final Map<String, dynamic> map = makeSong(null).toMap();
       map['filePath'] = '';
       expect(() => Song.fromMap(map), throwsFormatException);
@@ -175,4 +176,40 @@ void main() {
       expect(Song.fromMap(map).filePath, '/storage/emulated/0/Music/song.mp3');
     });
   });
+
+  // Every text column used to be looked up twice (once to test, once to take
+  // the value). One read per column keeps a library load from touching the
+  // map twice per row.
+  group('Song.fromMap reads each column once', () {
+    test('title, artist and album are not looked up twice', () {
+      final reads = <String, int>{};
+      final map = _CountingMap(<String, dynamic>{
+        ...makeSong(null).toMap(),
+        'title': 'T',
+        'artist': 'A',
+        'album': 'B',
+      }, reads);
+      final song = Song.fromMap(map);
+      expect(song.title, 'T');
+      expect(song.artist, 'A');
+      expect(song.album, 'B');
+      expect(reads['title'], 1);
+      expect(reads['artist'], 1);
+      expect(reads['album'], 1);
+    });
+  });
+}
+
+/// Counts how often each key is read from the wrapped map.
+class _CountingMap extends MapView<String, dynamic> {
+  _CountingMap(super.map, this.reads);
+
+  final Map<String, int> reads;
+
+  @override
+  dynamic operator [](Object? key) {
+    final name = key?.toString() ?? '';
+    reads[name] = (reads[name] ?? 0) + 1;
+    return super[key];
+  }
 }

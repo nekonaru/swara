@@ -121,18 +121,16 @@ class Song {
     if (rawAdded is String && rawAdded.isNotEmpty) {
       parsedAddedAt = DateTime.tryParse(rawAdded);
     }
+    // One column read each: the fallback used to look the same key up twice.
+    final title = _readString(map, 'title');
+    final artist = _readString(map, 'artist');
+    final album = _readString(map, 'album');
     return Song(
       id: rawId,
       filePath: rawPath,
-      title: _readString(map, 'title')?.isNotEmpty == true
-          ? _readString(map, 'title')!
-          : 'Unknown Title',
-      artist: _readString(map, 'artist')?.isNotEmpty == true
-          ? _readString(map, 'artist')!
-          : 'Unknown Artist',
-      album: _readString(map, 'album')?.isNotEmpty == true
-          ? _readString(map, 'album')!
-          : 'Unknown Album',
+      title: title?.isNotEmpty == true ? title! : 'Unknown Title',
+      artist: artist?.isNotEmpty == true ? artist! : 'Unknown Artist',
+      album: album?.isNotEmpty == true ? album! : 'Unknown Album',
         genre: _readString(map, 'genre'),
         region: _readString(map, 'region'),
         albumArtPath: _readString(map, 'albumArtPath'),
