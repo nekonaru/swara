@@ -31,6 +31,10 @@ class PlayerService extends ChangeNotifier {
   // global. Every volume write goes through _setVol, keeping all fade curves
   // intact while the trim multiplies the final level.
   final Map<int, double> _trimByPlayer = <int, double>{};
+  // Bumped on every trim reset (new track load or settings reload). A
+  // ReplayGain scan that finishes after its reset must not multiply the
+  // fresh trim: the gain belongs to the previous load.
+  final Map<int, int> _trimGenerationByPlayer = <int, int>{};
   // Which song is loaded into each player. A settings reload must re-resolve
   // the trim for both players, not copy the current song's value onto the
   // standby player that is still holding the next song.
@@ -54,12 +58,29 @@ class PlayerService extends ChangeNotifier {
           Song(id: 0, filePath: '', title: '', artist: '', album: '');
       _trimByPlayer[_player.hashCode] =
           settingsFor(primarySong).volumeMultiplier;
+      _bumpTrimGeneration(_player);
       final standby = _crossfadePlayer;
+      Song? standbySong;
       if (standby != null) {
-        final standbySong =
+        standbySong =
             _songByPlayer[standby.hashCode] ?? currentSong ?? primarySong;
         _trimByPlayer[standby.hashCode] =
             settingsFor(standbySong).volumeMultiplier;
+        _bumpTrimGeneration(standby);
+      }
+      // The reset above drops any ReplayGain factor the loaded songs were
+      // carrying. Reapply it for the songs actually loaded in each player
+      // before the volume below reads the trim, or a settings edit would
+      // silently cancel ReplayGain until the next track.
+      final loadedPrimary = _songByPlayer[_player.hashCode];
+      if (loadedPrimary != null) {
+        await _applyReplayGain(loadedPrimary, _player);
+      }
+      if (standby != null) {
+        final loadedStandby = _songByPlayer[standby.hashCode];
+        if (loadedStandby != null) {
+          await _applyReplayGain(loadedStandby, standby);
+        }
       }
       // Apply the new trim to the audible player immediately, keeping fade
       // state intact by routing through the normal volume chain.
@@ -98,10 +119,16 @@ class PlayerService extends ChangeNotifier {
     }
   }
 
+  void _bumpTrimGeneration(AudioPlayer player) {
+    final key = player.hashCode;
+    _trimGenerationByPlayer[key] = (_trimGenerationByPlayer[key] ?? 0) + 1;
+  }
+
   /// Apply the trim for the track loaded into [player], if any.
   void applyTrimToPlayer(AudioPlayer player, Song song) {
     _songByPlayer[player.hashCode] = song;
     _trimByPlayer[player.hashCode] = settingsFor(song).volumeMultiplier;
+    _bumpTrimGeneration(player);
   }
 
   /// Pull the loaded track down by its ReplayGain tag, when enabled.
@@ -112,9 +139,15 @@ class PlayerService extends ChangeNotifier {
   /// trim, so it can never accumulate across songs on one player.
   Future<void> _applyReplayGain(Song song, AudioPlayer target) async {
     if (!ReplayGainService.instance.enabled) return;
+    final key = target.hashCode;
+    final generation = _trimGenerationByPlayer[key] ?? 0;
     final gainDb = await ReplayGainService.instance.gainFor(song);
     if (gainDb == null || gainDb >= 0) return;
-    final key = target.hashCode;
+    // A skip or settings reload during the scan reset the trim for this
+    // player. Multiplying now would stack this song's gain onto the next
+    // song (or apply it twice on a repeat of the same song).
+    if ((_trimGenerationByPlayer[key] ?? 0) != generation) return;
+    if (!identical(_songByPlayer[key], song)) return;
     _trimByPlayer[key] =
         (_trimByPlayer[key] ?? 1.0) * replayGainMultiplier(gainDb);
   }
@@ -813,6 +846,7 @@ class PlayerService extends ChangeNotifier {
     _crossfadePlayer = null;
     if (standby != null) {
       _trimByPlayer.remove(standby.hashCode);
+      _trimGenerationByPlayer.remove(standby.hashCode);
       _songByPlayer.remove(standby.hashCode);
       _lastEffectEmit.remove(standby.hashCode);
     }
