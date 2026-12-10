@@ -25,9 +25,13 @@ class ReplayGainService {
   bool _enabled = false;
   bool get enabled => _enabled;
 
-  // songId -> scan result. A null-valued entry is never stored: "scanned,
-  // no tag" is an entry with hasTag false.
-  final Map<int, ReplayGainEntry> _cache = <int, ReplayGainEntry>{};
+  // songId -> (filePath, scan result). The path rides along because a
+  // MediaStore id can be reused by a different file in the same session:
+  // keying on the id alone would hand the old song's gain to the new one.
+  // A null-valued entry is never stored: "scanned, no tag" is an entry
+  // with hasTag false.
+  final Map<int, (String, ReplayGainEntry)> _cache =
+      <int, (String, ReplayGainEntry)>{};
   Future<void>? _loadFuture;
 
   Future<void> _ensureLoaded() => _loadFuture ??= _load();
@@ -58,12 +62,14 @@ class ReplayGainService {
   Future<double?> gainFor(Song song) async {
     if (song.id <= 0 || song.filePath.isEmpty) return null;
     final cached = _cache[song.id];
-    if (cached != null) return cached.hasTag ? cached.gainDb : null;
+    if (cached != null && cached.$1 == song.filePath) {
+      return cached.$2.hasTag ? cached.$2.gainDb : null;
+    }
     await _ensureLoaded();
     try {
       final stored = await DBHelper.instance.getReplayGain(song.id);
       if (stored != null) {
-        _cache[song.id] = stored;
+        _cache[song.id] = (song.filePath, stored);
         return stored.hasTag ? stored.gainDb : null;
       }
       final bytes = <int>[];
@@ -75,7 +81,7 @@ class ReplayGainService {
       final entry =
           ReplayGainEntry(hasTag: gain != null, gainDb: gain ?? 0);
       await DBHelper.instance.saveReplayGain(song.id, gain);
-      _cache[song.id] = entry;
+      _cache[song.id] = (song.filePath, entry);
       return gain;
     } catch (e) {
       // Unreadable file or corrupt tag: do not cache, a later play retries.
