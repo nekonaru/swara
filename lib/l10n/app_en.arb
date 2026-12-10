@@ -2945,5 +2945,9 @@
         }
     },
     "songStatsNone": "No listening history yet",
-    "songStatsDaily": "Last 30 days"
+    "songStatsDaily": "Last 30 days",
+    "playlistCoverMenu": "Change cover",
+    "playlistCoverResetMenu": "Reset cover",
+    "playlistCoverUpdated": "Cover updated",
+    "playlistNoArt": "No song in this playlist has artwork"
 }

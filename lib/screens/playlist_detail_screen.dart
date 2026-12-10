@@ -18,6 +18,7 @@ import 'spotify_export_screen.dart';
 import '../widgets/az_scrollbar.dart';
 import '../widgets/entrance_fade.dart';
 import '../widgets/playing_indicator.dart';
+import '../widgets/song_art_image.dart';
 
 enum _PlsSortOption { custom, titleAZ, titleZA, artistAZ }
 
@@ -231,6 +232,69 @@ class _PlaylistDetailScreenState extends State<PlaylistDetailScreen> {
   // Merge songs from another playlist into this one.
   // Only songs not already present are added (checked via songsIn),
   // so the target never gets duplicates. Shows a summary snackbar.
+  // Bumped after a cover change so the header art widget, which resolves its
+  // file once, is rebuilt with a new key.
+  int _coverRevision = 0;
+
+  Future<void> _pickCover() async {
+    final l = AppLocalizations.of(context)!;
+    final withArt = _songs
+        .where((s) => (s.albumArtPath ?? '').isNotEmpty)
+        .toList();
+    if (withArt.isEmpty) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(
+            duration: const Duration(seconds: 2),
+            content: Text(l.playlistNoArt)));
+      return;
+    }
+    final picked = await showModalBottomSheet<Song>(
+      context: context,
+      showDragHandle: true,
+      builder: (ctx) => ListView.builder(
+        shrinkWrap: true,
+        itemCount: withArt.length,
+        itemBuilder: (_, i) {
+          final song = withArt[i];
+          return ListTile(
+            leading: SongArtImage(
+              song: song,
+              width: 44,
+              height: 44,
+              fit: BoxFit.cover,
+              cacheWidth: 88,
+              fallback: const Icon(Icons.music_note),
+            ),
+            title:
+                Text(song.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+            subtitle: Text(song.artist,
+                maxLines: 1, overflow: TextOverflow.ellipsis),
+            onTap: () => Navigator.pop(ctx, song),
+          );
+        },
+      ),
+    );
+    if (picked == null || !mounted) return;
+    final art = picked.albumArtPath;
+    if (art == null) return;
+    final saved = await PlaylistArtService.setManualCover(widget.playlistId, art);
+    if (!mounted) return;
+    setState(() => _coverRevision++);
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(
+          duration: const Duration(seconds: 2),
+          content:
+              Text(saved == null ? l.dataFailedGeneric : l.playlistCoverUpdated)));
+  }
+
+  Future<void> _resetCover() async {
+    await PlaylistArtService.clearManualCover(widget.playlistId);
+    if (!mounted) return;
+    setState(() => _coverRevision++);
+  }
+
   Future<void> _mergeFromOther() async {
     final prov = context.read<PlaylistProvider>();
     try {
@@ -448,6 +512,8 @@ class _PlaylistDetailScreenState extends State<PlaylistDetailScreen> {
             tooltip: AppLocalizations.of(context)!.moreOptions,
             onSelected: (action) {
               if (action == 'merge') _mergeFromOther();
+              if (action == 'cover') _pickCover();
+              if (action == 'coverReset') _resetCover();
               if (action == 'spotify') {
                 Navigator.push(
                   context,
@@ -465,6 +531,15 @@ class _PlaylistDetailScreenState extends State<PlaylistDetailScreen> {
                 value: 'merge',
                 child:
                     Text(AppLocalizations.of(context)!.mergeMenu),
+              ),
+              PopupMenuItem(
+                value: 'cover',
+                child: Text(AppLocalizations.of(context)!.playlistCoverMenu),
+              ),
+              PopupMenuItem(
+                value: 'coverReset',
+                child:
+                    Text(AppLocalizations.of(context)!.playlistCoverResetMenu),
               ),
               PopupMenuItem(
                 value: 'spotify',
@@ -492,6 +567,8 @@ class _PlaylistDetailScreenState extends State<PlaylistDetailScreen> {
                   padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
                   child: Center(
                     child: _PlaylistHeaderArt(
+                        key: ValueKey(
+                            'playlist_art_${widget.playlistId}_$_coverRevision'),
                         playlistId: widget.playlistId),
                   ),
                 ),
@@ -721,7 +798,7 @@ class _PlaylistDetailScreenState extends State<PlaylistDetailScreen> {
 class _PlaylistHeaderArt extends StatefulWidget {
   final int playlistId;
 
-  const _PlaylistHeaderArt({required this.playlistId});
+  const _PlaylistHeaderArt({super.key, required this.playlistId});
 
   @override
   State<_PlaylistHeaderArt> createState() => _PlaylistHeaderArtState();

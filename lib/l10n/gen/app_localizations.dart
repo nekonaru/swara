@@ -4461,6 +4461,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Last 30 days'**
   String get songStatsDaily;
+
+  /// No description provided for @playlistCoverMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'Change cover'**
+  String get playlistCoverMenu;
+
+  /// No description provided for @playlistCoverResetMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset cover'**
+  String get playlistCoverResetMenu;
+
+  /// No description provided for @playlistCoverUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'Cover updated'**
+  String get playlistCoverUpdated;
+
+  /// No description provided for @playlistNoArt.
+  ///
+  /// In en, this message translates to:
+  /// **'No song in this playlist has artwork'**
+  String get playlistNoArt;
 }
 
 class _AppLocalizationsDelegate

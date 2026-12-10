@@ -49,6 +49,10 @@ class PlaylistArtService {
 
   static String _fileName(int playlistId) => 'playlist_art_$playlistId.jpg';
 
+  // A user-chosen cover lives beside the collage and always wins over it.
+  static String _manualFileName(int playlistId) =>
+      'playlist_art_${playlistId}_manual.jpg';
+
   static Future<Directory?> _artDir() async {
     try {
       var base = _docsPath;
@@ -81,6 +85,12 @@ class PlaylistArtService {
     try {
       final dir = await _artDir();
       if (dir == null) return null;
+      // A chosen cover always wins over the generated collage.
+      final manual = File(p.join(dir.path, _manualFileName(playlistId)));
+      if (await manual.exists() && await manual.length() > 0) {
+        _existingArtCache[playlistId] = manual;
+        return manual;
+      }
       final file = File(p.join(dir.path, _fileName(playlistId)));
       final resolved =
           await file.exists() && await file.length() > 0 ? file : null;
@@ -100,6 +110,12 @@ class PlaylistArtService {
       final dir = await _artDir();
       if (dir == null) return null;
       final outFile = File(p.join(dir.path, _fileName(playlistId)));
+      // A chosen cover is never replaced by a rebuild.
+      final manualFile = File(p.join(dir.path, _manualFileName(playlistId)));
+      if (await manualFile.exists() && await manualFile.length() > 0) {
+        _existingArtCache[playlistId] = manualFile;
+        return manualFile;
+      }
 
       // Collect up to 4 songs with a readable local cover file.
       final sources = <Song>[];
@@ -251,6 +267,67 @@ class PlaylistArtService {
       return img.copyResize(decoded, width: width, height: height);
     } catch (_) {
       return null;
+    }
+  }
+
+  /// Use [sourceArtPath] as the playlist cover instead of the collage.
+  /// Returns the stored file, or null on failure. Never throws.
+  static Future<File?> setManualCover(
+      int playlistId, String sourceArtPath) async {
+    try {
+      final dir = await _artDir();
+      if (dir == null) return null;
+      final jpg = await Isolate.run(() => _renderManual(sourceArtPath));
+      if (jpg == null || jpg.isEmpty) return null;
+      final out = File(p.join(dir.path, _manualFileName(playlistId)));
+      final temp = File(
+          '${out.path}.${DateTime.now().microsecondsSinceEpoch}.part');
+      try {
+        await temp.writeAsBytes(jpg, flush: true);
+        await temp.rename(out.path);
+      } catch (_) {
+        try {
+          if (await temp.exists()) await temp.delete();
+        } catch (_) {
+          // Best effort.
+        }
+        return null;
+      }
+      _existingArtCache[playlistId] = out;
+      try {
+        FileImage(out).evict();
+      } catch (_) {
+        // Best effort.
+      }
+      return out;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static Uint8List? _renderManual(String path) {
+    final source = _decodeSized(File(path), artSize, artSize);
+    if (source == null) return null;
+    return img.encodeJpg(source, quality: 88);
+  }
+
+  /// Drop the chosen cover so the collage is used (and rebuilt) again.
+  static Future<void> clearManualCover(int playlistId) async {
+    _existingArtCache.remove(playlistId);
+    try {
+      final dir = await _artDir();
+      if (dir == null) return;
+      final file = File(p.join(dir.path, _manualFileName(playlistId)));
+      if (await file.exists()) {
+        await file.delete();
+        try {
+          FileImage(file).evict();
+        } catch (_) {
+          // Best effort.
+        }
+      }
+    } catch (_) {
+      // Best effort only.
     }
   }
 }

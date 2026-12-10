@@ -2532,4 +2532,16 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get songStatsDaily => 'Last 30 days';
+
+  @override
+  String get playlistCoverMenu => 'Change cover';
+
+  @override
+  String get playlistCoverResetMenu => 'Reset cover';
+
+  @override
+  String get playlistCoverUpdated => 'Cover updated';
+
+  @override
+  String get playlistNoArt => 'No song in this playlist has artwork';
 }

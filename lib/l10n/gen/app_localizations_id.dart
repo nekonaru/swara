@@ -2530,4 +2530,17 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get songStatsDaily => '30 hari terakhir';
+
+  @override
+  String get playlistCoverMenu => 'Ganti sampul';
+
+  @override
+  String get playlistCoverResetMenu => 'Atur ulang sampul';
+
+  @override
+  String get playlistCoverUpdated => 'Sampul diperbarui';
+
+  @override
+  String get playlistNoArt =>
+      'Tidak ada lagu di playlist ini yang punya sampul';
 }

@@ -2945,5 +2945,9 @@
         }
     },
     "songStatsNone": "Belum ada riwayat mendengarkan",
-    "songStatsDaily": "30 hari terakhir"
+    "songStatsDaily": "30 hari terakhir",
+    "playlistCoverMenu": "Ganti sampul",
+    "playlistCoverResetMenu": "Atur ulang sampul",
+    "playlistCoverUpdated": "Sampul diperbarui",
+    "playlistNoArt": "Tidak ada lagu di playlist ini yang punya sampul"
 }

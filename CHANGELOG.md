@@ -1,5 +1,14 @@
 # Changelog
 
+## v8.6.0
+
+Next slice of the update plan: a playlist cover you choose yourself.
+
+## New features
+
+- **Choose a playlist cover.** Pick any song's artwork from the playlist menu and it becomes the cover, rendered square at 400 px. The automatic collage is still the default and comes back with Reset cover.
+- **The chosen cover wins.** It is never overwritten by a collage rebuild, and it survives restarts.
+
 ## v8.5.0
 
 Next slice of the update plan: per-song statistics.

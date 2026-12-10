@@ -1,5 +1,14 @@
 # Changelog
 
+## v8.6.0
+
+Potongan berikutnya dari rancangan update: sampul playlist yang Anda pilih sendiri.
+
+## Fitur baru
+
+- **Pilih sampul playlist.** Pilih artwork lagu mana pun dari menu playlist dan itu menjadi sampulnya, dirender persegi 400 px. Kolase otomatis tetap menjadi default dan kembali lewat Atur ulang sampul.
+- **Sampul pilihan selalu menang.** Tidak pernah ditimpa oleh rebuild kolase, dan bertahan setelah restart.
+
 ## v8.5.0
 
 Potongan berikutnya dari rancangan update: statistik per lagu.
