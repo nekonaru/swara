@@ -139,6 +139,33 @@ class PlayerService extends ChangeNotifier {
   // chosen rate survives an app restart instead of resetting to 1.0.
   static const String _prefsSpeedKey = 'playbackSpeed';
   static const String _prefsPitchKey = 'playbackPitch';
+  static const String _prefsSkipSilenceKey = 'skipSilence';
+  // Android-only (just_audio): jump over silent stretches.
+  bool _skipSilence = false;
+  bool get skipSilence => _skipSilence;
+
+  Future<void> setSkipSilence(bool value) async {
+    _skipSilence = value;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool(_prefsSkipSilenceKey, value);
+    } catch (e) {
+      debugPrint('Skip silence save failed: $e');
+    }
+    await _applySkipSilence(_player);
+    final standby = _crossfadePlayer;
+    if (standby != null) await _applySkipSilence(standby);
+    notifyListeners();
+  }
+
+  Future<void> _applySkipSilence(AudioPlayer target) async {
+    try {
+      await target.setSkipSilenceEnabled(_skipSilence);
+    } catch (e) {
+      // Not every platform or device supports it; playback is unaffected.
+      debugPrint('Skip silence unavailable: $e');
+    }
+  }
   // Resume playback state, so a cold start can restore paused at the same
   // minute:second the user left the app at. The queue is stored as the play
   // order song ids, which covers shuffle order as well.
@@ -692,6 +719,8 @@ class PlayerService extends ChangeNotifier {
   Future<void> _syncSpeedPitch(AudioPlayer target) async {
     await target.setSpeed(_speed);
     await target.setPitch(_pitch);
+    // Re-applied per load: a new source resets the skip-silence flag.
+    await _applySkipSilence(target);
   }
 
   /// Replace the queue entry for [source] with a rebuilt Song (for example
@@ -861,8 +890,7 @@ class PlayerService extends ChangeNotifier {
           await prefs.setBool(_prefsShuffleKey, legacy);
         }
       }
-      final savedRepeat = prefs.getInt(_prefsRepeatModeKey);
-      if (savedRepeat != null) {
+      final savedRepeat = prefs.getInt(_prefsRepeatModeKey);      if (savedRepeat != null) {
         _repeatMode = SwaraRepeatMode.values[
             savedRepeat.clamp(0, SwaraRepeatMode.values.length - 1)];
       } else {
@@ -873,6 +901,7 @@ class PlayerService extends ChangeNotifier {
           await prefs.setInt(_prefsRepeatModeKey, legacy);
         }
       }
+      _skipSilence = prefs.getBool(_prefsSkipSilenceKey) ?? false;
       unawaited(refreshPlaybackSettings());
     } catch (e) {
       debugPrint('Player settings load failed: $e');

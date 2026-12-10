@@ -4389,6 +4389,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Plate'**
   String get eqReverbPlate;
+
+  /// No description provided for @settingsSkipSilence.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip silence'**
+  String get settingsSkipSilence;
+
+  /// No description provided for @settingsSkipSilenceSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Jump over silent stretches while playing'**
+  String get settingsSkipSilenceSubtitle;
 }
 
 class _AppLocalizationsDelegate

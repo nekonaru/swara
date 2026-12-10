@@ -2907,5 +2907,7 @@
     "eqReverbOff": "Mati",
     "eqReverbRoom": "Ruangan",
     "eqReverbHall": "Aula",
-    "eqReverbPlate": "Plate"
+    "eqReverbPlate": "Plate",
+    "settingsSkipSilence": "Lewati keheningan",
+    "settingsSkipSilenceSubtitle": "Lompati bagian hening saat memutar"
 }

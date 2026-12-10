@@ -1,5 +1,13 @@
 # Changelog
 
+## v8.3.1
+
+Potongan berikutnya dari rancangan update: lewati keheningan, di atas efek nada.
+
+## Fitur baru
+
+- **Lewati keheningan.** Pemutaran melompati bagian hening, membantu untuk podcast, rekaman live, dan audiobook. Toggle di Pengaturan; pilihannya disimpan dan diterapkan ulang di setiap lagu serta setelah restart.
+
 ## v8.3.0
 
 Bagian pertama dari rancangan update besar: efek nada native di atas equalizer. Semua lokal, tanpa izin baru.

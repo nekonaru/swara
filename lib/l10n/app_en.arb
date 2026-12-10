@@ -2907,5 +2907,7 @@
     "eqReverbOff": "Off",
     "eqReverbRoom": "Room",
     "eqReverbHall": "Hall",
-    "eqReverbPlate": "Plate"
+    "eqReverbPlate": "Plate",
+    "settingsSkipSilence": "Skip silence",
+    "settingsSkipSilenceSubtitle": "Jump over silent stretches while playing"
 }

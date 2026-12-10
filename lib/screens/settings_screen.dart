@@ -1332,6 +1332,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ],
             ),
           ),
+          SwitchListTile(
+            title: Text(l10n.settingsSkipSilence),
+            subtitle: Text(l10n.settingsSkipSilenceSubtitle),
+            secondary: const Icon(Icons.fast_forward_outlined),
+            value: PlayerService.instance.skipSilence,
+            onChanged: (v) => setState(() {
+              PlayerService.instance.setSkipSilence(v);
+            }),
+          ),
           const Divider(),
 
           // -- EQUALIZER --

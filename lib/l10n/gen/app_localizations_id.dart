@@ -2483,4 +2483,11 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get eqReverbPlate => 'Plate';
+
+  @override
+  String get settingsSkipSilence => 'Lewati keheningan';
+
+  @override
+  String get settingsSkipSilenceSubtitle =>
+      'Lompati bagian hening saat memutar';
 }

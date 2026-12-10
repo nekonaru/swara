@@ -2485,4 +2485,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get eqReverbPlate => 'Plate';
+
+  @override
+  String get settingsSkipSilence => 'Skip silence';
+
+  @override
+  String get settingsSkipSilenceSubtitle =>
+      'Jump over silent stretches while playing';
 }

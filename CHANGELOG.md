@@ -1,5 +1,13 @@
 # Changelog
 
+## v8.3.1
+
+Next slice of the update plan: skip silence, on top of the tone effects.
+
+## New features
+
+- **Skip silence.** Playback jumps over silent stretches, which helps with podcasts, live recordings and audiobooks. Toggle in Settings; the choice is saved and re-applied on every track and after a restart.
+
 ## v8.3.0
 
 First slice of the big update plan: native tone effects on top of the equalizer. All local, no new permission.
