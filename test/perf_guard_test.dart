@@ -180,5 +180,16 @@ void main() {
       expect(scanner.contains('listMusicFolders()'), isFalse);
       expect(scanner.contains('getSongsInFolder('), isFalse);
     });
+
+    test('the sleep countdown label skips rebuilds with no timer', () {
+      final player = read('lib/screens/player_screen.dart');
+      final start = player.indexOf('class _SleepCountdownLabelState');
+      final state = player.substring(
+          start, player.indexOf('Widget build(BuildContext context)', start));
+      expect(state.contains('if (!has && !_showing) return;'), isTrue,
+          reason: 'the player notifies constantly, the label must not '
+              'rebuild for every notification while no timer runs');
+      expect(state.contains('if (mounted) setState(() {});'), isFalse);
+    });
   });
 }

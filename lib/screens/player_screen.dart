@@ -1898,10 +1898,16 @@ class _SleepCountdownLabel extends StatefulWidget {
 class _SleepCountdownLabelState extends State<_SleepCountdownLabel> {
   final _player = PlayerService.instance;
   Timer? _ticker;
+  // Whether the last build showed a label. The player notifies often (every
+  // position commit, volume step, favourite toggle); with no sleep timer
+  // running there is nothing this label could change, so those notifications
+  // skip the rebuild entirely.
+  bool _showing = false;
 
   @override
   void initState() {
     super.initState();
+    _showing = _hasLabel;
     _player.addListener(_onPlayerChanged);
     _updateTicker();
   }
@@ -1913,11 +1919,18 @@ class _SleepCountdownLabelState extends State<_SleepCountdownLabel> {
     super.dispose();
   }
 
+  bool get _hasLabel =>
+      _player.sleepTimerRemaining != null || _player.sleepSongsRemaining != null;
+
   // Refresh the label on player changes and start or stop the ticker
   // so it only runs while a time based sleep timer is active.
   void _onPlayerChanged() {
     _updateTicker();
-    if (mounted) setState(() {});
+    if (!mounted) return;
+    final has = _hasLabel;
+    if (!has && !_showing) return;
+    _showing = has;
+    setState(() {});
   }
 
   void _updateTicker() {
@@ -1928,6 +1941,8 @@ class _SleepCountdownLabelState extends State<_SleepCountdownLabel> {
         if (_player.sleepTimerEndTime == null) {
           _ticker?.cancel();
           _ticker = null;
+          setState(() {});
+          return;
         }
         setState(() {});
       });
