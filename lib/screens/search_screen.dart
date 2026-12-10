@@ -107,6 +107,20 @@ class _SearchScreenState extends State<SearchScreen> {
     }.toList()
       ..sort((a, b) => b.compareTo(a));
     _labelOptions = lib.labels.values.toSet().toList()..sort();
+    // A saved filter can outlive its option: a rescan renames genres, songs
+    // are deleted, or a backup restore replaces labels. DropdownButton
+    // asserts when its value is not exactly one of the items, so reset the
+    // filter here. Runs before the post frame re-search, so results and
+    // dropdowns stay in step.
+    if (_genreFilter != null && !_genreOptions.contains(_genreFilter)) {
+      _genreFilter = null;
+    }
+    if (_yearFilter != null && !_yearOptions.contains(_yearFilter)) {
+      _yearFilter = null;
+    }
+    if (_labelFilter != null && !_labelOptions.contains(_labelFilter)) {
+      _labelFilter = null;
+    }
   }
 
   // Multi-select state for song results, mirrors library_screen pattern.
