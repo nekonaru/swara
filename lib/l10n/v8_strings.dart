@@ -51,6 +51,18 @@ class V8 {
       id ? 'Mundur 10 detik' : 'Rewind 10 seconds';
   static String get notificationForward =>
       id ? 'Maju 10 detik' : 'Forward 10 seconds';
+  static String get eqProfiles =>
+      id ? 'Profil folder dan genre' : 'Folder and genre profiles';
+  static String get eqProfilesSubtitle => id
+      ? 'Terapkan profil EQ otomatis saat lagu mulai diputar'
+      : 'Apply an EQ profile automatically when a song starts';
+  static String get eqProfileNoSong =>
+      id ? 'Putar lagu dulu untuk membuat profil' : 'Play a song first to create a profile';
+  static String eqProfileForFolder(String name) =>
+      id ? 'Pakai untuk folder $name' : 'Use for folder $name';
+  static String eqProfileForGenre(String name) =>
+      id ? 'Pakai untuk genre $name' : 'Use for genre $name';
+  static String get eqProfileSaved => id ? 'Profil tersimpan' : 'Profile saved';
   static String get batchRename =>
       id ? 'Ganti nama massal' : 'Batch rename';
   static String get missingFiles =>

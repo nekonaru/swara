@@ -18,6 +18,7 @@ import 'services/audio_enhancements_service.dart';
 import 'services/extra_features_service.dart';
 import 'services/spotify_service.dart';
 import 'services/equalizer_service.dart';
+import 'services/eq_profile_service.dart';
 import 'services/loudness_service.dart';
 import 'services/permission_service.dart';
 import 'services/snapshot_service.dart';
@@ -558,10 +559,23 @@ Future<bool> _bootApp({
         return true;
       }
     }(),
+    () async {
+      // Folder and genre EQ profiles plus their master switch.
+      try {
+        await EqProfileService.instance.load();
+      } catch (e) {
+        debugPrint('EQ profile load failed: $e');
+      }
+    }(),
     // No artificial floor here. The native splash and SplashScreen's own
     // entrance already carry the brand moment; waiting 600 ms on every warm
     // launch only delayed the first usable screen.
   ]);
+  // Every track start re-applies the matching EQ profile (or the global
+  // preset). Wired after boot so the theme is loaded when it first fires.
+  PlayerService.instance.onTrackStarted = (song) {
+    unawaited(EqProfileService.instance.applyForSong(song, themeProvider));
+  };
   return results[6] as bool? ?? true;
 }
 

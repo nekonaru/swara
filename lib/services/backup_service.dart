@@ -316,6 +316,7 @@ class BackupService {
     final artistRows = await v8db.query('artist_profiles');
     final labelColorRows = await v8db.query('label_colors');
     final metadataRows = await v8db.query('metadata_history', limit: 500);
+    final eqProfileRows = await v8db.query('eq_profiles');
     final v8 = {
       'notes': [
         for (final row in noteRows)
@@ -358,6 +359,14 @@ class BackupService {
             'oldValue': row['oldValue'] ?? '',
             'newValue': row['newValue'] ?? '',
             'changedAt': row['changedAt'] ?? '',
+          },
+      ],
+      'eqProfiles': [
+        for (final row in eqProfileRows)
+          {
+            'scope': row['scope'] ?? '',
+            'key': row['profileKey'] ?? '',
+            'preset': row['preset'] ?? '',
           },
       ],
     };
@@ -1497,6 +1506,23 @@ class BackupService {
             'newValue': item['newValue'] ?? '',
             'changedAt': item['changedAt'] ?? DateTime.now().toIso8601String(),
           });
+        }
+
+        for (final item in (v8Raw['eqProfiles'] as List? ?? const [])) {
+          if (item is! Map) continue;
+          final scope = (item['scope'] as String?) ?? '';
+          final key = (item['key'] as String?) ?? '';
+          final preset = (item['preset'] as String?) ?? '';
+          if ((scope != 'folder' && scope != 'genre') ||
+              key.isEmpty ||
+              preset.isEmpty) {
+            continue;
+          }
+          await v8db.insert(
+            'eq_profiles',
+            {'scope': scope, 'profileKey': key, 'preset': preset},
+            conflictAlgorithm: ConflictAlgorithm.ignore,
+          );
         }
       }
     } catch (_) {

@@ -1,10 +1,17 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import '../utils/motion.dart';
 import 'package:provider/provider.dart';
 import 'package:swara/l10n/gen/app_localizations.dart';
+import '../l10n/v8_strings.dart';
+import '../models/eq_preset.dart';
 import '../providers/theme_provider.dart';
 import '../services/audio_enhancements_service.dart';
+import '../services/eq_profile_service.dart';
 import '../services/equalizer_service.dart';
+import '../services/player_service.dart';
+import '../utils/playback_settings.dart';
 
 const List<String> kEqualizerPresets = [
   'Flat',
@@ -168,6 +175,131 @@ class _EqControlsState extends State<EqControls> {
   // Draft values while a tone slider is dragged; committed on release.
   double? _bassDraft;
   double? _spatialDraft;
+
+  // Folder and genre profiles, mirrored locally so the chips rebuild after
+  // every save or delete without waiting on the service.
+  List<EqProfile> _profiles = const <EqProfile>[];
+
+  @override
+  void initState() {
+    super.initState();
+    _profiles = List.of(EqProfileService.instance.profiles);
+    unawaited(EqProfileService.instance.refresh().then((_) {
+      if (!mounted) return;
+      setState(() => _profiles = List.of(EqProfileService.instance.profiles));
+    }));
+  }
+
+  /// Last path segment of [folderPath], for a short chip label.
+  String _folderLabel(String folderPath) {
+    final normalized = folderPath.replaceAll('\\', '/');
+    final idx = normalized.lastIndexOf('/');
+    return idx < 0 ? normalized : normalized.substring(idx + 1);
+  }
+
+  /// Display name of a preset token, resolving saved user curves.
+  String _presetName(String token, ThemeProvider theme) {
+    if (!token.startsWith('user:')) return token;
+    final id = token.substring(5);
+    for (final preset in theme.eqPresets) {
+      if (preset.id == id) return preset.name;
+    }
+    // Deleted preset: the profile falls back to Flat at apply time.
+    return 'Flat';
+  }
+
+  String _profileLabel(EqProfile profile) =>
+      profile.scope == EqProfile.scopeFolder
+          ? _folderLabel(profile.key)
+          : profile.key;
+
+  Future<void> _pinProfile(
+      ThemeProvider theme, String scope, String key) async {
+    setState(() => _saving = true);
+    try {
+      await EqProfileService.instance
+          .setProfile(scope, key, theme.equalizerPreset);
+      if (!mounted) return;
+      setState(() => _profiles = List.of(EqProfileService.instance.profiles));
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(
+            duration: const Duration(seconds: 2),
+            content: Text(V8.eqProfileSaved)));
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  Future<void> _removeProfile(EqProfile profile) async {
+    await EqProfileService.instance
+        .removeProfile(profile.scope, profile.key);
+    if (!mounted) return;
+    setState(() => _profiles = List.of(EqProfileService.instance.profiles));
+  }
+
+  Widget _profilesSection(ThemeProvider theme) {
+    final song = PlayerService.instance.currentSong;
+    final folder =
+        song == null ? '' : EffectivePlaybackSettings.folderOf(song.filePath);
+    final genre = song?.genre ?? '';
+    final hasGenre = genre.isNotEmpty && genre != 'Unknown';
+    final muted = TextStyle(
+        fontSize: 12, color: Theme.of(context).colorScheme.onSurfaceVariant);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(V8.eqProfiles, style: Theme.of(context).textTheme.titleSmall),
+          const SizedBox(height: 4),
+          if (song == null || folder.isEmpty)
+            Text(V8.eqProfileNoSong, style: muted)
+          else
+            Wrap(
+              spacing: 8,
+              runSpacing: 4,
+              children: [
+                ActionChip(
+                  avatar: const Icon(Icons.folder_outlined, size: 16),
+                  label: Text(V8.eqProfileForFolder(_folderLabel(folder))),
+                  onPressed: _saving
+                      ? null
+                      : () => _pinProfile(
+                          theme, EqProfile.scopeFolder, folder),
+                ),
+                if (hasGenre)
+                  ActionChip(
+                    avatar: const Icon(Icons.category_outlined, size: 16),
+                    label: Text(V8.eqProfileForGenre(genre)),
+                    onPressed: _saving
+                        ? null
+                        : () => _pinProfile(
+                            theme, EqProfile.scopeGenre, genre),
+                  ),
+              ],
+            ),
+          if (_profiles.isNotEmpty) ...[
+            const SizedBox(height: 4),
+            Wrap(
+              spacing: 8,
+              runSpacing: 4,
+              children: _profiles
+                  .map((profile) => InputChip(
+                        label: Text(
+                            '${_profileLabel(profile)}: ${_presetName(profile.preset, theme)}'),
+                        onDeleted: _saving
+                            ? null
+                            : () => _removeProfile(profile),
+                        deleteIcon: const Icon(Icons.close, size: 16),
+                      ))
+                  .toList(),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
 
   Widget _toneSlider({
     required String label,
@@ -399,6 +531,9 @@ class _EqControlsState extends State<EqControls> {
             ],
           ),
         ),
+        // Folder and genre profiles: pin the current preset to the folder or
+        // genre of the song that is loaded right now.
+        _profilesSection(themeProvider),
         // EQ band visualizer
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),

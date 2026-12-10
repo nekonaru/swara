@@ -7,6 +7,7 @@ import 'package:sqflite/sqflite.dart';
 import 'package:path/path.dart' as p;
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/song.dart';
+import '../models/eq_preset.dart';
 import '../utils/backup_paths.dart';
 import '../utils/format.dart';
 
@@ -547,6 +548,10 @@ class DBHelper {
           await db.execute('CREATE TABLE IF NOT EXISTS song_positions('
               'songId INTEGER PRIMARY KEY, positionMs INTEGER DEFAULT 0, '
               'updatedAt TEXT)');
+          // Equalizer profiles per folder or genre, applied on track start.
+          await db.execute('CREATE TABLE IF NOT EXISTS eq_profiles('
+              'scope TEXT, profileKey TEXT, preset TEXT, '
+              'PRIMARY KEY(scope, profileKey))');
         }
         // No automatic prune of listening_entries here. Besides deleting
         // numbers the dashboard still shows (see the note in onCreate), any
@@ -721,6 +726,9 @@ class DBHelper {
       'CREATE TABLE IF NOT EXISTS song_positions('
           'songId INTEGER PRIMARY KEY, positionMs INTEGER DEFAULT 0, '
           'updatedAt TEXT)',
+      'CREATE TABLE IF NOT EXISTS eq_profiles('
+          'scope TEXT, profileKey TEXT, preset TEXT, '
+          'PRIMARY KEY(scope, profileKey))',
     ];
     for (final sql in statements) {
       try {
@@ -1454,6 +1462,45 @@ class DBHelper {
       await database.delete('song_positions');
     } catch (e) {
       debugPrint('DBHelper: clearing song positions failed: $e');
+    }
+  }
+
+  /// Every saved equalizer profile, folder and genre scopes together.
+  Future<List<EqProfile>> getAllEqProfiles() async {
+    try {
+      final database = await db;
+      final rows = await database.query('eq_profiles');
+      return rows
+          .map((row) => EqProfile.fromMap(row))
+          .whereType<EqProfile>()
+          .toList();
+    } catch (e) {
+      debugPrint('DBHelper: reading EQ profiles failed: $e');
+      return const <EqProfile>[];
+    }
+  }
+
+  Future<void> setEqProfile(String scope, String key, String preset) async {
+    if (key.isEmpty || preset.isEmpty) return;
+    try {
+      final database = await db;
+      await database.insert(
+        'eq_profiles',
+        {'scope': scope, 'profileKey': key, 'preset': preset},
+        conflictAlgorithm: ConflictAlgorithm.replace,
+      );
+    } catch (e) {
+      debugPrint('DBHelper: saving EQ profile failed: $e');
+    }
+  }
+
+  Future<void> deleteEqProfile(String scope, String key) async {
+    try {
+      final database = await db;
+      await database.delete('eq_profiles',
+          where: 'scope = ? AND profileKey = ?', whereArgs: [scope, key]);
+    } catch (e) {
+      debugPrint('DBHelper: deleting EQ profile failed: $e');
     }
   }
 

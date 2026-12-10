@@ -31,4 +31,41 @@ void main() {
       expect(decodeEqPresets('{"not":"a list"}'), isEmpty);
     });
   });
+
+  group('EqProfile', () {
+    test('folder profile wins over genre', () {
+      const profiles = [
+        EqProfile(scope: 'genre', key: 'Rock', preset: 'Rock'),
+        EqProfile(scope: 'folder', key: '/music/live', preset: 'Bass Boost'),
+      ];
+      expect(
+          resolveEqProfile(profiles,
+              folder: '/music/live', genre: 'Rock'),
+          'Bass Boost');
+      expect(
+          resolveEqProfile(profiles, folder: '/other', genre: 'Rock'), 'Rock');
+      expect(resolveEqProfile(profiles, folder: '/other'), isNull);
+      expect(resolveEqProfile(const [], folder: '/music/live'), isNull);
+    });
+
+    test('unknown scopes and blank values are dropped on decode', () {
+      expect(
+          EqProfile.fromMap(
+              {'scope': 'folder', 'profileKey': '/a', 'preset': 'Pop'}),
+          isNotNull);
+      expect(
+          EqProfile.fromMap(
+              {'scope': 'album', 'profileKey': '/a', 'preset': 'Pop'}),
+          isNull);
+      expect(
+          EqProfile.fromMap(
+              {'scope': 'folder', 'profileKey': '', 'preset': 'Pop'}),
+          isNull);
+      expect(
+          EqProfile.fromMap(
+              {'scope': 'folder', 'profileKey': '/a', 'preset': ''}),
+          isNull);
+      expect(EqProfile.fromMap({'scope': 1, 'profileKey': '/a'}), isNull);
+    });
+  });
 }

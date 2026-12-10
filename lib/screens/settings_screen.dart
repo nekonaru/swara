@@ -24,6 +24,7 @@ import '../l10n/v6_strings.dart';
 import '../l10n/v8_strings.dart';
 import 'v5_extras_screen.dart';
 import '../services/equalizer_service.dart';
+import '../services/eq_profile_service.dart';
 import '../services/loudness_service.dart';
 import '../services/player_service.dart';
 import '../services/snapshot_service.dart';
@@ -1416,6 +1417,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     .attach(PlayerService.instance.activePlayer));
               }
             },
+          ),
+          SwitchListTile(
+            title: Text(V8.eqProfiles),
+            subtitle: Text(V8.eqProfilesSubtitle),
+            secondary: const Icon(Icons.folder_outlined),
+            value: EqProfileService.instance.enabled,
+            onChanged: (v) => setState(() {
+              EqProfileService.instance.setEnabled(v);
+            }),
           ),
           const Divider(),
 

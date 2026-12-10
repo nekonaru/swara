@@ -81,6 +81,21 @@ class PlayerService extends ChangeNotifier {
         durationMs: song.durationMs,
       );
 
+  /// App-level hook fired when a song becomes the loaded track, so features
+  /// outside the player (EQ profiles) can react without the player knowing
+  /// them. Errors are logged, never thrown into the playback path.
+  void Function(Song song)? onTrackStarted;
+
+  void _fireTrackStarted(Song song) {
+    final hook = onTrackStarted;
+    if (hook == null) return;
+    try {
+      hook(song);
+    } catch (e) {
+      debugPrint('Track started hook failed: $e');
+    }
+  }
+
   /// Apply the trim for the track loaded into [player], if any.
   void applyTrimToPlayer(AudioPlayer player, Song song) {
     _songByPlayer[player.hashCode] = song;
@@ -1247,6 +1262,7 @@ class PlayerService extends ChangeNotifier {
       await _subscribePosition();
       if (playGen != _playGeneration || fadeGen != _crossfadeGeneration || _disposed) return;
 
+      _fireTrackStarted(nextSong);
       // Apply the same natural end completion (sleep decrement first, then
       // repeat decision). When sleep is exhausted this pauses both players
       // at full restored volume and notifies, so return without extra notify.
@@ -1746,6 +1762,7 @@ class PlayerService extends ChangeNotifier {
     // a track change resumes on the right song.
     unawaited(_saveResumeState());
     notifyListeners();
+    _fireTrackStarted(song);
   }
 
   Future<void> togglePlayPause() async {
@@ -1840,6 +1857,10 @@ class PlayerService extends ChangeNotifier {
       unawaited(AudioEnhancementsService.instance.attach(target));
       // Resume position updates for crossfade triggers.
       await _subscribePosition();
+      // The restored or paused song gets its EQ profile here: pressing play
+      // never reloads the track, so no other hook would fire for it.
+      final resumed = currentSong;
+      if (resumed != null) _fireTrackStarted(resumed);
       // Watchdog: some devices report playing while staying silent or
       // drop the play call. If we are not audible shortly after resume
       // with no newer command, retry once instead of staying quiet.

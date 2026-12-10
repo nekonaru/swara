@@ -61,3 +61,60 @@ List<EqPreset> decodeEqPresets(String raw) {
 String encodeEqPresets(List<EqPreset> presets) => jsonEncode(
       presets.map((p) => p.toJson()).toList(),
     );
+
+/// One equalizer profile bound to a folder or a genre. It stores a preset
+/// token (factory name, 'Custom' or 'user:<id>') that is re-applied whenever a
+/// matching song starts playing.
+class EqProfile {
+  final String scope; // 'folder' or 'genre'
+  final String key;
+  final String preset;
+
+  const EqProfile({
+    required this.scope,
+    required this.key,
+    required this.preset,
+  });
+
+  static const String scopeFolder = 'folder';
+  static const String scopeGenre = 'genre';
+
+  Map<String, dynamic> toMap() => {
+        'scope': scope,
+        'profileKey': key,
+        'preset': preset,
+      };
+
+  /// Defensive decode: unknown scopes and blank values are dropped so a
+  /// corrupt row can never apply an empty preset.
+  static EqProfile? fromMap(Map<String, dynamic> raw) {
+    final scope = raw['scope'];
+    final key = raw['profileKey'];
+    final preset = raw['preset'];
+    if (scope is! String || key is! String || preset is! String) return null;
+    if (scope != scopeFolder && scope != scopeGenre) return null;
+    if (key.isEmpty || preset.isEmpty) return null;
+    return EqProfile(scope: scope, key: key, preset: preset);
+  }
+}
+
+/// Preset token for [folder] (which wins) or [genre], or null when neither
+/// has a profile. Pure so the precedence is unit testable.
+String? resolveEqProfile(
+  List<EqProfile> profiles, {
+  required String folder,
+  String? genre,
+}) {
+  String? genrePreset;
+  for (final profile in profiles) {
+    if (profile.scope == EqProfile.scopeFolder && profile.key == folder) {
+      return profile.preset;
+    }
+    if (genre != null &&
+        profile.scope == EqProfile.scopeGenre &&
+        profile.key == genre) {
+      genrePreset = profile.preset;
+    }
+  }
+  return genrePreset;
+}

@@ -39,4 +39,27 @@ void main() {
     // Compact indices must point at prev/play/next inside the full layout.
     expect(handler.contains('const [2, 3, 4]'), isTrue);
   });
+
+  test('EQ profiles are resolved on track start and applied by the service',
+      () {
+    final db = read('lib/services/db_helper.dart');
+    expect(db.contains('eq_profiles'), isTrue);
+    final player = read('lib/services/player_service.dart');
+    expect(player.contains('onTrackStarted'), isTrue);
+    expect(player.contains('_fireTrackStarted(song)'), isTrue);
+    expect(player.contains('_fireTrackStarted(nextSong)'), isTrue);
+    final service = read('lib/services/eq_profile_service.dart');
+    expect(service.contains('resolveEqProfile'), isTrue);
+    expect(service.contains('applyToken'), isTrue);
+    final main = read('lib/main.dart');
+    expect(main.contains('onTrackStarted ='), isTrue);
+    expect(main.contains('EqProfileService.instance.applyForSong'), isTrue);
+    final controls = read('lib/widgets/eq_controls.dart');
+    expect(controls.contains('setProfile('), isTrue);
+    expect(controls.contains('removeProfile('), isTrue);
+    // Profiles travel with the backup payload.
+    final backup = read('lib/services/backup_service.dart');
+    expect(backup.contains("'eqProfiles'"), isTrue);
+    expect(backup.contains("v8Raw['eqProfiles']"), isTrue);
+  });
 }
