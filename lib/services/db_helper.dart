@@ -8,6 +8,7 @@ import 'package:path/path.dart' as p;
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/song.dart';
 import '../models/eq_preset.dart';
+import '../models/wrapped_summary.dart';
 import '../utils/replay_gain.dart';
 import '../utils/backup_paths.dart';
 import '../utils/format.dart';
@@ -1548,6 +1549,95 @@ class DBHelper {
       );
     } catch (e) {
       debugPrint('DBHelper: saving ReplayGain failed: $e');
+    }
+  }
+
+  /// Years with listening history, newest first. Feeds the recap picker.
+  Future<List<int>> getListeningYears() async {
+    try {
+      final database = await db;
+      final rows = await database.rawQuery(
+          'SELECT DISTINCT substr(timestamp, 1, 4) AS y '
+          'FROM listening_entries WHERE timestamp IS NOT NULL ORDER BY y DESC');
+      final years = <int>[];
+      for (final row in rows) {
+        final year = int.tryParse((row['y'] as String?) ?? '');
+        if (year != null && year > 0) years.add(year);
+      }
+      return years;
+    } catch (e) {
+      debugPrint('DBHelper: reading listening years failed: $e');
+      return const <int>[];
+    }
+  }
+
+  /// Yearly recap for [year]: totals plus the top songs, artists and genres.
+  /// Every value is bound; the only interpolated pieces are fixed column
+  /// expressions defined below.
+  Future<WrappedSummary> getWrappedSummary(int year) async {
+    final start = '$year-01-01';
+    final end = '${year + 1}-01-01';
+    const range = 'le.timestamp >= ? AND le.timestamp < ?';
+    try {
+      final database = await db;
+      final totals = await database.rawQuery(
+          'SELECT COALESCE(SUM(le.listenedMs), 0) AS ms, COUNT(*) AS n, '
+          'COUNT(DISTINCT le.songId) AS songs '
+          'FROM listening_entries le WHERE $range',
+          [start, end]);
+      final totalRow =
+          totals.isEmpty ? const <String, Object?>{} : totals.first;
+
+      Future<List<({String label, int ms})>> top(String column) async {
+        final rows = await database.rawQuery(
+            'SELECT $column AS label, SUM(le.listenedMs) AS ms '
+            'FROM listening_entries le JOIN songs s ON s.id = le.songId '
+            'WHERE $range AND $column IS NOT NULL AND $column != \'\' '
+            "AND $column != 'Unknown' "
+            'GROUP BY $column ORDER BY ms DESC LIMIT 5',
+            [start, end]);
+        return [
+          for (final row in rows)
+            if (row['label'] is String)
+              (
+                label: row['label'] as String,
+                ms: (row['ms'] as num?)?.toInt() ?? 0,
+              ),
+        ];
+      }
+
+      final dayRows = await database.rawQuery(
+          'SELECT substr(timestamp, 1, 10) AS day, SUM(listenedMs) AS ms '
+          'FROM listening_entries WHERE timestamp >= ? AND timestamp < ? '
+          'GROUP BY day ORDER BY ms DESC LIMIT 1',
+          [start, end]);
+      final hourRows = await database.rawQuery(
+          "SELECT CAST(strftime('%H', timestamp) AS INTEGER) AS h, "
+          'SUM(listenedMs) AS ms '
+          'FROM listening_entries WHERE timestamp >= ? AND timestamp < ? '
+          'GROUP BY h ORDER BY ms DESC LIMIT 1',
+          [start, end]);
+      final dayRow =
+          dayRows.isEmpty ? const <String, Object?>{} : dayRows.first;
+      final hourRow =
+          hourRows.isEmpty ? const <String, Object?>{} : hourRows.first;
+      return WrappedSummary(
+        year: year,
+        totalMs: (totalRow['ms'] as num?)?.toInt() ?? 0,
+        entries: (totalRow['n'] as num?)?.toInt() ?? 0,
+        uniqueSongs: (totalRow['songs'] as num?)?.toInt() ?? 0,
+        topSongs: await top(
+            "COALESCE(s.title, '') || CASE WHEN COALESCE(s.artist, '') = '' "
+            "THEN '' ELSE ' - ' || s.artist END"),
+        topArtists: await top('s.artist'),
+        topGenres: await top('s.genre'),
+        busiestDay: dayRow['day'] as String?,
+        busiestDayMs: (dayRow['ms'] as num?)?.toInt() ?? 0,
+        topHour: (hourRow['h'] as num?)?.toInt(),
+      );
+    } catch (e) {
+      debugPrint('DBHelper: building the yearly recap failed: $e');
+      return WrappedSummary(year: year);
     }
   }
 

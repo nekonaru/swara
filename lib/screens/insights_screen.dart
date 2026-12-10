@@ -11,6 +11,7 @@ import '../models/song.dart';
 import '../services/db_helper.dart';
 import '../services/badges_service.dart';
 import '../utils/format.dart';
+import 'wrapped_screen.dart';
 
 /// Offline listening archive and simple insights from existing history rows.
 class InsightsScreen extends StatefulWidget {
@@ -138,6 +139,14 @@ class _InsightsScreenState extends State<InsightsScreen> {
       appBar: AppBar(
         title: Text(V6.listeningArchive),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.auto_awesome),
+            tooltip: V8.wrappedTitle,
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const WrappedScreen()),
+            ),
+          ),
           IconButton(
             icon: const Icon(Icons.data_object),
             tooltip: V8.exportJson,

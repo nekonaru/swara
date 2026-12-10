@@ -91,4 +91,22 @@ void main() {
     expect(lyrics.contains('LrcEditorScreen('), isTrue);
     expect(lyrics.contains('showModalBottomSheet<bool>'), isFalse);
   });
+
+  test('Swara Wrapped aggregates a year from the listening history', () {
+    final db = read('lib/services/db_helper.dart');
+    expect(db.contains('getWrappedSummary'), isTrue);
+    expect(db.contains('getListeningYears'), isTrue);
+    // Year bounds are bound parameters, never interpolated into the SQL.
+    expect(db.contains('le.timestamp >= ? AND le.timestamp < ?'), isTrue);
+    expect(db.contains("final start = '\$year-01-01';"), isTrue);
+    expect(db.contains('[start, end]'), isTrue);
+    final screen = read('lib/screens/wrapped_screen.dart');
+    expect(screen.contains('getWrappedSummary'), isTrue);
+    expect(screen.contains('ChoiceChip'), isTrue);
+    expect(screen.contains('LinearProgressIndicator'), isTrue);
+    // A slower year must not overwrite a newer selection.
+    expect(screen.contains('year != _selected'), isTrue);
+    final insights = read('lib/screens/insights_screen.dart');
+    expect(insights.contains('WrappedScreen()'), isTrue);
+  });
 }

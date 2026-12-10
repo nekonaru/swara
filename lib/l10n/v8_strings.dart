@@ -82,6 +82,19 @@ class V8 {
   static String get lrcShiftForward =>
       id ? 'Geser semua +0.1 dtk' : 'Shift all +0.1s';
   static String get lrcEmpty => id ? 'Tidak ada baris' : 'No lines yet';
+  static String get wrappedTitle => 'Swara Wrapped';
+  static String get wrappedEmpty => id
+      ? 'Belum ada riwayat dengar di tahun ini'
+      : 'No listening history yet this year';
+  static String wrappedSongs(int n) =>
+      id ? '$n lagu unik' : '$n unique songs';
+  static String wrappedEntries(int n) =>
+      id ? '$n sesi dengar' : '$n listening sessions';
+  static String get wrappedTopSongs => id ? 'Lagu teratas' : 'Top songs';
+  static String get wrappedTopArtists => id ? 'Artis teratas' : 'Top artists';
+  static String get wrappedTopGenres => id ? 'Genre teratas' : 'Top genres';
+  static String get wrappedBusiestDay => id ? 'Hari tersibuk' : 'Busiest day';
+  static String get wrappedTopHour => id ? 'Jam favorit' : 'Favorite hour';
   static String get batchRename =>
       id ? 'Ganti nama massal' : 'Batch rename';
   static String get missingFiles =>
