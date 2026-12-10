@@ -89,7 +89,9 @@ class SmartPlaylistService {
         if (c.op == SmartOp.isNull) return '$expr IS NULL';
         if (c.op == SmartOp.isNotNull) return '$expr IS NOT NULL';
         final rawDays = c.value;
-        final days = rawDays is num
+        // A crafted rule can carry 1e999, which jsonDecode reads as
+        // infinity: toInt on it throws, so treat it as unparseable.
+        final days = rawDays is num && rawDays.isFinite
             ? rawDays.toInt()
             : int.tryParse('$rawDays');
         if (days == null || days < 0) return null;
@@ -109,7 +111,7 @@ class SmartPlaylistService {
         return null;
       default:
         final rawValue = c.value;
-        final value = rawValue is num
+        final value = rawValue is num && rawValue.isFinite
             ? rawValue.toInt()
             : int.tryParse('$rawValue');
         if (value == null || value < 0) return null;
