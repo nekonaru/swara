@@ -15,6 +15,7 @@ import '../providers/library_provider.dart';
 import '../services/backup_service.dart';
 import '../services/db_helper.dart';
 import '../services/extra_features_service.dart';
+import '../utils/tag_cleanup.dart';
 
 List<int> _missingSongIndices(List<String> paths) {
   final out = <int>[];
@@ -136,6 +137,79 @@ class _V8ToolsScreenState extends State<V8ToolsScreen> {
     await lib.loadFromDb();
   }
 
+  Future<void> _batchOrganize() async {
+    final lib = context.read<LibraryProvider>();
+    if (lib.songs.isEmpty) return;
+    final plan = buildOrganizePlan(lib.songs);
+    if (plan.isEmpty) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(
+            duration: const Duration(seconds: 2),
+            content: Text(V8.batchOrganizeClean)));
+      return;
+    }
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(V8.batchOrganize),
+        content: SizedBox(
+          height: 300,
+          width: 400,
+          child: ListView(
+            children: [
+              for (final entry in plan.take(100))
+                ListTile(
+                  dense: true,
+                  title: Text(entry.song.title),
+                  subtitle: Text('${entry.title} - ${entry.artist}'),
+                ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(AppLocalizations.of(ctx)!.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(AppLocalizations.of(ctx)!.save),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    for (final entry in plan) {
+      final song = entry.song;
+      // Every field change is recorded first, so the metadata history can
+      // explain (and the user can see) what the organizer did.
+      if (entry.title != song.title) {
+        await DBHelper.instance
+            .recordMetadataChange(song.id, 'title', song.title, entry.title);
+        song.title = entry.title;
+      }
+      if (entry.artist != song.artist) {
+        await DBHelper.instance.recordMetadataChange(
+            song.id, 'artist', song.artist, entry.artist);
+        song.artist = entry.artist;
+      }
+      if (entry.album != song.album) {
+        await DBHelper.instance
+            .recordMetadataChange(song.id, 'album', song.album, entry.album);
+        song.album = entry.album;
+      }
+      await DBHelper.instance.updateSongMetadata(song);
+    }
+    await lib.loadFromDb();
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(
+          duration: const Duration(seconds: 2),
+          content: Text(V8.batchOrganizeDone(plan.length))));
+  }
+
   Future<void> _relocate(Song song) async {
     final picked = await FilePicker.pickFiles(type: FileType.audio);
     if (picked.isEmpty) return;
@@ -191,6 +265,11 @@ class _V8ToolsScreenState extends State<V8ToolsScreen> {
                   leading: const Icon(Icons.edit_note),
                   title: Text(V8.batchRename),
                   onTap: _batchRename,
+                ),
+                ListTile(
+                  leading: const Icon(Icons.cleaning_services_outlined),
+                  title: Text(V8.batchOrganize),
+                  onTap: _batchOrganize,
                 ),
                 ListTile(
                   leading: const Icon(Icons.inventory_2_outlined),

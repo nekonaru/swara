@@ -109,6 +109,12 @@ class V8 {
       id ? 'Kata sandi salah' : 'Wrong password';
   static String get batchRename =>
       id ? 'Ganti nama massal' : 'Batch rename';
+  static String get batchOrganize =>
+      id ? 'Rapikan massal' : 'Batch organize';
+  static String get batchOrganizeClean =>
+      id ? 'Tidak ada yang perlu dirapikan' : 'Nothing to clean';
+  static String batchOrganizeDone(int n) =>
+      id ? '$n lagu dirapikan' : '$n songs organized';
   static String get missingFiles =>
       id ? 'Berkas hilang' : 'Missing files';
   static String get relocate => id ? 'Cari lagi' : 'Relocate';
