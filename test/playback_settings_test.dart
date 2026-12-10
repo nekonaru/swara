@@ -37,6 +37,25 @@ void main() {
       expect(s.skipStartMs, 0);
     });
 
+    test('non finite skip values are ignored instead of throwing', () {
+      final s = EffectivePlaybackSettings.resolve(
+        songOverride: {
+          'gainDb': double.infinity,
+          'skipStartMs': double.nan,
+          'skipEndMs': double.infinity,
+        },
+        durationMs: 10000,
+      );
+      expect(s.gainDb, 0);
+      expect(s.skipStartMs, 0);
+      expect(s.skipEndMs, 0);
+      final huge = EffectivePlaybackSettings.resolve(
+        songOverride: {'skipStartMs': 1e30},
+        durationMs: 10000,
+      );
+      expect(huge.skipStartMs, 5000);
+    });
+
     test('dB to linear multiplier is bounded', () {
       expect(const EffectivePlaybackSettings(gainDb: 0).volumeMultiplier, closeTo(1, 0.001));
       expect(const EffectivePlaybackSettings(gainDb: -12).volumeMultiplier, lessThan(0.3));

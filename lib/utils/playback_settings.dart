@@ -26,8 +26,11 @@ class EffectivePlaybackSettings {
   }
 
   static int _ms(dynamic raw) {
-    final v = raw is num ? raw.toInt() : 0;
-    return v < 0 ? 0 : v;
+    if (raw is! num) return 0;
+    final v = raw.toDouble();
+    // NaN and infinity throw on toInt, so guard them like _gain does.
+    if (!v.isFinite || v <= 0) return 0;
+    return v > 2147483647 ? 2147483647 : v.toInt();
   }
 
   /// Resolve per-field with song > folder > global, then clamp the skip
