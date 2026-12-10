@@ -1465,9 +1465,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
             subtitle: Text(V8.replayGainSubtitle),
             secondary: const Icon(Icons.graphic_eq_outlined),
             value: ReplayGainService.instance.enabled,
-            onChanged: (v) => setState(() {
-              ReplayGainService.instance.setEnabled(v);
-            }),
+            onChanged: (v) async {
+              setState(() {});
+              await ReplayGainService.instance.setEnabled(v);
+              // Apply the toggle to the song that is playing now: without
+              // the reload the old trim (with or without its gain) would
+              // stay until the next track change.
+              await PlayerService.instance.refreshPlaybackSettings();
+            },
           ),
           SwitchListTile(
             title: Text(V8.eqProfiles),
