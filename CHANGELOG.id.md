@@ -1,5 +1,20 @@
 # Changelog
 
+## v8.7.0
+
+Potongan berikutnya dari rancangan update: pemutaran yang mengingat, suara yang lebih pintar, editor lirik visual, dan rekap setahun.
+
+## Fitur baru
+
+- **Posisi per lagu.** Setiap lagu mengingat posisi berhentinya dan melanjutkan dari sana lain kali, bahkan setelah antrean berganti. Lagu yang selesai mulai dari awal, dan tombolnya ada di Pengaturan.
+- **Profil EQ per folder dan genre.** Sematkan preset apa pun ke folder atau genre dari kontrol equalizer; profil otomatis berlaku saat lagu yang cocok mulai diputar. Folder menang atas genre.
+- **ReplayGain.** Tag gain lagu dibaca sekali, di-cache, lalu diterapkan, jadi lagu yang keras turun ke level yang konsisten. Tombol di Pengaturan.
+- **Editor LRC visual.** Editor lirik berwaktu layar penuh dengan playhead langsung, putar/jeda, lompat 5 detik, ketuk untuk menstempel, geser dan edit per baris, serta geser semua.
+- **Swara Wrapped.** Rekap tahunan dari riwayat dengar: total waktu, lagu, artis, dan genre teratas, hari tersibuk dan jam favorit, dengan pemilih tahun.
+- **Cadangan terenkripsi.** Kata sandi opsional melindungi cadangan dengan AES-GCM; cadangan lama tanpa enkripsi tetap bisa diimpor.
+- **Mundur dan maju dari notifikasi.** Lompat 10 detik dari notifikasi media, tombol headset, dan Android Auto.
+- **Progres dan favorit di widget.** Widget layar utama menampilkan bilah progres dan bintang untuk mengganti favorit lagu yang sedang diputar.
+
 ## v8.6.0
 
 Potongan berikutnya dari rancangan update: sampul playlist yang Anda pilih sendiri.

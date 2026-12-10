@@ -57,13 +57,14 @@
 |---------|-------------|
 | **Offline playback** | Scan and play music directly from phone storage |
 | **Resume playback** | Picks up the last song at the same minute:second when the app opens again |
+| **Per-song resume** | Every song continues from where it last stopped, even when the queue moved on |
 | **Song bookmarks** | Save up to 20 named playhead positions per song, rename them, and jump back after a restart |
 | **Headset unplug** | Playback pauses automatically when the headset is unplugged or the Bluetooth route is lost |
 | **Background playback** | Real Android foreground service with MediaSession: notification and lockscreen controls (play/pause/next/previous) |
-| **Home screen widget** | Album art, play/pause/prev/next controls, a self-ticking elapsed-time chronometer, and a tappable up-next queue on the home screen |
+| **Home screen widget** | Album art, play/pause/prev/next controls, a progress bar and a favorite star, a self-ticking elapsed-time chronometer, and a tappable up-next queue on the home screen |
 | **Quick Settings tile** | Play/pause from Android's notification shade with live track title and state, even when the app is backgrounded |
 | **Android Auto** | Browse recent songs, playlists, folders, songs and the current queue with paging, plus voice play, all offline through Swara's MediaSession |
-| **Notification actions** | Start a 15 minute sleep timer or favorite the current song directly from the media notification |
+| **Notification actions** | Start a 15 minute sleep timer, favorite the current song, or jump 10 seconds back and forward directly from the media notification |
 | **Shuffle and repeat** | Shuffle, repeat off / all / one, plus sleep timer by duration or song count |
 | **Mini player** | Always visible on every page with a live progress line; playback speed and pitch control on the player screen |
 | **Skip 10 seconds** | Dedicated seek-back and seek-forward buttons on the Now Playing screen |
@@ -80,6 +81,8 @@
 | **Real equalizer** | 9 presets shaping actual playback sound via the system DSP, plus a button that opens the system equalizer (Wavelet or the built-in one) |
 | **Named EQ presets** | Save, name and recall multiple custom 5-band curves; the active one survives restarts |
 | **Loudness normalization** | Native loudness DSP lifts quiet passages with a gentle target gain; toggle in Settings |
+| **EQ profiles** | Pin a preset to a folder or genre; it applies automatically when a matching song starts, folder first |
+| **ReplayGain** | Track gain tags are read once and applied, so loud songs come down to a consistent level |
 | **Crossfade control** | Adjustable 0-12s transition plus custom 5-band EQ (same DSP path) |
 | **Speed and pitch** | Playback speed 0.5x to 2.0x plus pitch control with live apply and reset |
 
@@ -149,14 +152,14 @@
 | Feature | Description |
 |---------|-------------|
 | **Dashboard** | Last-7-days chart, top songs, artists and albums, genre and region distribution |
-| **Yearly recap** | Top songs, artists, and hours of the current year, shareable as an image |
+| **Yearly recap** | Top songs, artists, and hours of the current year, shareable as an image, plus a full screen Swara Wrapped with a year picker |
 | **Listening streaks** | Day streak and top genre of the month on the dashboard |
 
 ### Data and Backup
 
 | Feature | Description |
 |---------|-------------|
-| **Backup and restore** | Export and import playlists, favorites and history, plus manual tags, plain lyrics, synced LRC, timing corrections and bookmarks matched by file path across devices |
+| **Backup and restore** | Export and import playlists, favorites and history, plus manual tags, plain lyrics, synced LRC, timing corrections and bookmarks matched by file path across devices, with an optional password for an encrypted backup |
 | **Save backup to file** | Save a timestamped JSON backup to a location you pick with the system file picker and see the last export date in Settings |
 | **Spotify export** | Build a private Spotify playlist from local songs, or export CSV/JSON; direct send uses your own Spotify app Client ID |
 | **Song notes** | Private note per song, searchable and never written to the audio file |
@@ -175,7 +178,7 @@
 | **Restore preview** | See how many songs in a backup match this library before applying it |
 | **Library trash** | Removals are staged locally with restore or confirmed permanent deletion |
 | **Advanced search** | Filter by genre, added year and label, with saved recent queries |
-| **Timed lyrics editor** | Stamp LRC lines at the current playhead and keep the offset |
+| **Timed lyrics editor** | Full screen LRC editor: stamp lines at the live playhead, nudge, edit and shift them, and keep the offset |
 | **Listening reports** | Hourly and weekday listening distributions and a daily goal |
 | **Backup verification** | Dry-run a backup to count its entries, plus M3U export and a diagnostics log |
 | **Explicit consent** | Nothing is deleted automatically: scans and startup never remove songs or data, and every removal asks for confirmation first |

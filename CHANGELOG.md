@@ -1,5 +1,20 @@
 # Changelog
 
+## v8.7.0
+
+Another slice of the update plan: playback that remembers, smarter sound, a visual lyrics editor and a year in review.
+
+## New features
+
+- **Per-song position.** Every track remembers where it stopped and continues there next time, even after the queue moved on. A finished song starts fresh, and the toggle lives in Settings.
+- **Folder and genre EQ profiles.** Pin any preset to a folder or a genre from the equalizer controls; it applies automatically when a matching song starts. Folder wins over genre.
+- **ReplayGain.** Track gain tags are read once, cached and applied, so loud songs come down to a consistent level. Toggle in Settings.
+- **Visual LRC editor.** A full screen timed lyrics editor with a live playhead, play/pause, 5 second jumps, tap to stamp, per line nudge and edit, and shift all.
+- **Swara Wrapped.** A yearly recap from your listening history: total time, top songs, artists and genres, busiest day and favorite hour, with a year picker.
+- **Encrypted backups.** An optional password protects a backup with AES-GCM; old unencrypted backups still import.
+- **Notification rewind and forward.** Ten second jumps from the media notification, headset buttons and Android Auto.
+- **Widget progress and favorite.** The home screen widget shows a progress bar and a star that toggles the current song's favorite.
+
 ## v8.6.0
 
 Next slice of the update plan: a playlist cover you choose yourself.

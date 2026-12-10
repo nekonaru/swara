@@ -57,13 +57,14 @@
 |-------|-----------|
 | **Pemutaran offline** | Pindai dan putar musik langsung dari penyimpanan ponsel |
 | **Resume pemutaran** | Melanjutkan lagu terakhir pada menit:detik yang sama saat aplikasi dibuka kembali |
+| **Lanjut per lagu** | Setiap lagu melanjutkan dari posisi terakhirnya, bahkan setelah antrean berganti |
 | **Penanda lagu** | Simpan hingga 20 posisi putar bernama per lagu, ganti namanya, dan lompat kembali setelah restart |
 | **Cabut headset** | Pemutaran jeda otomatis saat headset dicabut atau rute Bluetooth terputus |
 | **Pemutaran di latar belakang** | Foreground service Android asli dengan MediaSession: kontrol notifikasi dan layar kunci (putar/jeda/berikutnya/sebelumnya) |
-| **Widget layar home** | Sampul album, kontrol sebelumnya/putar/berikutnya, chronometer waktu berjalan, dan antrean lagu berikutnya yang bisa diketuk di layar home |
+| **Widget layar home** | Sampul album, kontrol sebelumnya/putar/berikutnya, bilah progres dan bintang favorit, chronometer waktu berjalan, dan antrean lagu berikutnya yang bisa diketuk di layar home |
 | **Ubin Quick Settings** | Putar/jeda dari panel notifikasi Android dengan judul dan status lagu langsung, bahkan saat aplikasi di latar belakang |
 | **Android Auto** | Jelajahi lagu terakhir, daftar putar, folder, lagu, dan antrean dengan halaman di mobil, plus pemutaran suara, semuanya offline lewat MediaSession Swara |
-| **Aksi notifikasi** | Mulai timer tidur 15 menit atau tandai favorit langsung dari notifikasi media |
+| **Aksi notifikasi** | Mulai timer tidur 15 menit, tandai favorit, atau lompat 10 detik mundur dan maju langsung dari notifikasi media |
 | **Acak dan ulangi** | Acak, ulangi mati / semua / satu lagu, plus sleep timer berdasarkan durasi atau jumlah lagu |
 | **Mini player** | Selalu terlihat di setiap halaman dengan garis progres langsung; pengatur kecepatan dan pitch ada di layar pemutar |
 | **Lewati 10 detik** | Tombol seek maju dan mundur yang didedikasikan di layar Now Playing |
@@ -80,6 +81,8 @@
 | **Equalizer sungguhan** | 9 preset yang membentuk suara pemutaran sebenarnya lewat DSP sistem, plus tombol pembuka equalizer sistem (Wavelet atau bawaan HPmu) |
 | **Preset EQ bernama** | Simpan, beri nama, dan panggil beberapa kurva 5 band kustom; preset aktif tetap ada setelah restart |
 | **Normalisasi kenyaringan** | DSP kenyaringan bawaan mengangkat bagian yang pelan dengan target gain ringan; aktif di Pengaturan |
+| **Profil EQ** | Sematkan preset ke folder atau genre; otomatis berlaku saat lagu yang cocok diputar, folder lebih dulu |
+| **ReplayGain** | Tag gain lagu dibaca sekali lalu diterapkan, jadi lagu keras turun ke level yang konsisten |
 | **Kontrol crossfade** | Transisi 0-12 detik yang bisa diatur plus EQ 5 band kustom (jalur DSP yang sama) |
 | **Kecepatan dan pitch** | Kecepatan putar 0.5x sampai 2.0x plus kontrol pitch dengan penerapan langsung dan reset |
 
@@ -149,14 +152,14 @@
 | Fitur | Deskripsi |
 |-------|-----------|
 | **Dashboard** | Grafik 7 hari terakhir, lagu, artis, dan album teratas, distribusi genre dan wilayah |
-| **Rekap tahunan** | Lagu, artis, dan jam teratas tahun ini, bisa dibagikan sebagai gambar |
+| **Rekap tahunan** | Lagu, artis, dan jam teratas tahun ini, bisa dibagikan sebagai gambar, plus Swara Wrapped layar penuh dengan pemilih tahun |
 | **Streak mendengarkan** | Streak hari dan genre teratas bulan ini di dashboard |
 
 ### Data dan Cadangan
 
 | Fitur | Deskripsi |
 |-------|-----------|
-| **Cadangkan dan pulihkan** | Ekspor dan impor playlist, favorit dan riwayat, plus tag manual, lirik biasa, lirik sinkron, koreksi waktu, dan penanda yang dicocokkan lewat jalur file antarperangkat |
+| **Cadangkan dan pulihkan** | Ekspor dan impor playlist, favorit dan riwayat, plus tag manual, lirik biasa, lirik sinkron, koreksi waktu, dan penanda yang dicocokkan lewat jalur file antarperangkat, dengan kata sandi opsional untuk cadangan terenkripsi |
 | **Simpan backup ke file** | Simpan file JSON backup bercap waktu ke lokasi yang Anda pilih lewat pemilih file sistem dan lihat tanggal ekspor terakhir di Pengaturan |
 | **Ekspor Spotify** | Buat playlist Spotify privat dari lagu lokal, atau ekspor CSV/JSON; kirim langsung memakai Client ID aplikasi Spotify Anda sendiri |
 | **Catatan lagu** | Catatan pribadi per lagu, bisa dicari, tidak pernah ditulis ke berkas audio |
@@ -175,7 +178,7 @@
 | **Pratinjau pemulihan** | Lihat berapa lagu dalam cadangan yang cocok dengan pustaka sebelum diterapkan |
 | **Tempat sampah pustaka** | Penghapusan disimpan lokal dengan pulihkan atau hapus permanen berkonsirmasi |
 | **Pencarian lanjutan** | Saring berdasarkan genre, tahun ditambahkan, dan label, dengan riwayat query tersimpan |
-| **Editor lirik berwaktu** | Tandai baris LRC pada posisi putar saat ini dan pertahankan offset |
+| **Editor lirik berwaktu** | Editor LRC layar penuh: tandai baris pada posisi putar, geser, edit, dan geser semua, serta pertahankan offset |
 | **Laporan mendengarkan** | Distribusi pendengaran per jam dan per minggu, serta target harian |
 | **Verifikasi cadangan** | Uji kering cadangan untuk menghitung isinya, plus ekspor M3U dan log diagnostik |
 | **Persetujuan eksplisit** | Tidak ada yang dihapus otomatis: pemindaian dan boot tidak pernah menghapus lagu atau data, dan setiap penghapusan meminta konfirmasi lebih dulu |
