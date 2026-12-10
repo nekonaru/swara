@@ -192,7 +192,7 @@ Future<void> showSongOptions(
             title: Text(l.songDetailsTitle),
             onTap: () async {
               Navigator.pop(ctx);
-              await _showSongDetails(context, song);
+              await showSongDetails(context, song);
             },
           ),
           if (playlistId != null)
@@ -558,7 +558,7 @@ Future<void> showSongOptions(
 }
 
 // Details sheet: artist, album, genre, format, size, path and play count.
-Future<void> _showSongDetails(BuildContext context, Song song) async {
+Future<void> showSongDetails(BuildContext context, Song song) async {
   final l = AppLocalizations.of(context)!;
   final file = File(song.filePath);
   // A file deleted mid-tap or a locked DB must not abort the details sheet.

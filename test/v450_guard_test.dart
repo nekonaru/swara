@@ -68,8 +68,11 @@ void main() {
 
   test('transport and EQ adapt to small screens and large text', () {
     final player = read('lib/screens/player_screen.dart');
+    // The secondary toggles live in a Wrap, so a narrow screen or a large
+    // text scale moves a control to another run instead of clipping it.
     expect(player.contains('Wrap('), isTrue);
-    expect(player.contains('BoxConstraints.tightFor(width: 44, height: 44)'), isTrue);
+    expect(player.contains('BoxConstraints.tightFor(width: 56, height: 56)'),
+        isTrue);
     final eq = read('lib/widgets/eq_controls.dart');
     expect(eq.contains('MediaQuery.textScalerOf(context).scale(1.0)'), isTrue);
     final layout = read('lib/utils/row_layout.dart');

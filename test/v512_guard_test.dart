@@ -10,16 +10,19 @@ void main() {
   test('player uses labelled controls and keeps the queue reachable', () {
     final player = read('lib/screens/player_screen.dart');
     expect(player.contains('Widget _labelledControl('), isTrue);
-    expect(player.contains('BoxConstraints(minHeight: 48)'), isTrue);
+    expect(player.contains('BoxConstraints(minWidth: 56, minHeight: 48)'),
+        isTrue);
     expect(player.contains('Icons.queue_music_outlined'), isTrue);
     expect(player.contains('V5.more'), isTrue);
     expect(player.contains('Future<void> _showMoreSheet('), isTrue);
-    expect(player.contains('LayoutBuilder('), isTrue);
-    expect(player.contains('constraints.maxWidth / 5'), isTrue);
-    // The secondary row is no longer a single Row of eight bare icons.
-    final controls = player.split('Widget _buildControls(')[1].split('/// Repeat button')[0];
-    expect(controls.contains('ListenableBuilder('), isTrue);
-    expect(controls.contains('ActionChip('), isFalse);
+    // The secondary row wraps instead of assuming a wide screen, and stays
+    // reactive to the player state it renders.
+    final secondary = player
+        .split('Widget _buildSecondaryRow(')[1]
+        .split('String _fmt(Duration d)')[0];
+    expect(secondary.contains('Wrap('), isTrue);
+    expect(secondary.contains('ListenableBuilder('), isTrue);
+    expect(secondary.contains('ActionChip('), isFalse);
   });
 
   test('multi-select bar wraps instead of clipping', () {

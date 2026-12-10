@@ -20,6 +20,8 @@ import '../utils/song_options.dart';
 import '../widgets/marquee_text.dart';
 import '../widgets/song_art_image.dart';
 import '../widgets/sleep_timer_sheet.dart';
+import '../widgets/eq_controls.dart';
+import '../widgets/playback_settings_sheet.dart';
 import 'edit_lyrics_screen.dart';
 import 'queue_screen.dart';
 
@@ -1073,6 +1075,14 @@ class _PlayerScreenState extends State<PlayerScreen>
                               .playerMinimize,
                           onPressed: () => Navigator.pop(context),
                         ),
+                        const Spacer(),
+                        // Secondary actions moved off the control rows live
+                        // in this one menu.
+                        IconButton(
+                          icon: const Icon(Icons.more_horiz),
+                          tooltip: V5.more,
+                          onPressed: () => _showMoreSheet(song),
+                        ),
                       ],
                     ),
                   ),
@@ -1452,41 +1462,46 @@ class _PlayerScreenState extends State<PlayerScreen>
   /// A compact action with an icon and a readable label. The old secondary
   /// row used bare icons only; on a narrow phone the queue button became
   /// invisible among seven equally sized icon buttons.
+  ///
+  /// No fixed width: the control takes the width its label needs, so inside a
+  /// [Wrap] a narrow screen or a 2x text scale moves it to the next run
+  /// instead of clipping the label.
   Widget _labelledControl({
     required Widget icon,
     required String label,
     required VoidCallback onPressed,
     bool active = false,
     Widget? subtitle,
-    double width = 68,
   }) {
     final color = active
         ? Theme.of(context).colorScheme.primary
         : Theme.of(context).colorScheme.onSurfaceVariant;
-    return SizedBox(
-      width: width,
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 4),
       child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 48),
+        constraints: const BoxConstraints(minWidth: 56, minHeight: 48),
         child: InkResponse(
           onTap: onPressed,
-          borderRadius: BorderRadius.circular(12),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            IconTheme(
-              data: IconThemeData(color: color, size: 22),
-              child: SizedBox(height: 28, child: Center(child: icon)),
+          radius: 28,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                IconTheme(
+                  data: IconThemeData(color: color, size: 22),
+                  child: SizedBox(height: 28, child: Center(child: icon)),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  label,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 11, color: color),
+                ),
+                if (subtitle != null) subtitle,
+              ],
             ),
-            const SizedBox(height: 4),
-            Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 11, color: color),
-            ),
-            if (subtitle != null) subtitle,
-          ],
-        ),
+          ),
         ),
       ),
     );
@@ -1497,44 +1512,120 @@ class _PlayerScreenState extends State<PlayerScreen>
     final l = AppLocalizations.of(context)!;
     await showModalBottomSheet<void>(
       context: context,
+      isScrollControlled: true,
       showDragHandle: true,
       builder: (ctx) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              leading: const Icon(Icons.playlist_add),
-              title: Text(l.playerAddToPlaylist),
-              onTap: () {
-                Navigator.pop(ctx);
-                pickPlaylist(context, song, context.read<PlaylistProvider>());
-              },
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.sizeOf(ctx).height * 0.85,
+          ),
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                ListTile(
+                  leading: const Icon(Icons.playlist_add),
+                  title: Text(l.playerAddToPlaylist),
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    pickPlaylist(context, song, context.read<PlaylistProvider>());
+                  },
+                ),
+                ListTile(
+                  leading: const Icon(Icons.bookmark_border),
+                  title: Text(l.playerBookmarks),
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    _openBookmarks(song);
+                  },
+                ),
+                ListTile(
+                  leading: const Icon(Icons.speed),
+                  title: Text(l.playerPlaybackSpeed),
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    _pickPlaybackSpeed();
+                  },
+                ),
+                ListTile(
+                  leading: const Icon(Icons.tune_outlined),
+                  title: Text(l.playbackSettingsTitle),
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    _openPlaybackSettings(song);
+                  },
+                ),
+                ListTile(
+                  leading: const Icon(Icons.graphic_eq),
+                  title: Text(l.settingsEqualizer),
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    _openEqualizer();
+                  },
+                ),
+                ListTile(
+                  leading: const Icon(Icons.repeat),
+                  title: Text(l.abButton),
+                  trailing: _player.hasABRepeat
+                      ? Icon(Icons.check,
+                          color: Theme.of(ctx).colorScheme.primary)
+                      : null,
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    _showABRepeatDialog();
+                  },
+                ),
+                ListTile(
+                  leading: const Icon(Icons.info_outline),
+                  title: Text(l.songDetailsTitle),
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    showSongDetails(context, song);
+                  },
+                ),
+                ListTile(
+                  leading: const Icon(Icons.history),
+                  title: Text(V5.sessionHistory),
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    _showSessionHistory();
+                  },
+                ),
+              ],
             ),
-            ListTile(
-              leading: const Icon(Icons.bookmark_border),
-              title: Text(l.playerBookmarks),
-              onTap: () {
-                Navigator.pop(ctx);
-                _openBookmarks(song);
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.speed),
-              title: Text(l.playerPlaybackSpeed),
-              onTap: () {
-                Navigator.pop(ctx);
-                _pickPlaybackSpeed();
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.history),
-              title: Text(V5.sessionHistory),
-              onTap: () {
-                Navigator.pop(ctx);
-                _showSessionHistory();
-              },
-            ),
-          ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _openPlaybackSettings(Song song) async {
+    final settings = _player.settingsFor(song);
+    await PlaybackSettingsSheet.show(
+      context,
+      songId: song.id,
+      title: song.title,
+      durationMs: song.durationMs,
+      gainDb: settings.gainDb,
+      skipStartMs: settings.skipStartMs,
+      skipEndMs: settings.skipEndMs,
+    );
+  }
+
+  Future<void> _openEqualizer() async {
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (ctx) => SafeArea(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.sizeOf(ctx).height * 0.85,
+          ),
+          child: const SingleChildScrollView(
+            padding: EdgeInsets.fromLTRB(16, 0, 16, 16),
+            child: EqControls(),
+          ),
         ),
       ),
     );
@@ -1615,16 +1706,108 @@ class _PlayerScreenState extends State<PlayerScreen>
                 style: TextStyle(fontSize: 11, color: Theme.of(context).colorScheme.primary),
               ),
             ),
-          // Wrap instead of Row: seven 44dp buttons do not fit a 320dp
-          // screen once horizontal padding is applied.
-          Wrap(
+          _buildTransportRow(song),
+          const SizedBox(height: 4),
+          _buildSecondaryRow(song, isFavorite),
+        ],
+      ),
+    );
+  }
+
+  /// Main transport: previous, a centered and deliberately larger
+  /// play/pause, next. The 10 second skips live in the notification only.
+  Widget _buildTransportRow(Song song) {
+    final l = AppLocalizations.of(context)!;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 24),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          IconButton(
+            iconSize: 32,
+            constraints: const BoxConstraints.tightFor(width: 56, height: 56),
+            icon: const Icon(Icons.skip_previous),
+            tooltip: l.playerPrevious,
+            onPressed: _onPreviousPressed,
+          ),
+          const SizedBox(width: 16),
+          StreamBuilder(
+            // Same reasoning as the slider: re-subscribe after a crossfade
+            // flip instead of keeping the dead player.
+            key: ValueKey('pp_${_player.activePlayer.hashCode}_${song.id}'),
+            stream: _playerStateStream,
+            builder: (context, snapshot) {
+              final playing = snapshot.data?.playing ?? false;
+              return SizedBox(
+                width: 72,
+                height: 72,
+                child: IconButton.filledTonal(
+                  iconSize: 40,
+                  tooltip: l.playerPlayPause,
+                  icon: AnimatedSwitcher(
+                    duration: motionDuration(
+                        context, const Duration(milliseconds: 200)),
+                    transitionBuilder: (child, anim) =>
+                        ScaleTransition(scale: anim, child: child),
+                    child: Icon(
+                      playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
+                      key: ValueKey(playing),
+                    ),
+                  ),
+                  // Futures passed as onPressed must not surface as
+                  // unhandled async errors; a locked DB or dead player
+                  // must not crash the tap path.
+                  onPressed: () {
+                    HapticFeedback.lightImpact();
+                    _player.togglePlayPause().catchError((_) {});
+                  },
+                ),
+              );
+            },
+          ),
+          const SizedBox(width: 16),
+          IconButton(
+            iconSize: 32,
+            constraints: const BoxConstraints.tightFor(width: 56, height: 56),
+            icon: const Icon(Icons.skip_next),
+            tooltip: l.playerNext,
+            onPressed: () => _player.next().catchError((_) {}),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// One row of stateful toggles. A Wrap, not a Row: a narrow screen or a
+  /// large text scale moves a control to the next run instead of clipping it.
+  Widget _buildSecondaryRow(Song song, bool isFavorite) {
+    return ListenableBuilder(
+      listenable: _player,
+      builder: (context, _) {
+        final l = AppLocalizations.of(context)!;
+        final sleepActive = _player.sleepTimerRemaining != null ||
+            _player.sleepSongsRemaining != null;
+        final repeatMode = _player.repeatMode;
+        final String repeatLabel;
+        switch (repeatMode) {
+          case SwaraRepeatMode.one:
+            repeatLabel = l.playerRepeatOne;
+            break;
+          case SwaraRepeatMode.all:
+            repeatLabel = l.playerRepeatAll;
+            break;
+          case SwaraRepeatMode.off:
+            repeatLabel = l.playerRepeatOff;
+            break;
+        }
+        return Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 8),
+          child: Wrap(
             alignment: WrapAlignment.center,
-            spacing: 0,
-            runSpacing: 0,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            runSpacing: 4,
             children: [
-              IconButton(
-                constraints: const BoxConstraints.tightFor(width: 44, height: 44),
-                iconSize: 22,
+              _labelledControl(
                 icon: AnimatedSwitcher(
                   duration: SwaraMotion.of(context, SwaraMotion.feedback),
                   switchInCurve: SwaraMotion.curveOf(context),
@@ -1632,210 +1815,63 @@ class _PlayerScreenState extends State<PlayerScreen>
                   child: Icon(
                     Icons.shuffle,
                     key: ValueKey<bool>(_player.isShuffle),
-                    color: _player.isShuffle
-                        ? Theme.of(context).colorScheme.primary
-                        : Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
                 ),
-                tooltip: AppLocalizations.of(context)!.playerShuffle,
+                label: l.playerShuffle,
+                active: _player.isShuffle,
                 onPressed: _player.toggleShuffle,
               ),
-              IconButton(
-                constraints: const BoxConstraints.tightFor(width: 44, height: 44),
-                iconSize: 22,
-                icon: const Icon(Icons.replay_10),
-                tooltip: AppLocalizations.of(context)!.playerSeekBack,
-                onPressed: () {
-                  final dur = _player.activePlayer.duration?.inMilliseconds ?? 0;
-                  final pos = _player.activePlayer.position.inMilliseconds;
-                  final target = (pos - 10000).clamp(0, dur > 0 ? dur : pos);
-                  _player.activePlayer
-                      .seek(Duration(milliseconds: target))
-                      .catchError((_) {});
-                },
+              _labelledControl(
+                icon: AnimatedSwitcher(
+                  duration: SwaraMotion.of(context, SwaraMotion.feedback),
+                  switchInCurve: SwaraMotion.curveOf(context),
+                  switchOutCurve: SwaraMotion.curveOf(context),
+                  child: Icon(
+                    repeatMode == SwaraRepeatMode.one
+                        ? Icons.repeat_one
+                        : Icons.repeat,
+                    key: ValueKey<SwaraRepeatMode>(repeatMode),
+                  ),
+                ),
+                label: repeatLabel,
+                active: repeatMode != SwaraRepeatMode.off,
+                onPressed: _player.cycleRepeatMode,
               ),
-              IconButton(
-                constraints: const BoxConstraints.tightFor(width: 44, height: 44),
-                iconSize: 22,
-                icon: const Icon(Icons.skip_previous),
-                tooltip: AppLocalizations.of(context)!.playerPrevious,
-                onPressed: _onPreviousPressed,
+              _labelledControl(
+                icon: AnimatedSwitcher(
+                  duration: SwaraMotion.of(context, SwaraMotion.feedback),
+                  switchInCurve: SwaraMotion.curveOf(context),
+                  switchOutCurve: SwaraMotion.curveOf(context),
+                  child: Icon(
+                    isFavorite ? Icons.favorite : Icons.favorite_border,
+                    key: ValueKey<bool>(isFavorite),
+                  ),
+                ),
+                label: l.playerFavorite,
+                active: isFavorite,
+                onPressed: () => context
+                    .read<LibraryProvider>()
+                    .toggleFavorite(song, !isFavorite),
               ),
-              StreamBuilder(
-                // Same reasoning as the other two: re-subscribe after a
-                // crossfade flip instead of keeping the dead player.
-                key: ValueKey('pp_${_player.activePlayer.hashCode}_${song.id}'),
-                stream: _playerStateStream,
-                builder: (context, snapshot) {
-                  final playing = snapshot.data?.playing ?? false;
-                  return IconButton(
-                    constraints: const BoxConstraints.tightFor(width: 44, height: 44),
-                    iconSize: 40,
-                    tooltip: AppLocalizations.of(context)!.playerPlayPause,
-                    icon: AnimatedSwitcher(
-                      duration: motionDuration(context, const Duration(milliseconds: 200)),
-                      transitionBuilder: (child, anim) => ScaleTransition(scale: anim, child: child),
-                      child: Icon(
-                        playing ? Icons.pause_circle_filled : Icons.play_circle_filled,
-                        key: ValueKey(playing),
-                      ),
-                    ),
-                    // Futures passed as onPressed must not surface as
-                    // unhandled async errors; a locked DB or dead player
-                    // must not crash the tap path.
-                    onPressed: () {
-                      HapticFeedback.lightImpact();
-                      _player.togglePlayPause().catchError((_) {});
-                    },
-                  );
-                },
+              _labelledControl(
+                icon: const Icon(Icons.bedtime_outlined),
+                label: l.playerSleepTimer,
+                active: sleepActive,
+                subtitle: const _SleepCountdownLabel(),
+                onPressed: _pickSleepTimer,
               ),
-              IconButton(
-                constraints: const BoxConstraints.tightFor(width: 44, height: 44),
-                iconSize: 22,
-                icon: const Icon(Icons.skip_next),
-                tooltip: AppLocalizations.of(context)!.playerNext,
-                onPressed: () => _player.next().catchError((_) {}),
+              _labelledControl(
+                icon: const Icon(Icons.queue_music_outlined),
+                label: l.queueTitle,
+                onPressed: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const QueueScreen()),
+                ),
               ),
-              IconButton(
-                constraints: const BoxConstraints.tightFor(width: 44, height: 44),
-                iconSize: 22,
-                icon: const Icon(Icons.forward_10),
-                tooltip: AppLocalizations.of(context)!.playerSeekForward,
-                onPressed: () {
-                  final dur = _player.activePlayer.duration?.inMilliseconds ?? 0;
-                  final pos = _player.activePlayer.position.inMilliseconds;
-                  // Stay one ms below the end so a skip never emits a
-                  // completion event and advances the track by itself.
-                  final target = dur > 0
-                      ? (pos + 10000).clamp(0, dur - 1)
-                      : pos + 10000;
-                  _player.activePlayer
-                      .seek(Duration(milliseconds: target))
-                      .catchError((_) {});
-                },
-              ),
-              _buildRepeatButton(),
             ],
           ),
-          // Five labelled controls fit a narrow phone. The rest live in More.
-          ListenableBuilder(
-            listenable: _player,
-            builder: (context, _) {
-              final l = AppLocalizations.of(context)!;
-              final sleepActive = _player.sleepTimerRemaining != null ||
-                  _player.sleepSongsRemaining != null;
-              final abActive = _player.hasABRepeat;
-              return LayoutBuilder(
-                builder: (context, constraints) {
-                  final width =
-                      (constraints.maxWidth / 5).clamp(48.0, 68.0).toDouble();
-                  return Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                    _labelledControl(
-                      width: width,
-                    icon: AnimatedSwitcher(
-                      duration: SwaraMotion.of(context, SwaraMotion.feedback),
-                      switchInCurve: SwaraMotion.curveOf(context),
-                      switchOutCurve: SwaraMotion.curveOf(context),
-                      child: Icon(
-                        isFavorite ? Icons.favorite : Icons.favorite_border,
-                        key: ValueKey<bool>(isFavorite),
-                      ),
-                    ),
-                    label: l.playerFavorite,
-                    active: isFavorite,
-                    onPressed: () =>
-                        context.read<LibraryProvider>().toggleFavorite(
-                            song, !isFavorite),
-                  ),
-                    _labelledControl(
-                      width: width,
-                    icon: const Icon(Icons.bedtime_outlined),
-                    label: l.playerSleepTimer,
-                    active: sleepActive,
-                    subtitle: const _SleepCountdownLabel(),
-                    onPressed: _pickSleepTimer,
-                  ),
-                    _labelledControl(
-                      width: width,
-                    icon: Text(
-                      l.abButton,
-                      style: const TextStyle(
-                          fontSize: 12, fontWeight: FontWeight.bold),
-                    ),
-                    label: l.abButton,
-                    active: abActive,
-                    onPressed: _showABRepeatDialog,
-                  ),
-                    _labelledControl(
-                      width: width,
-                    icon: const Icon(Icons.queue_music_outlined),
-                    label: l.queueTitle,
-                    onPressed: () => Navigator.push(
-                      context,
-                      MaterialPageRoute(builder: (_) => const QueueScreen()),
-                    ),
-                  ),
-                    _labelledControl(
-                      width: width,
-                    icon: const Icon(Icons.more_horiz),
-                    label: V5.more,
-                    onPressed: () => _showMoreSheet(song),
-                  ),
-                    ],
-                  );
-                },
-              );
-            },
-          ),
-        ],
-      ),
-    );
-  }
-
-  /// Repeat button with clear contrast for each mode: off (grey),
-  /// repeat all (primary) and repeat one (primary with a "1").
-  /// IconButton keeps a 44px target plus splash and tooltip.
-  Widget _buildRepeatButton() {
-    final mode = _player.repeatMode;
-    final color = Theme.of(context).colorScheme.primary;
-    final isActive = mode != SwaraRepeatMode.off;
-    final l10n = AppLocalizations.of(context)!;
-    final String tip;
-    switch (mode) {
-      case SwaraRepeatMode.one:
-        tip = l10n.playerRepeatOne;
-        break;
-      case SwaraRepeatMode.all:
-        tip = l10n.playerRepeatAll;
-        break;
-      case SwaraRepeatMode.off:
-        tip = l10n.playerRepeatOff;
-        break;
-    }
-
-    return IconButton(
-      constraints: const BoxConstraints.tightFor(width: 44, height: 44),
-      iconSize: 22,
-      tooltip: tip,
-      onPressed: _player.cycleRepeatMode,
-      style: IconButton.styleFrom(
-        backgroundColor:
-            isActive ? color.withValues(alpha: 0.15) : Colors.transparent,
-      ),
-      icon: AnimatedSwitcher(
-        duration: SwaraMotion.of(context, SwaraMotion.feedback),
-        switchInCurve: SwaraMotion.curveOf(context),
-        switchOutCurve: SwaraMotion.curveOf(context),
-        child: Icon(
-          mode == SwaraRepeatMode.one ? Icons.repeat_one : Icons.repeat,
-          key: ValueKey<SwaraRepeatMode>(mode),
-          color: isActive ? color : Theme.of(context).colorScheme.onSurfaceVariant,
-        ),
-      ),
+        );
+      },
     );
   }
 
