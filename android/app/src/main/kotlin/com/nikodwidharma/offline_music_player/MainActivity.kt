@@ -313,10 +313,15 @@ class MainActivity : AudioServiceFragmentActivity() {
                 )
                 val flags = android.content.pm.PackageManager.DONT_KILL_APP
                 try {
-                    for ((name, enable) in aliases) {
+                    // The map values are the real alias class names; the keys
+                    // are only the Dart side names. Comparing or building a
+                    // ComponentName from a key ("default") never matches a
+                    // manifest alias, so every variant stayed untouched.
+                    val desired = aliases[key] ?: aliases["default"]
+                    for ((_, componentClass) in aliases) {
                         pm.setComponentEnabledSetting(
-                            android.content.ComponentName(this@MainActivity, name),
-                            if (name == (aliases[key] ?: aliases["default"])) {
+                            android.content.ComponentName(this@MainActivity, componentClass),
+                            if (componentClass == desired) {
                                 android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED
                             } else {
                                 android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED
