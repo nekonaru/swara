@@ -4,6 +4,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:swara/l10n/gen/app_localizations.dart';
+import '../l10n/v5_strings.dart';
+import '../l10n/v8_strings.dart';
 import '../providers/library_provider.dart';
 import '../providers/playlist_provider.dart';
 import '../models/smart_rule.dart';
@@ -14,6 +16,7 @@ import 'extra_screens.dart';
 import 'duplicates_screen.dart';
 import 'history_screen.dart';
 import 'playlist_detail_screen.dart';
+import 'smart_collection_screen.dart';
 import '../widgets/mini_player.dart';
 import '../widgets/smart_rule_editor.dart';
 import '../widgets/entrance_fade.dart';
@@ -103,8 +106,67 @@ class _CollectionsScreenState extends State<CollectionsScreen> {
   @override
   void initState() {
     super.initState();
+    _loadSmartCollections();
     WidgetsBinding.instance.addPostFrameCallback(
         (_) => context.read<PlaylistProvider>().load());
+  }
+
+  // Saved smart collections (rule based, evaluated on demand). Kept in local
+  // state so the screen does not depend on a provider for a short list.
+  List<Map<String, dynamic>> _smartCollections = const [];
+
+  Future<void> _loadSmartCollections() async {
+    final rows = await DBHelper.instance.getSmartCollections();
+    if (!mounted) return;
+    setState(() => _smartCollections = rows);
+  }
+
+  Future<void> _createSmartCollection() async {
+    final l = AppLocalizations.of(context)!;
+    final controller = TextEditingController();
+    final name = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(V5.autoCollections),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          decoration: InputDecoration(hintText: l.collectionsPlaylistNameHint),
+        ),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx), child: Text(l.cancel)),
+          FilledButton(
+              onPressed: () => Navigator.pop(ctx, controller.text.trim()),
+              child: Text(l.create)),
+        ],
+      ),
+    );
+    controller.dispose();
+    if (name == null || name.isEmpty || !mounted) return;
+    final rule = await showSmartRuleEditor(context, const SmartRule());
+    if (rule == null || !mounted) return;
+    await DBHelper.instance.createSmartCollection(name, rule.serialize());
+    await _loadSmartCollections();
+  }
+
+  Future<void> _deleteSmartCollection(Map<String, dynamic> row) async {
+    final id = (row['id'] as num?)?.toInt();
+    if (id == null) return;
+    await DBHelper.instance.deleteSmartCollection(id);
+    await _loadSmartCollections();
+  }
+
+  void _openSmartCollection(Map<String, dynamic> row) {
+    final rule = SmartRule.tryParse(row['rule'] as String?);
+    if (rule == null) return;
+    _openPage(
+      context,
+      SmartCollectionScreen(
+        name: (row['name'] as String?) ?? '',
+        rule: rule,
+      ),
+    );
   }
 
   Future<void> _createPlaylist() async {
@@ -988,6 +1050,57 @@ class _CollectionsScreenState extends State<CollectionsScreen> {
                       ),
                     ),
                   ),
+
+                // -- Smart collections: rule based, evaluated on demand --
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Text(V5.autoCollections,
+                                style:
+                                    Theme.of(context).textTheme.titleSmall),
+                            const Spacer(),
+                            IconButton(
+                              icon: const Icon(Icons.add, size: 20),
+                              tooltip: l.create,
+                              onPressed: _createSmartCollection,
+                            ),
+                          ],
+                        ),
+                        if (_smartCollections.isEmpty)
+                          Text(
+                            V8.smartCollectionHint,
+                            style: TextStyle(
+                                fontSize: 12, color: cs.onSurfaceVariant),
+                          )
+                        else
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 4,
+                            children: [
+                              for (final row in _smartCollections)
+                                InputChip(
+                                  avatar: const Icon(Icons.auto_awesome,
+                                      size: 16),
+                                  label:
+                                      Text((row['name'] as String?) ?? ''),
+                                  onPressed: () =>
+                                      _openSmartCollection(row),
+                                  onDeleted: () =>
+                                      _deleteSmartCollection(row),
+                                  deleteIcon:
+                                      const Icon(Icons.close, size: 16),
+                                ),
+                            ],
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
 
                 // -- Sort bar + count --
                 SliverToBoxAdapter(

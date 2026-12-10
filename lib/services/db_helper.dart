@@ -558,6 +558,10 @@ class DBHelper {
           await db.execute('CREATE TABLE IF NOT EXISTS replay_gain('
               'songId INTEGER PRIMARY KEY, gainDb REAL, '
               'hasTag INTEGER DEFAULT 0, scannedAt TEXT)');
+          // Saved rule-based collections, evaluated on demand.
+          await db.execute('CREATE TABLE IF NOT EXISTS smart_collections('
+              'id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT, rule TEXT, '
+              'createdAt TEXT)');
         }
         // No automatic prune of listening_entries here. Besides deleting
         // numbers the dashboard still shows (see the note in onCreate), any
@@ -738,6 +742,9 @@ class DBHelper {
       'CREATE TABLE IF NOT EXISTS replay_gain('
           'songId INTEGER PRIMARY KEY, gainDb REAL, '
           'hasTag INTEGER DEFAULT 0, scannedAt TEXT)',
+      'CREATE TABLE IF NOT EXISTS smart_collections('
+          'id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT, rule TEXT, '
+          'createdAt TEXT)',
     ];
     for (final sql in statements) {
       try {
@@ -1550,6 +1557,39 @@ class DBHelper {
     } catch (e) {
       debugPrint('DBHelper: saving ReplayGain failed: $e');
     }
+  }
+
+  /// Saved rule-based collections, alphabetical.
+  Future<List<Map<String, dynamic>>> getSmartCollections() async {
+    try {
+      final database = await db;
+      return await database.query('smart_collections',
+          orderBy: 'name COLLATE NOCASE ASC');
+    } catch (e) {
+      debugPrint('DBHelper: reading smart collections failed: $e');
+      return const <Map<String, dynamic>>[];
+    }
+  }
+
+  Future<int> createSmartCollection(String name, String rule) async {
+    final database = await db;
+    return database.insert('smart_collections', {
+      'name': name,
+      'rule': rule,
+      'createdAt': DateTime.now().toIso8601String(),
+    });
+  }
+
+  Future<void> updateSmartCollectionRule(int id, String rule) async {
+    final database = await db;
+    await database.update('smart_collections', {'rule': rule},
+        where: 'id = ?', whereArgs: [id]);
+  }
+
+  Future<void> deleteSmartCollection(int id) async {
+    final database = await db;
+    await database
+        .delete('smart_collections', where: 'id = ?', whereArgs: [id]);
   }
 
   /// Years with listening history, newest first. Feeds the recap picker.

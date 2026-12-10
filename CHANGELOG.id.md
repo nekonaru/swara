@@ -14,6 +14,8 @@ Potongan berikutnya dari rancangan update: pemutaran yang mengingat, suara yang 
 - **Cadangan terenkripsi.** Kata sandi opsional melindungi cadangan dengan AES-GCM; cadangan lama tanpa enkripsi tetap bisa diimpor.
 - **Mundur dan maju dari notifikasi.** Lompat 10 detik dari notifikasi media, tombol headset, dan Android Auto.
 - **Progres dan favorit di widget.** Widget layar utama menampilkan bilah progres dan bintang untuk mengganti favorit lagu yang sedang diputar.
+- **Rapikan massal.** Pembersihan pustaka sekali ketuk: merapikan judul, membuang nomor trek dan ekstensi berkas, serta mengganti artis dan album Unknown dengan nama folder, dengan pratinjau sebelum ditulis.
+- **Koleksi pintar.** Simpan koleksi berbasis aturan di layar Koleksi dan buka kapan saja; dievaluasi saat dibuka, jadi daftarnya selalu terbaru.
 
 ## v8.6.0
 

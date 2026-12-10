@@ -115,6 +115,10 @@ class V8 {
       id ? 'Tidak ada yang perlu dirapikan' : 'Nothing to clean';
   static String batchOrganizeDone(int n) =>
       id ? '$n lagu dirapikan' : '$n songs organized';
+  static String get smartCollectionHint =>
+      id ? 'Belum ada koleksi pintar' : 'No smart collections yet';
+  static String get smartCollectionEmpty =>
+      id ? 'Tidak ada lagu yang cocok' : 'No matching songs';
   static String get missingFiles =>
       id ? 'Berkas hilang' : 'Missing files';
   static String get relocate => id ? 'Cari lagi' : 'Relocate';

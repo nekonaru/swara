@@ -14,6 +14,8 @@ Another slice of the update plan: playback that remembers, smarter sound, a visu
 - **Encrypted backups.** An optional password protects a backup with AES-GCM; old unencrypted backups still import.
 - **Notification rewind and forward.** Ten second jumps from the media notification, headset buttons and Android Auto.
 - **Widget progress and favorite.** The home screen widget shows a progress bar and a star that toggles the current song's favorite.
+- **Batch organize.** A one-tap cleanup of the whole library: trims titles, strips track numbers and file extensions, and replaces Unknown artist and album with the folder name, with a preview before anything is written.
+- **Smart collections.** Save rule-based collections in the Collections screen and open them any time; they are evaluated on the spot, so the list is always current.
 
 ## v8.6.0
 

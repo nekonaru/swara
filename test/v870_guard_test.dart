@@ -143,4 +143,19 @@ void main() {
     expect(layout.contains('widget_progress'), isTrue);
     expect(layout.contains('widget_favorite'), isTrue);
   });
+
+  test('smart collections evaluate their rule on open', () {
+    final db = read('lib/services/db_helper.dart');
+    expect(db.contains('smart_collections'), isTrue);
+    expect(db.contains('getSmartCollections'), isTrue);
+    expect(db.contains('deleteSmartCollection'), isTrue);
+    final screen = read('lib/screens/collections_screen.dart');
+    expect(screen.contains('_createSmartCollection'), isTrue);
+    expect(screen.contains('SmartCollectionScreen('), isTrue);
+    final viewer = read('lib/screens/smart_collection_screen.dart');
+    expect(viewer.contains('SmartPlaylistService.instance.evaluate'), isTrue);
+    expect(viewer.contains('setQueueAndPlay'), isTrue);
+    // Order of the evaluated ids must survive the id lookup.
+    expect(viewer.contains('byId[id]'), isTrue);
+  });
 }
