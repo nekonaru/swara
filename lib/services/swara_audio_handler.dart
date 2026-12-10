@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:audio_service/audio_service.dart';
 import 'package:flutter/foundation.dart';
 import 'package:swara/l10n/gen/app_localizations.dart';
+import 'package:swara/l10n/v8_strings.dart';
 import 'package:swara/providers/language_provider.dart';
 import 'db_helper.dart';
 import 'extra_features_service.dart';
@@ -284,6 +285,18 @@ class SwaraAudioHandler extends BaseAudioHandler {
       action: MediaAction.custom,
       customAction: const CustomMediaAction(name: 'favorite'),
     );
+    // Ten second jumps on the current track, also reachable from headset
+    // buttons and Android Auto through the rewind/fastForward overrides.
+    final rewindControl = MediaControl(
+      androidIcon: 'drawable/ic_widget_prev',
+      label: V8.notificationRewind,
+      action: MediaAction.rewind,
+    );
+    final forwardControl = MediaControl(
+      androidIcon: 'drawable/ic_widget_next',
+      label: V8.notificationForward,
+      action: MediaAction.fastForward,
+    );
     playbackState.add(
       playbackState.value.copyWith(
         controls: NotificationStyleService.compactSync
@@ -294,15 +307,21 @@ class SwaraAudioHandler extends BaseAudioHandler {
               ]
             : [
                 shuffleControl,
+                rewindControl,
                 MediaControl.skipToPrevious,
                 playing ? MediaControl.pause : MediaControl.play,
                 MediaControl.skipToNext,
+                forwardControl,
                 sleepControl,
                 favoriteControl,
                 repeatControl,
               ],
         systemActions: const {
           MediaAction.seek,
+          MediaAction.seekForward,
+          MediaAction.seekBackward,
+          MediaAction.rewind,
+          MediaAction.fastForward,
           MediaAction.skipToPrevious,
           MediaAction.skipToNext,
           MediaAction.skipToQueueItem,
@@ -310,7 +329,10 @@ class SwaraAudioHandler extends BaseAudioHandler {
           MediaAction.pause,
           MediaAction.stop,
         },
-        androidCompactActionIndices: const [1, 2, 3],
+        // Compact indices point into the list above: the three transport
+        // buttons in the full layout, everything in the compact one.
+        androidCompactActionIndices:
+            NotificationStyleService.compactSync ? const [0, 1, 2] : const [2, 3, 4],
         // No song loaded means nothing can play: say idle instead of
         // advertising a live session the user cannot act on.
         processingState: song == null
@@ -569,6 +591,26 @@ class SwaraAudioHandler extends BaseAudioHandler {
   @override
   Future<void> seek(Duration position) =>
       PlayerService.instance.seekFromExternal(position);
+
+  /// Step used by the notification rewind and fast forward buttons.
+  static const Duration seekStep = Duration(seconds: 10);
+
+  @override
+  Future<void> rewind() => _seekBy(-seekStep);
+
+  @override
+  Future<void> fastForward() => _seekBy(seekStep);
+
+  /// Relative seek clamped to the track, shared by the notification buttons
+  /// and any external client (headset, Android Auto) that sends the command.
+  Future<void> _seekBy(Duration delta) async {
+    final ps = PlayerService.instance;
+    var target = ps.player.position + delta;
+    if (target < Duration.zero) target = Duration.zero;
+    final duration = ps.player.duration;
+    if (duration != null && target > duration) target = duration;
+    await ps.seekFromExternal(target);
+  }
 
   @override
   Future<dynamic> customAction(String name,

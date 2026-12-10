@@ -47,6 +47,10 @@ class V8 {
   static String get rememberPositionSubtitle => id
       ? 'Lanjutkan tiap lagu dari posisi terakhirnya'
       : 'Continue each song from where it stopped';
+  static String get notificationRewind =>
+      id ? 'Mundur 10 detik' : 'Rewind 10 seconds';
+  static String get notificationForward =>
+      id ? 'Maju 10 detik' : 'Forward 10 seconds';
   static String get batchRename =>
       id ? 'Ganti nama massal' : 'Batch rename';
   static String get missingFiles =>

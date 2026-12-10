@@ -23,4 +23,20 @@ void main() {
     final settings = read('lib/screens/settings_screen.dart');
     expect(settings.contains('setRememberPosition'), isTrue);
   });
+
+  test('the notification offers rewind and forward, clamped to the track', () {
+    final handler = read('lib/services/swara_audio_handler.dart');
+    expect(handler.contains('MediaAction.rewind'), isTrue);
+    expect(handler.contains('MediaAction.fastForward'), isTrue);
+    expect(handler.contains('Future<void> rewind()'), isTrue);
+    expect(handler.contains('Future<void> fastForward()'), isTrue);
+    // The relative seek must clamp at both ends.
+    final seek = handler.substring(
+        handler.indexOf('Future<void> _seekBy('),
+        handler.indexOf('Future<dynamic> customAction('));
+    expect(seek.contains('Duration.zero'), isTrue);
+    expect(seek.contains('target > duration'), isTrue);
+    // Compact indices must point at prev/play/next inside the full layout.
+    expect(handler.contains('const [2, 3, 4]'), isTrue);
+  });
 }
