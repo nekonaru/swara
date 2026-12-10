@@ -37,4 +37,16 @@ void main() {
             'and the watchdog while it waited for the song to end');
     expect(resume.contains('unawaited(target.play()'), isTrue);
   });
+
+  test('the crossfade fade loop never waits on the incoming play future', () {
+    final player = read('lib/services/player_service.dart');
+    final fade = player.substring(
+        player.indexOf('Future<void> _startCrossfadeToNext() async {'),
+        player.indexOf('/// True while a crossfade is running'));
+    expect(fade.contains('await incoming.play()'), isFalse,
+        reason: 'the fade loop after it could never run');
+    expect(fade.contains('unawaited(incoming.play()'), isTrue);
+    // A failed play must still abort into the restore path.
+    expect(fade.contains('throw incomingPlayError!'), isTrue);
+  });
 }

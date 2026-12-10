@@ -1260,7 +1260,13 @@ class PlayerService extends ChangeNotifier {
       if (playGen != _playGeneration || fadeGen != _crossfadeGeneration || _disposed) return;
       await _vol(() => _setVol(incoming, 0));
       if (playGen != _playGeneration || fadeGen != _crossfadeGeneration || _disposed) return;
-      await incoming.play();
+      // just_audio completes play() only when playback pauses or ends, so
+      // awaiting it here would keep the fade loop below from ever running.
+      // Keep the error so the fade still aborts into the restore path.
+      Object? incomingPlayError;
+      unawaited(incoming.play().catchError((Object e) {
+        incomingPlayError = e;
+      }));
       if (playGen != _playGeneration || fadeGen != _crossfadeGeneration || _disposed) return;
       _completionHandled = false; // fresh load: completion may fire again
 
@@ -1268,12 +1274,14 @@ class PlayerService extends ChangeNotifier {
       // at full volume instead of running a fade loop with no length.
       if (crossfadeDuration <= Duration.zero) {
         await _vol(() => _setVol(incoming, 1));
+        if (incomingPlayError != null) throw incomingPlayError!;
         if (playGen != _playGeneration || fadeGen != _crossfadeGeneration || _disposed) return;
       } else {
         const steps = 20;
         final stepDuration = crossfadeDuration ~/ steps;
         for (int i = 1; i <= steps; i++) {
           await Future.delayed(stepDuration);
+          if (incomingPlayError != null) throw incomingPlayError!;
           // Abort without side effects when a newer navigation took over.
           if (playGen != _playGeneration || fadeGen != _crossfadeGeneration || _disposed) return;
           final v = i / steps;
