@@ -1,0 +1,21 @@
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+
+// Guard for API 26/27: Context.mainExecutor was added in API 28 while the
+// app supports API 26, so posting results must go through a main looper
+// Handler instead.
+void main() {
+  String read(String path) =>
+      File(path).readAsStringSync().replaceAll('\r\n', '\n');
+
+  test('file rename posts results without the API 28 mainExecutor', () {
+    final kt = read(
+      'android/app/src/main/kotlin/com/nikodwidharma/offline_music_player/'
+      'SwaraFileRename.kt',
+    );
+    expect(kt.contains('mainExecutor'), isFalse);
+    expect(kt.contains('Looper.getMainLooper()'), isTrue);
+    expect(kt.contains('postToMain'), isTrue);
+  });
+}

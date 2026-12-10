@@ -164,7 +164,7 @@ class SwaraFileRename : FlutterPlugin, MethodChannel.MethodCallHandler, Activity
                         null,
                         null,
                     )
-                    appContext.mainExecutor.execute { success(result, id, newPath, newDisplayName) }
+                    postToMain { success(result, id, newPath, newDisplayName) }
                 } catch (e: Exception) {
                     // An uncaught exception on this executor would kill the
                     // process and leave the Dart future pending forever.
@@ -233,7 +233,7 @@ class SwaraFileRename : FlutterPlugin, MethodChannel.MethodCallHandler, Activity
                         }
                         val parent = File(oldPath).parent ?: ""
                         val actualPath = File(parent, actualName).absolutePath
-                        context.mainExecutor.execute {
+                        postToMain {
                             success(result, id, actualPath, actualName)
                         }
                     }
@@ -312,7 +312,7 @@ class SwaraFileRename : FlutterPlugin, MethodChannel.MethodCallHandler, Activity
                     result.error("update_failed", "Tag update failed", null)
                 } else {
                     MediaScannerConnection.scanFile(context, arrayOf(path), null, null)
-                    context!!.mainExecutor.execute {
+                    postToMain {
                         result.success(mapOf("id" to id, "fields" to fields))
                     }
                 }
@@ -373,7 +373,7 @@ class SwaraFileRename : FlutterPlugin, MethodChannel.MethodCallHandler, Activity
             } ?: newName
             val parent = File(oldPath).parent ?: ""
             val newPath = File(parent, actualName).absolutePath
-            appContext.mainExecutor.execute { success(result, id, newPath, actualName) }
+            postToMain { success(result, id, newPath, actualName) }
         }
         return true
     }
@@ -391,6 +391,13 @@ class SwaraFileRename : FlutterPlugin, MethodChannel.MethodCallHandler, Activity
         pendingNewName = null
         pendingOldPath = null
         pendingUri = null
+    }
+
+    // The Context main executor property only exists on API 28+, but minSdk
+    // is 26: calling it on Android 8/8.1 throws NoSuchMethodError. A main
+    // looper Handler posts the same way on every supported API level.
+    private fun postToMain(block: () -> Unit) {
+        android.os.Handler(android.os.Looper.getMainLooper()).post(block)
     }
 
     private fun success(result: MethodChannel.Result, id: Int, path: String, displayName: String) {
@@ -599,7 +606,7 @@ class SwaraFileRename : FlutterPlugin, MethodChannel.MethodCallHandler, Activity
                 return@execute
             }
             MediaScannerConnection.scanFile(context, arrayOf(path), null, null)
-            context.mainExecutor.execute {
+            postToMain {
                 result.success(mapOf("id" to id, "fields" to fields))
             }
         }
