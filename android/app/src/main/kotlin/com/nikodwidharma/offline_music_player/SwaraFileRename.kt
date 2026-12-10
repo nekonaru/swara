@@ -187,17 +187,24 @@ class SwaraFileRename : FlutterPlugin, MethodChannel.MethodCallHandler, Activity
         val collection = MediaStore.Audio.Media.EXTERNAL_CONTENT_URI
         val projection = arrayOf(MediaStore.MediaColumns._ID, MediaStore.MediaColumns.DISPLAY_NAME)
         val selection = "${MediaStore.MediaColumns.DATA}=?"
-        val cursor = resolver.query(collection, projection, selection, arrayOf(oldPath), null)
-        val uri: Uri? = cursor?.use { c ->
-            if (c.moveToFirst()) {
-                val column = c.getColumnIndex(MediaStore.MediaColumns._ID)
-                if (column >= 0) {
-                    MediaStore.Audio.Media.getContentUriForPath(oldPath)
-                        ?.buildUpon()
-                        ?.appendEncodedPath(c.getLong(column).toString())
-                        ?.build()
+        // This lookup runs on the main thread: a provider failure here must
+        // answer the Dart future, not crash the method channel handler.
+        val uri: Uri? = try {
+            val cursor = resolver.query(collection, projection, selection, arrayOf(oldPath), null)
+            cursor?.use { c ->
+                if (c.moveToFirst()) {
+                    val column = c.getColumnIndex(MediaStore.MediaColumns._ID)
+                    if (column >= 0) {
+                        MediaStore.Audio.Media.getContentUriForPath(oldPath)
+                            ?.buildUpon()
+                            ?.appendEncodedPath(c.getLong(column).toString())
+                            ?.build()
+                    } else null
                 } else null
-            } else null
+            }
+        } catch (e: Exception) {
+            result.error("failed", e.message ?: "MediaStore lookup failed", null)
+            return
         }
         if (uri == null) {
             result.error("not_found", "MediaStore row not found", null)
@@ -299,10 +306,17 @@ class SwaraFileRename : FlutterPlugin, MethodChannel.MethodCallHandler, Activity
                 result.error("consent_denied", "Write consent denied", null)
                 return true
             }
+            // Capture the context now: the field is nulled when the engine
+            // detaches, which can race this executor task.
+            val tagsContext = context
+            if (tagsContext == null) {
+                result.error("failed", "Plugin not attached", null)
+                return true
+            }
             executor.execute {
                 val updated = try {
                     if (uri != null && values != null) {
-                        context!!.contentResolver.update(uri, values, null, null)
+                        tagsContext.contentResolver.update(uri, values, null, null)
                     } else 0
                 } catch (e: Exception) {
                     result.error("failed", e.message ?: "Tag update failed", null)
@@ -311,7 +325,11 @@ class SwaraFileRename : FlutterPlugin, MethodChannel.MethodCallHandler, Activity
                 if (updated <= 0) {
                     result.error("update_failed", "Tag update failed", null)
                 } else {
-                    MediaScannerConnection.scanFile(context, arrayOf(path), null, null)
+                    try {
+                        MediaScannerConnection.scanFile(tagsContext, arrayOf(path), null, null)
+                    } catch (_: Exception) {
+                        // The row is already updated; rescan is best effort.
+                    }
                     postToMain {
                         result.success(mapOf("id" to id, "fields" to fields))
                     }
@@ -336,6 +354,7 @@ class SwaraFileRename : FlutterPlugin, MethodChannel.MethodCallHandler, Activity
             return true
         }
         executor.execute {
+          try {
             val values = android.content.ContentValues().apply {
                 put(MediaStore.MediaColumns.DISPLAY_NAME, newName)
                 put(MediaStore.Audio.Media.TITLE, newName.substringBeforeLast('.'))
@@ -374,6 +393,13 @@ class SwaraFileRename : FlutterPlugin, MethodChannel.MethodCallHandler, Activity
             val parent = File(oldPath).parent ?: ""
             val newPath = File(parent, actualName).absolutePath
             postToMain { success(result, id, newPath, actualName) }
+          } catch (e: Exception) {
+            // A provider failure here must still answer the Dart future;
+            // an uncaught executor exception would strand it forever.
+            postToMain {
+                result.error("failed", e.message ?: "MediaStore update failed", null)
+            }
+          }
         }
         return true
     }
@@ -536,19 +562,26 @@ class SwaraFileRename : FlutterPlugin, MethodChannel.MethodCallHandler, Activity
         // stale after a MediaStore re-id or on a removable volume.
         val collection = MediaStore.Audio.Media.EXTERNAL_CONTENT_URI
         val uri = if (Build.VERSION.SDK_INT >= 30) {
-            @Suppress("DEPRECATION")
-            val tagCursor = context.contentResolver.query(
-                collection,
-                arrayOf(MediaStore.MediaColumns._ID),
-                "${MediaStore.MediaColumns.DATA}=?",
-                arrayOf(path),
-                null,
-            )
-            tagCursor?.use { c ->
-                if (c.moveToFirst()) {
-                    val idx = c.getColumnIndexOrThrow(MediaStore.MediaColumns._ID)
-                    ContentUris.withAppendedId(collection, c.getLong(idx))
-                } else null
+            try {
+                @Suppress("DEPRECATION")
+                val tagCursor = context.contentResolver.query(
+                    collection,
+                    arrayOf(MediaStore.MediaColumns._ID),
+                    "${MediaStore.MediaColumns.DATA}=?",
+                    arrayOf(path),
+                    null,
+                )
+                tagCursor?.use { c ->
+                    if (c.moveToFirst()) {
+                        val idx = c.getColumnIndex(MediaStore.MediaColumns._ID)
+                        if (idx >= 0) {
+                            ContentUris.withAppendedId(collection, c.getLong(idx))
+                        } else null
+                    } else null
+                }
+            } catch (e: Exception) {
+                result.error("failed", e.message ?: "MediaStore lookup failed", null)
+                return
             }
         } else null
         if (uri == null && Build.VERSION.SDK_INT >= 30) {

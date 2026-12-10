@@ -17,5 +17,11 @@ void main() {
     expect(kt.contains('mainExecutor'), isFalse);
     expect(kt.contains('Looper.getMainLooper()'), isTrue);
     expect(kt.contains('postToMain'), isTrue);
+    // The consent executors capture the context up front instead of a
+    // force unwrap that races engine detach, and provider failures answer
+    // the Dart future instead of stranding it.
+    expect(kt.contains('context!!'), isFalse);
+    expect(kt.contains('val tagsContext = context'), isTrue);
+    expect(kt.contains('MediaStore lookup failed'), isTrue);
   });
 }
