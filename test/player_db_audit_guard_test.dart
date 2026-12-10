@@ -100,4 +100,13 @@ void main() {
     expect(scan.contains('Folder scan failed'), isTrue);
     expect(scan.contains('Folder reload after scan failed'), isTrue);
   });
+
+  test('merging duplicates keeps the first restored label', () {
+    final db = read('lib/services/db_helper.dart');
+    final merge = db.substring(db.indexOf('Future<int> mergeSongs('),
+        db.indexOf('Future<void> deleteSong('));
+    expect(merge.contains('keeperHasLabel = true'), isTrue);
+    // The stale list check let a later duplicate overwrite an earlier one.
+    expect(merge.contains('if (keeperLabel.isEmpty'), isFalse);
+  });
 }

@@ -1305,6 +1305,10 @@ class DBHelper {
       var keeper = Map<String, Object?>.from(keeperRows.first);
       final keeperLabel = await txn.query('song_labels',
           where: 'songId = ?', whereArgs: [keeperId], limit: 1);
+      // Updated as duplicates fill it, so a later duplicate cannot overwrite
+      // the label an earlier one just restored.
+      var keeperHasLabel = keeperLabel.isNotEmpty &&
+          ((keeperLabel.first['label'] as String?) ?? '').isNotEmpty;
       for (final dupId in duplicateIds) {
         if (dupId == keeperId) continue;
         final dupRows = await txn.query('songs',
@@ -1378,7 +1382,7 @@ class DBHelper {
         // when the keeper has none.
         final dupLabel = await txn.query('song_labels',
             where: 'songId = ?', whereArgs: [dupId], limit: 1);
-        if (keeperLabel.isEmpty &&
+        if (!keeperHasLabel &&
             dupLabel.isNotEmpty &&
             ((dupLabel.first['label'] as String?) ?? '').isNotEmpty) {
           await txn.insert(
@@ -1386,6 +1390,7 @@ class DBHelper {
             {'songId': keeperId, 'label': dupLabel.first['label']},
             conflictAlgorithm: ConflictAlgorithm.replace,
           );
+          keeperHasLabel = true;
         }
         for (final table in const ['synced_lyrics', 'song_playback_settings']) {
           final hasLocal = await txn.query(table,
