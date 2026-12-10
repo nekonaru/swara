@@ -191,5 +191,35 @@ void main() {
               'rebuild for every notification while no timer runs');
       expect(state.contains('if (mounted) setState(() {});'), isFalse);
     });
+
+    test('a single row patch keeps the id index valid', () {
+      final provider = read('lib/providers/library_provider.dart');
+      final helper = provider.substring(
+          provider.indexOf('void _bumpVersionKeepingIdIndex()'));
+      expect(helper.contains('_byIdCacheVersion = _songsVersion;'), isTrue,
+          reason: 'the index maps ids to the same live row objects, a patch '
+              'or a reorder does not invalidate it');
+
+      final update = provider.substring(
+          provider.indexOf('Future<void> updateMetadata('),
+          provider.indexOf('/// Rename the real file'));
+      expect(update.contains('_bumpVersionKeepingIdIndex()'), isTrue);
+      expect(update.contains('_songsVersion++'), isFalse);
+
+      final sort = provider.substring(provider.indexOf('void setSortOption('),
+          provider.indexOf('/// Cheap change token'));
+      expect(sort.contains('_bumpVersionKeepingIdIndex()'), isTrue);
+
+      // A real removal or a replaced row object must still invalidate it.
+      final remove = provider.substring(
+          provider.indexOf('void _removeSongsFromMemory('),
+          provider.indexOf('Future<void> updateMetadata('));
+      expect(remove.contains('_songsVersion++'), isTrue);
+      final rename = provider.substring(
+          provider.indexOf('Future<FileRenameResult> renameSongFile('),
+          provider.indexOf('Future<TagWriteResult> writeTagsAndUpdate('));
+      expect(rename.contains('_songsVersion++'), isTrue);
+      expect(rename.contains('_bumpVersionKeepingIdIndex()'), isFalse);
+    });
   });
 }

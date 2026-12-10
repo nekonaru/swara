@@ -402,7 +402,7 @@ class LibraryProvider extends ChangeNotifier {
     // One row changed: no full table reload for it.
     if (_patchSongInMemory(song)) {
       _applySort();
-      _songsVersion++;
+      _bumpVersionKeepingIdIndex();
       notifyListeners();
     } else {
       await loadFromDb();
@@ -416,8 +416,9 @@ class LibraryProvider extends ChangeNotifier {
     _prefsFuture.then((_) {
       sortOption = option;
       _applySort();
-      // Same rows, different order: derived indexes must be rebuilt.
-      _songsVersion++;
+      // Same rows, different order: derived caches must be rebuilt, but the
+      // id index still points at the same objects.
+      _bumpVersionKeepingIdIndex();
       _savePrefs().catchError((Object _) {});
       notifyListeners();
     });
@@ -425,6 +426,15 @@ class LibraryProvider extends ChangeNotifier {
 
   /// Cheap change token for the current [songs] list, content and order.
   int get songsVersion => _songsVersion;
+
+  /// Bump the content version for a change that keeps every row object in
+  /// place: an in-place field patch or a reorder. Derived caches gated on the
+  /// version still refresh, but the by-id index maps ids to those same
+  /// objects and must not be thrown away and rebuilt on the next lookup.
+  void _bumpVersionKeepingIdIndex() {
+    _songsVersion++;
+    if (_byIdCache != null) _byIdCacheVersion = _songsVersion;
+  }
 
   /// Song stored at [id] in the current library, or null when it is gone.
   ///
@@ -665,8 +675,9 @@ class LibraryProvider extends ChangeNotifier {
     }
     // Version gates every derived cache, including the favorites screen
     // list, so a favorite change must bump it even though the sort keys and
-    // the row order stay the same.
-    _songsVersion++;
+    // the row order stay the same. The row object itself was patched, so the
+    // id index stays valid.
+    _bumpVersionKeepingIdIndex();
     notifyListeners();
   }
 
@@ -685,7 +696,7 @@ class LibraryProvider extends ChangeNotifier {
       if (patched == songs.length) {
         // Same reason as toggleFavorite: the favorites screen is version
         // gated and must see the new state.
-        _songsVersion++;
+        _bumpVersionKeepingIdIndex();
         notifyListeners();
       } else {
         // Something the list never saw (deleted rows): reload to resync.
@@ -779,7 +790,7 @@ class LibraryProvider extends ChangeNotifier {
       }
     }
     labels = next;
-    _songsVersion++;
+    _bumpVersionKeepingIdIndex();
     notifyListeners();
   }
 
@@ -788,7 +799,7 @@ class LibraryProvider extends ChangeNotifier {
     // The by-id index returns the live object, so no full-list scan is
     // needed to patch one rating.
     songById(songId)?.rating = rating;
-    _songsVersion++;
+    _bumpVersionKeepingIdIndex();
     notifyListeners();
   }
 
@@ -801,7 +812,7 @@ class LibraryProvider extends ChangeNotifier {
       next[songId] = label.trim();
     }
     labels = next;
-    _songsVersion++;
+    _bumpVersionKeepingIdIndex();
     notifyListeners();
   }
 
@@ -852,7 +863,7 @@ class LibraryProvider extends ChangeNotifier {
       return;
     }
     _applySort();
-    _songsVersion++;
+    _bumpVersionKeepingIdIndex();
     notifyListeners();
   }
 
