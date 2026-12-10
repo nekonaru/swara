@@ -185,6 +185,15 @@ class SnapshotService {
       }
       if (await finalFile.exists()) await finalFile.delete();
       await temp.rename(finalFile.path);
+      // Prove the file decodes before it is offered: a truncated snapshot
+      // would otherwise fail only later, exactly when the user needs it.
+      // Runs in an isolate, and the library is known to be non-empty here.
+      final songs = await compute(_countSnapshotSongs, content);
+      if (songs == 0) {
+        debugPrint('Snapshot skipped: payload does not decode');
+        await finalFile.delete();
+        return null;
+      }
       final info = SnapshotInfo(
           name: name, createdAt: now, bytes: finalFile.lengthSync());
       // No automatic rotation. Old snapshots are removed only after an
