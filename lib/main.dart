@@ -173,18 +173,8 @@ class _WidgetBridge {
         unawaited(service.smartPrevious());
         break;
       case 'swara.widget.FAVORITE':
-        {
-          final song = service.currentSong;
-          if (song != null) {
-            final next = !song.isFavorite;
-            await DBHelper.instance.setFavorite(song.id, next);
-            song.isFavorite = next;
-            service.syncQueueSong(song);
-            // syncQueueSong skips the identical current object, so force the
-            // notify that repaints the app UI and the widget star.
-            service.syncUiState();
-          }
-        }
+        // Same path as the notification action and the in-app controls.
+        await service.toggleCurrentFavorite();
         break;
       case 'swara.widget.OPEN_QUEUE':
         void openQueue() => _rootNavigatorKey.currentState?.push(

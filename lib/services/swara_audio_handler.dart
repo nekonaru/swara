@@ -633,17 +633,8 @@ class SwaraAudioHandler extends BaseAudioHandler {
         await PlayerService.instance.ready
             .timeout(const Duration(seconds: 3))
             .catchError((Object _) {});
-        final song = PlayerService.instance.currentSong;
-        if (song != null) {
-          final next = !song.isFavorite;
-          await DBHelper.instance.setFavorite(song.id, next);
-          song.isFavorite = next;
-          PlayerService.instance.syncQueueSong(song);
-          // syncQueueSong skips the current (identical) object, so force a
-          // notify to refresh favorite icons in the app UI as well.
-          // syncUiState notifies the listener that publishes the session.
-          PlayerService.instance.syncUiState();
-        }
+        // One shared path with the widget star and the in-app controls.
+        await PlayerService.instance.toggleCurrentFavorite();
         break;
     }
   }

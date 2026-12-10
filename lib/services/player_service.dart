@@ -720,6 +720,29 @@ class PlayerService extends ChangeNotifier {
   /// Public, context-free notification for external MediaSession actions.
   void syncUiState() => notifyListeners();
 
+  /// Flip the favorite flag of the current song, persist it and refresh every
+  /// surface (app UI, notification, widget) through one notify.
+  ///
+  /// Shared by the notification action, the widget star and the in-app
+  /// controls, so the three can never diverge on what a favorite is.
+  Future<bool> toggleCurrentFavorite() async {
+    final song = currentSong;
+    if (song == null) return false;
+    final next = !song.isFavorite;
+    try {
+      await DBHelper.instance.setFavorite(song.id, next);
+    } catch (e) {
+      debugPrint('Favorite toggle failed: $e');
+      return false;
+    }
+    song.isFavorite = next;
+    // Queue copies (and the current object via the forced notify) must show
+    // the new state at once.
+    syncQueueSong(song);
+    syncUiState();
+    return next;
+  }
+
   /// Public view of the audible player for UI stream subscriptions: during a
   /// crossfade the primary player is paused, so binding progress/state to it
   /// would freeze the mini player and lyrics.

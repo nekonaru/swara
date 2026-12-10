@@ -129,7 +129,7 @@ void main() {
     expect(main.contains("'durationMs': durationMs"), isTrue);
     expect(main.contains("'favorite': favorite"), isTrue);
     expect(main.contains('swara.widget.FAVORITE'), isTrue);
-    expect(main.contains('setFavorite'), isTrue);
+    expect(main.contains('toggleCurrentFavorite'), isTrue);
     // The snapshot bar is refreshed while playing instead of every tick.
     expect(main.contains('widgetProgressRefresh'), isTrue);
     final provider = read('android/app/src/main/kotlin/com/nikodwidharma/'
@@ -157,5 +157,20 @@ void main() {
     expect(viewer.contains('setQueueAndPlay'), isTrue);
     // Order of the evaluated ids must survive the id lookup.
     expect(viewer.contains('byId[id]'), isTrue);
+  });
+
+  test('every favorite surface shares one toggle path', () {
+    final player = read('lib/services/player_service.dart');
+    expect(player.contains('Future<bool> toggleCurrentFavorite()'), isTrue);
+    final handler = read('lib/services/swara_audio_handler.dart');
+    expect(handler.contains('toggleCurrentFavorite'), isTrue);
+    // No second copy of the DB write in the handler.
+    expect(handler.contains('setFavorite(song.id'), isFalse);
+    final main = read('lib/main.dart');
+    final widgetAction = main.substring(
+        main.indexOf("case 'swara.widget.FAVORITE':"),
+        main.indexOf("case 'swara.widget.OPEN_QUEUE':"));
+    expect(widgetAction.contains('toggleCurrentFavorite'), isTrue);
+    expect(widgetAction.contains('setFavorite'), isFalse);
   });
 }
