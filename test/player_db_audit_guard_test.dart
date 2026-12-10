@@ -43,4 +43,12 @@ void main() {
     expect(ghosts.contains("delete('song_positions'"), isTrue);
     expect(ghosts.contains("delete('replay_gain'"), isTrue);
   });
+
+  test('the resume watchdog checks the playback generation it captured', () {
+    final player = read('lib/services/player_service.dart');
+    expect(player.contains('final watchPlayGen = _playGeneration;'), isTrue);
+    expect(player.contains('watchPlayGen != _playGeneration'), isTrue);
+    // The pause generation must never be compared against the play one.
+    expect(player.contains('watchGen != _playGeneration'), isFalse);
+  });
 }

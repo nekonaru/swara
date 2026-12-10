@@ -1909,10 +1909,15 @@ class PlayerService extends ChangeNotifier {
       // drop the play call. If we are not audible shortly after resume
       // with no newer command, retry once instead of staying quiet.
       final watchGen = generation;
+      // The pause and playback generations are independent counters, so the
+      // playback one has to be captured here as well. Comparing the pause
+      // generation against it (as this did) bailed out almost every time and
+      // the retry below never ran.
+      final watchPlayGen = _playGeneration;
       Future.delayed(const Duration(milliseconds: 600), () async {
         if (_disposed) return;
         if (watchGen != _pauseFadeGeneration) return;
-        if (watchGen != _playGeneration) return;
+        if (watchPlayGen != _playGeneration) return;
         try {
           if (!target.playing) {
             await target.play();
