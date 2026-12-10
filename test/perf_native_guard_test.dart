@@ -92,4 +92,23 @@ void main() {
       expect(eq.contains('closeAudioEffectSession(sessionId).timeout'), isTrue);
     });
   });
+
+  // v8.7.1 optimization round: the widget is rebound on every state push, so
+  // its per-rebind platform work is pinned here.
+  group('widget rebinds stay light', () {
+    test('pending intents are reused instead of rebuilt', () {
+      final widget = read(
+          'android/app/src/main/kotlin/com/nikodwidharma/offline_music_player/SwaraWidgetProvider.kt');
+      expect(
+          widget.contains(
+              'private val pendingIntents = HashMap<Int, PendingIntent>()'),
+          isTrue,
+          reason: 'getActivity is a binder call and buildViews runs per push');
+      expect(widget.contains('pendingIntents[requestCode]?.let { return it }'),
+          isTrue);
+      expect(
+          widget.contains('pendingIntents[PLAY_SLOT_REQUEST]?.let { return it }'),
+          isTrue);
+    });
+  });
 }

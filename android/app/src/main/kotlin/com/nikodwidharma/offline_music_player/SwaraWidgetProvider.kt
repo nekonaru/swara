@@ -59,6 +59,14 @@ class SwaraWidgetProvider : AppWidgetProvider() {
         private var cachedArt: android.graphics.Bitmap? = null
         private var lastQueueJson: String? = null
 
+        // PendingIntents are system handles: getActivity is a binder call to
+        // the ActivityManager. buildViews runs for every widget on every
+        // state push (track change, 15 s progress refresh) and the button
+        // intents never change, so they are created once and reused.
+        // Executor-only, like the art cache above.
+        private val pendingIntents = HashMap<Int, PendingIntent>()
+        private const val PLAY_SLOT_REQUEST = 4104
+
         /// Forget the decoded cover. Called after the art cache is cleared so
         /// the widget cannot keep shipping a bitmap for a path that changed.
         fun invalidateArt() {
@@ -120,7 +128,8 @@ class SwaraWidgetProvider : AppWidgetProvider() {
             }
         }
 
-        private fun playSlotTemplate(context: Context): android.app.PendingIntent {
+        private fun playSlotTemplate(context: Context): PendingIntent {
+            pendingIntents[PLAY_SLOT_REQUEST]?.let { return it }
             val intent = android.content.Intent(context, MainActivity::class.java)
                 .putExtra("swara_widget_action", ACTION_PLAY_SLOT)
                 .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or
@@ -131,12 +140,14 @@ class SwaraWidgetProvider : AppWidgetProvider() {
             } else {
                 android.app.PendingIntent.FLAG_UPDATE_CURRENT
             }
-            return android.app.PendingIntent.getActivity(
+            val created = android.app.PendingIntent.getActivity(
                 context,
-                4104,
+                PLAY_SLOT_REQUEST,
                 intent,
                 flags,
             )
+            pendingIntents[PLAY_SLOT_REQUEST] = created
+            return created
         }
 
         fun getWidgetIds(context: Context): IntArray {
@@ -280,7 +291,10 @@ class SwaraWidgetProvider : AppWidgetProvider() {
         // Launch MainActivity carrying the requested action. Single task +
         // clear top keeps the widget responsive while the app is alive; the
         // same extra is replayed by Flutter on a cold start.
+        // The intent per request code never changes, so the system handle is
+        // cached instead of rebuilt on every widget rebind.
         private fun actionIntent(context: Context, action: String, requestCode: Int): PendingIntent {
+            pendingIntents[requestCode]?.let { return it }
             val intent = Intent(context, MainActivity::class.java).apply {
                 // Distinct action so the extra is always fresh on each tap.
                 this.action = Intent.ACTION_MAIN
@@ -292,7 +306,9 @@ class SwaraWidgetProvider : AppWidgetProvider() {
             } else {
                 PendingIntent.FLAG_UPDATE_CURRENT
             }
-            return PendingIntent.getActivity(context, requestCode, intent, flags)
+            val created = PendingIntent.getActivity(context, requestCode, intent, flags)
+            pendingIntents[requestCode] = created
+            return created
         }
     }
 }
