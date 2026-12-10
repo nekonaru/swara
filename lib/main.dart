@@ -172,6 +172,20 @@ class _WidgetBridge {
       case 'swara.widget.PREV':
         unawaited(service.smartPrevious());
         break;
+      case 'swara.widget.FAVORITE':
+        {
+          final song = service.currentSong;
+          if (song != null) {
+            final next = !song.isFavorite;
+            await DBHelper.instance.setFavorite(song.id, next);
+            song.isFavorite = next;
+            service.syncQueueSong(song);
+            // syncQueueSong skips the identical current object, so force the
+            // notify that repaints the app UI and the widget star.
+            service.syncUiState();
+          }
+        }
+        break;
       case 'swara.widget.OPEN_QUEUE':
         void openQueue() => _rootNavigatorKey.currentState?.push(
               MaterialPageRoute(builder: (_) => const QueueScreen()),
@@ -186,8 +200,8 @@ class _WidgetBridge {
   }
 
   static Future<void> pushState(String title, String artist, bool playing,
-      String? artPath, int positionMs, String nextTitle,
-      String queueJson) async {
+      String? artPath, int positionMs, int durationMs, bool favorite,
+      String nextTitle, String queueJson) async {
     try {
       await _channel.invokeMethod('updateWidget', {
         'title': title,
@@ -195,6 +209,8 @@ class _WidgetBridge {
         'playing': playing,
         'artPath': artPath,
         'positionMs': positionMs,
+        'durationMs': durationMs,
+        'favorite': favorite,
         'nextTitle': nextTitle,
         'queueJson': queueJson,
         'queueLength': WidgetSettingsService.queueLengthSync,
@@ -362,6 +378,7 @@ void _startWidgetStatePush() {
   var lastArtist = '';
   var lastPlaying = false;
   var lastArt = '';
+  var lastFavorite = false;
   var lastNextTitle = '';
   var lastQueueJson = '';
   var lastQueueFingerprint = '';
@@ -372,6 +389,10 @@ void _startWidgetStatePush() {
   var lastTickPositionMs = 0;
   var lastABSeekSerial = PlayerService.instance.abLoopSeekSerial;
   var hasTick = false;
+  // The widget progress bar is a snapshot, so a playing widget is refreshed
+  // on this cadence between real state changes.
+  var lastProgressPushAt = DateTime.fromMillisecondsSinceEpoch(0);
+  const widgetProgressRefresh = Duration(seconds: 15);
   // The position stream advances smoothly at ~1 Hz; a jump larger than the
   // threshold means a seek happened, and the widget chronometer's base must
   // be re-pushed. (A-B repeat seeks, slider seeks, restore seeks all move
@@ -389,6 +410,12 @@ void _startWidgetStatePush() {
     // keeps counting from the base on its own afterwards. Use the
     // cold-restore-aware getter so a post-restore push is never 0:00.
     final positionMs = song != null ? service.positionForWidget : 0;
+    // Duration feeds the widget progress bar; the stored song duration is
+    // the fallback while the player has not decoded one yet.
+    final durationMs = song == null
+        ? 0
+        : (service.player.duration?.inMilliseconds ?? song.durationMs);
+    final favorite = song?.isFavorite ?? false;
     final nextTitle = service.nextTitle ?? '';
     // Cheap fingerprint first. jsonEncode and five queue lookups are wasted
     // on every favorite, shuffle or speed toggle otherwise.
@@ -399,6 +426,7 @@ void _startWidgetStatePush() {
         artist != lastArtist ||
         playing != lastPlaying ||
         art != lastArt ||
+        favorite != lastFavorite ||
         nextTitle != lastNextTitle;
     final queueChanged = fingerprint != lastQueueFingerprint;
     if (!force && !stateChanged && !queueChanged) return;
@@ -410,14 +438,16 @@ void _startWidgetStatePush() {
     lastArtist = artist;
     lastPlaying = playing;
     lastArt = art;
+    lastFavorite = favorite;
     lastNextTitle = nextTitle;
     lastQueueJson = queueJson;
     lastTickPositionMs = positionMs;
+    lastProgressPushAt = DateTime.now();
     hasTick = true;
     hasPushed = true;
     await _WidgetBridge.pushState(
         title, artist, playing, art.isEmpty ? null : art, positionMs,
-        nextTitle, queueJson);
+        durationMs, favorite, nextTitle, queueJson);
   }
 
   // Republish the widget whenever the position stream shows a discontinuity
@@ -441,6 +471,10 @@ void _startWidgetStatePush() {
         return;
       }
       if (hasTick && (positionMs - lastTickPositionMs).abs() > jumpThresholdMs) {
+        unawaited(push(force: true));
+      } else if (PlayerService.instance.player.playing &&
+          DateTime.now().difference(lastProgressPushAt) >
+              widgetProgressRefresh) {
         unawaited(push(force: true));
       }
       lastTickPositionMs = positionMs;

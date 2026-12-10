@@ -36,12 +36,15 @@ class SwaraWidgetProvider : AppWidgetProvider() {
         const val ACTION_TOGGLE = "swara.widget.TOGGLE"
         const val ACTION_NEXT = "swara.widget.NEXT"
         const val ACTION_PREV = "swara.widget.PREV"
+        const val ACTION_FAVORITE = "swara.widget.FAVORITE"
         const val PREFS = "swara_widget_prefs"
         const val KEY_TITLE = "title"
         const val KEY_ARTIST = "artist"
         const val KEY_PLAYING = "playing"
         const val KEY_ART = "art"
         const val KEY_POSITION = "position_ms"
+        const val KEY_DURATION = "duration_ms"
+        const val KEY_FAVORITE = "favorite"
         const val KEY_NEXT_TITLE = "next_title"
         const val KEY_QUEUE = "queue_json"
         const val ACTION_PLAY_SLOT = "swara.widget.PLAY_SLOT"
@@ -77,6 +80,8 @@ class SwaraWidgetProvider : AppWidgetProvider() {
             playing: Boolean,
             artPath: String?,
             positionMs: Long,
+            durationMs: Long,
+            favorite: Boolean,
             nextTitle: String,
             queueJson: String,
             queueLength: Int,
@@ -89,6 +94,8 @@ class SwaraWidgetProvider : AppWidgetProvider() {
                     .putBoolean(KEY_PLAYING, playing)
                     .putString(KEY_ART, artPath ?: "")
                     .putLong(KEY_POSITION, positionMs)
+                    .putLong(KEY_DURATION, durationMs)
+                    .putBoolean(KEY_FAVORITE, favorite)
                     .putString(KEY_NEXT_TITLE, nextTitle)
                     .putString(KEY_QUEUE, queueJson)
                     .putInt("widget_queue_len_v5", queueLength.coerceIn(3, 8))
@@ -218,6 +225,19 @@ class SwaraWidgetProvider : AppWidgetProvider() {
             val positionMs = state.getLong(KEY_POSITION, 0L).coerceAtLeast(0L)
             val base = android.os.SystemClock.elapsedRealtime() - positionMs
             views.setChronometer(R.id.widget_elapsed, base, null, playing)
+            // Progress bar: a snapshot at push time, refreshed by the app
+            // while playing, so it never drifts far from the chronometer.
+            val durationMs = state.getLong(KEY_DURATION, 0L)
+            if (durationMs > 0) {
+                val progress =
+                    ((positionMs * 1000) / durationMs).toInt().coerceIn(0, 1000)
+                views.setProgressBar(R.id.widget_progress, 1000, progress, false)
+                views.setViewVisibility(
+                    R.id.widget_progress, android.view.View.VISIBLE)
+            } else {
+                views.setViewVisibility(
+                    R.id.widget_progress, android.view.View.GONE)
+            }
             views.setImageViewResource(
                 R.id.widget_play,
                 if (playing) R.drawable.ic_widget_pause else R.drawable.ic_widget_play,
@@ -225,6 +245,14 @@ class SwaraWidgetProvider : AppWidgetProvider() {
             views.setOnClickPendingIntent(R.id.widget_prev, actionIntent(context, ACTION_PREV, 1001))
             views.setOnClickPendingIntent(R.id.widget_play, actionIntent(context, ACTION_TOGGLE, 1002))
             views.setOnClickPendingIntent(R.id.widget_next, actionIntent(context, ACTION_NEXT, 1003))
+            // Filled star for a favorite, dimmed one otherwise.
+            views.setInt(
+                R.id.widget_favorite,
+                "setImageAlpha",
+                if (state.getBoolean(KEY_FAVORITE, false)) 255 else 80,
+            )
+            views.setOnClickPendingIntent(
+                R.id.widget_favorite, actionIntent(context, ACTION_FAVORITE, 1004))
             return views
         }
 

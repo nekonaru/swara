@@ -123,4 +123,24 @@ void main() {
     expect(settings.contains('BackupPasswordWrong'), isTrue);
     expect(settings.contains('BackupPasswordRequired'), isTrue);
   });
+
+  test('the widget shows progress and toggles the favorite', () {
+    final main = read('lib/main.dart');
+    expect(main.contains("'durationMs': durationMs"), isTrue);
+    expect(main.contains("'favorite': favorite"), isTrue);
+    expect(main.contains('swara.widget.FAVORITE'), isTrue);
+    expect(main.contains('setFavorite'), isTrue);
+    // The snapshot bar is refreshed while playing instead of every tick.
+    expect(main.contains('widgetProgressRefresh'), isTrue);
+    final provider = read('android/app/src/main/kotlin/com/nikodwidharma/'
+        'offline_music_player/SwaraWidgetProvider.kt');
+    expect(provider.contains('setProgressBar'), isTrue);
+    expect(provider.contains('KEY_DURATION'), isTrue);
+    expect(provider.contains('KEY_FAVORITE'), isTrue);
+    expect(provider.contains('ACTION_FAVORITE'), isTrue);
+    final layout =
+        read('android/app/src/main/res/layout/swara_widget.xml');
+    expect(layout.contains('widget_progress'), isTrue);
+    expect(layout.contains('widget_favorite'), isTrue);
+  });
 }

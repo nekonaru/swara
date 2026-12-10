@@ -153,6 +153,8 @@ class MainActivity : AudioServiceFragmentActivity() {
                         val playing = args?.get("playing") as? Boolean ?: false
                         val artPath = args?.get("artPath") as? String
                         val positionMs = (args?.get("positionMs") as? Number)?.toLong() ?: 0L
+                        val durationMs = (args?.get("durationMs") as? Number)?.toLong() ?: 0L
+                        val favorite = args?.get("favorite") as? Boolean ?: false
                         val nextTitle = args?.get("nextTitle") as? String ?: ""
                         val queueJson = args?.get("queueJson") as? String ?: "[]"
                         val queueLength = (args?.get("queueLength") as? Number)?.toInt() ?: 5
@@ -170,6 +172,8 @@ class MainActivity : AudioServiceFragmentActivity() {
                                     playing,
                                     artPath,
                                     positionMs,
+                                    durationMs,
+                                    favorite,
                                     nextTitle,
                                     queueJson,
                                     queueLength,

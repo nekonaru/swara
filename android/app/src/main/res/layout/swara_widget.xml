@@ -75,6 +75,17 @@
         </LinearLayout>
     </LinearLayout>
 
+    <ProgressBar
+        android:id="@+id/widget_progress"
+        style="?android:attr/progressBarStyleHorizontal"
+        android:layout_width="match_parent"
+        android:layout_height="4dp"
+        android:layout_marginTop="8dp"
+        android:max="1000"
+        android:progress="0"
+        android:progressTint="#FFFFFF"
+        android:progressBackgroundTint="#33FFFFFF" />
+
     <LinearLayout
         android:orientation="horizontal"
         android:layout_width="match_parent"
@@ -105,6 +116,14 @@
             android:src="@drawable/ic_widget_next"
             android:background="@android:color/transparent"
             android:contentDescription="@string/widget_next" />
+
+        <ImageButton
+            android:id="@+id/widget_favorite"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:src="@drawable/ic_notif_favorite"
+            android:background="@android:color/transparent"
+            android:contentDescription="@string/widget_favorite" />
     </LinearLayout>
 
     <ListView
