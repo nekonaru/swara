@@ -26,4 +26,15 @@ void main() {
     final notify = load.lastIndexOf('notifyListeners();');
     expect(play >= 0 && notify > play, isTrue);
   });
+
+  test('resuming never awaits the play future either', () {
+    final player = read('lib/services/player_service.dart');
+    final resume = player.substring(
+        player.indexOf('Future<void> togglePlayPause() async {'),
+        player.indexOf('/// Cancel an in flight manual pause fade.'));
+    expect(resume.contains('await target.play()'), isFalse,
+        reason: 'the resume path skipped the EQ attach, the position listener '
+            'and the watchdog while it waited for the song to end');
+    expect(resume.contains('unawaited(target.play()'), isTrue);
+  });
 }

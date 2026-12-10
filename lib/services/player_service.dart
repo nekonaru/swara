@@ -1909,15 +1909,15 @@ class PlayerService extends ChangeNotifier {
       await _vol(() => _setVol(target, 1));
       if (_disposed) return;
       if (generation != _pauseFadeGeneration) return;
-      try {
-        await target.play();
-      } catch (e) {
+      // just_audio completes play() only when playback pauses or ends, so
+      // awaiting it would defer the effects, the position listener, the
+      // watchdog and the notify below for the whole song.
+      unawaited(target.play().catchError((Object e) {
         debugPrint('Resume play failed: $e');
         lastError =
             '${lookupAppLocalizations(LanguageProvider.instance.locale).corePlayFailed}: $e';
         notifyListeners();
-        return;
-      }
+      }));
       // A cold restore loads the source while paused and the old effects
       // were released on dispose. Without this the first resumed song plays
       // dry until the next track change. Both services dedupe by session id.
@@ -1945,8 +1945,11 @@ class PlayerService extends ChangeNotifier {
         if (watchPlayGen != _playGeneration) return;
         try {
           if (!target.playing) {
-            await target.play();
             await _vol(() => _setVol(target, 1));
+            // Same contract: start it, never await the song-long future.
+            unawaited(target.play().catchError((Object e) {
+              debugPrint('Resume watchdog play failed: $e');
+            }));
             notifyListeners();
           }
         } catch (e) {
