@@ -109,6 +109,9 @@ class _LibrarySkeleton extends StatelessWidget {
 
 class _LibraryScreenState extends State<LibraryScreen> {
   final ScrollController _scrollController = ScrollController();
+  // Measures the header sliver so A-Z jumps target the row itself, see
+  // _jumpToLetter.
+  final GlobalKey _headerKey = GlobalKey();
   static const double _itemHeight = 72.0;
 
   // Above this row count "select all" is refused: every bulk action writes one
@@ -235,7 +238,14 @@ class _LibraryScreenState extends State<LibraryScreen> {
     if (!_scrollController.hasClients) return;
     final index = azIndex[letter];
     if (index == null) return;
-    final offset = (index * scaledRowHeight(context, _itemHeight))
+    // The sort header sits above the rows in the same scroll view, so its
+    // extent must be added or every jump lands one or two rows early.
+    final headerExtent =
+        (_headerKey.currentContext?.findRenderObject() as RenderBox?)
+                ?.size
+                .height ??
+            0;
+    final offset = (headerExtent + index * scaledRowHeight(context, _itemHeight))
         .clamp(0.0, _scrollController.position.maxScrollExtent);
     _scrollController.animateTo(
       offset,
@@ -979,7 +989,11 @@ class _LibraryScreenState extends State<LibraryScreen> {
                       slivers: [
                         // Header: sort + play buttons (hidden on scroll)
                         SliverToBoxAdapter(
-                            child: _buildSortHeader(lib, songs)),
+                          child: KeyedSubtree(
+                            key: _headerKey,
+                            child: _buildSortHeader(lib, songs),
+                          ),
+                        ),
 
                         // Full list with a fixed row height. Rows outside the
                         // viewport are never built, so the cost per frame is

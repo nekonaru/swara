@@ -116,6 +116,16 @@ void main() {
     expect(daily.contains('if (ts == null) continue;'), isTrue);
   });
 
+  test('the library A-Z jump includes the header sliver extent', () {
+    final screen = read('lib/screens/library_screen.dart');
+    final jump = screen.substring(
+        screen.indexOf('void _jumpToLetter'),
+        screen.indexOf('// Single source of truth for the selection'));
+    expect(jump.contains('_headerKey'), isTrue);
+    expect(jump.contains('headerExtent + index *'), isTrue);
+    expect(screen.contains('key: _headerKey'), isTrue);
+  });
+
   test('merging duplicates keeps the first restored label', () {
     final db = read('lib/services/db_helper.dart');
     final merge = db.substring(db.indexOf('Future<int> mergeSongs('),
