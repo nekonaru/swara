@@ -1,5 +1,21 @@
 # Changelog
 
+## v8.7.1
+
+Rilis patch dengan sembilan perbaikan dari audit pemutaran dan pustaka.
+
+## Perbaikan bug
+
+- **Pemulihan dari trash membawa datamu.** Memulihkan lagu yang di-trash mengembalikan lirik tersinkron dan pengaturan pemutarannya.
+- **Hapus massal permanen membersihkan semuanya.** Menghapus batch dari trash secara permanen juga membuang baris per lagu, bukan menyisakannya.
+- **Watchdog resume memeriksa putaran yang benar.** Watchdog kini membandingkan generasi putar yang tertangkap, jadi tidak bisa bertindak atas permintaan putar yang basi.
+- **Balapan langganan posisi.** Langganan dan pelepasan listener posisi diserialkan, jadi toggle cepat tidak lagi menyisakan listener ganda atau hilang.
+- **Crossfade dimatikan di tengah fade.** Mematikan crossfade saat fade berjalan mengembalikan volume yang terdengar, bukan meninggalkannya teredam.
+- **Urut ulang bobot shuffle.** Mengurutkan ulang bobot shuffle membatalkan crossfade yang sedang berjalan lebih dulu.
+- **Lompat A-Z folder.** Lompatan menyertakan tinggi header, jadi daftar mendarat di huruf yang benar.
+- **Pemindaian folder.** Batch pemindaian yang gagal tidak lagi membuat pemindaian folder macet.
+- **Label merge duplikat.** Menggabungkan duplikat menyimpan label pertama, bukan yang terakhir.
+
 ## v8.7.0
 
 Potongan berikutnya dari rancangan update: pemutaran yang mengingat, suara yang lebih pintar, editor lirik visual, dan rekap setahun.

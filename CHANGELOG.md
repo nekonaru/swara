@@ -1,5 +1,21 @@
 # Changelog
 
+## v8.7.1
+
+Patch release with nine fixes from a playback and library audit.
+
+## Bug fixes
+
+- **Trash restore keeps your data.** Restoring a trashed song brings back its synced lyrics and playback settings.
+- **Permanent bulk deletes clear everything.** Deleting a batch from the trash for good also removes the per-song rows instead of leaving them behind.
+- **Resume watchdog checks the right play.** The watchdog now compares the captured play generation, so it cannot act on a stale play request.
+- **Position subscription race.** Subscribing and unsubscribing the position listener is serialized, so a fast toggle no longer leaves a duplicate or a missing listener.
+- **Crossfade off mid fade.** Turning crossfade off during a fade restores the audible volume instead of leaving it ducked.
+- **Shuffle weight reorder.** Reordering shuffle weights cancels an in-flight crossfade first.
+- **Folder A-Z jump.** The jump includes the header extent, so the list lands on the right letter.
+- **Folder scan.** A failed scan batch no longer leaves the folder scan stuck.
+- **Duplicate merge label.** Merging duplicates keeps the first label instead of the last.
+
 ## v8.7.0
 
 Another slice of the update plan: playback that remembers, smarter sound, a visual lyrics editor and a year in review.
