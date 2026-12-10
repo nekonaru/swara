@@ -20,6 +20,7 @@ import 'services/spotify_service.dart';
 import 'services/equalizer_service.dart';
 import 'services/eq_profile_service.dart';
 import 'services/loudness_service.dart';
+import 'services/replay_gain_service.dart';
 import 'services/permission_service.dart';
 import 'services/snapshot_service.dart';
 import 'services/share_import_service.dart';
@@ -541,6 +542,7 @@ Future<bool> _bootApp({
       try {
         await LoudnessService.instance.load();
         await AudioEnhancementsService.instance.load();
+        await ReplayGainService.instance.load();
       } catch (e) {
         debugPrint('Loudness load failed: $e');
       }

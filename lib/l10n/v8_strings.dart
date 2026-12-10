@@ -63,6 +63,10 @@ class V8 {
   static String eqProfileForGenre(String name) =>
       id ? 'Pakai untuk genre $name' : 'Use for genre $name';
   static String get eqProfileSaved => id ? 'Profil tersimpan' : 'Profile saved';
+  static String get replayGain => 'ReplayGain';
+  static String get replayGainSubtitle => id
+      ? 'Redam lagu keras sesuai tag gain di berkas'
+      : 'Pull loud songs down to the tagged gain';
   static String get batchRename =>
       id ? 'Ganti nama massal' : 'Batch rename';
   static String get missingFiles =>

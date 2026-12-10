@@ -8,6 +8,7 @@ import 'package:path/path.dart' as p;
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/song.dart';
 import '../models/eq_preset.dart';
+import '../utils/replay_gain.dart';
 import '../utils/backup_paths.dart';
 import '../utils/format.dart';
 
@@ -552,6 +553,10 @@ class DBHelper {
           await db.execute('CREATE TABLE IF NOT EXISTS eq_profiles('
               'scope TEXT, profileKey TEXT, preset TEXT, '
               'PRIMARY KEY(scope, profileKey))');
+          // Cached ReplayGain tag scans, one row per song.
+          await db.execute('CREATE TABLE IF NOT EXISTS replay_gain('
+              'songId INTEGER PRIMARY KEY, gainDb REAL, '
+              'hasTag INTEGER DEFAULT 0, scannedAt TEXT)');
         }
         // No automatic prune of listening_entries here. Besides deleting
         // numbers the dashboard still shows (see the note in onCreate), any
@@ -729,6 +734,9 @@ class DBHelper {
       'CREATE TABLE IF NOT EXISTS eq_profiles('
           'scope TEXT, profileKey TEXT, preset TEXT, '
           'PRIMARY KEY(scope, profileKey))',
+      'CREATE TABLE IF NOT EXISTS replay_gain('
+          'songId INTEGER PRIMARY KEY, gainDb REAL, '
+          'hasTag INTEGER DEFAULT 0, scannedAt TEXT)',
     ];
     for (final sql in statements) {
       try {
@@ -1404,6 +1412,7 @@ class DBHelper {
       await txn.delete('song_path_aliases',
           where: 'songId = ?', whereArgs: [id]);
       await txn.delete('song_positions', where: 'songId = ?', whereArgs: [id]);
+      await txn.delete('replay_gain', where: 'songId = ?', whereArgs: [id]);
     });
   }
 
@@ -1501,6 +1510,44 @@ class DBHelper {
           where: 'scope = ? AND profileKey = ?', whereArgs: [scope, key]);
     } catch (e) {
       debugPrint('DBHelper: deleting EQ profile failed: $e');
+    }
+  }
+
+  /// Cached ReplayGain scan for [songId], or null when never scanned.
+  Future<ReplayGainEntry?> getReplayGain(int songId) async {
+    try {
+      final database = await db;
+      final rows = await database.query('replay_gain',
+          where: 'songId = ?', whereArgs: [songId], limit: 1);
+      if (rows.isEmpty) return null;
+      final row = rows.first;
+      return ReplayGainEntry(
+        hasTag: (row['hasTag'] as num?)?.toInt() == 1,
+        gainDb: (row['gainDb'] as num?)?.toDouble() ?? 0,
+      );
+    } catch (e) {
+      debugPrint('DBHelper: reading ReplayGain failed: $e');
+      return null;
+    }
+  }
+
+  /// Cache a scan result. [gainDb] null records "scanned, no tag".
+  Future<void> saveReplayGain(int songId, double? gainDb) async {
+    if (songId <= 0) return;
+    try {
+      final database = await db;
+      await database.insert(
+        'replay_gain',
+        {
+          'songId': songId,
+          'gainDb': gainDb,
+          'hasTag': gainDb == null ? 0 : 1,
+          'scannedAt': DateTime.now().toIso8601String(),
+        },
+        conflictAlgorithm: ConflictAlgorithm.replace,
+      );
+    } catch (e) {
+      debugPrint('DBHelper: saving ReplayGain failed: $e');
     }
   }
 

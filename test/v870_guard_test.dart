@@ -62,4 +62,18 @@ void main() {
     expect(backup.contains("'eqProfiles'"), isTrue);
     expect(backup.contains("v8Raw['eqProfiles']"), isTrue);
   });
+
+  test('ReplayGain is scanned once, cached, and applied to the trim', () {
+    final db = read('lib/services/db_helper.dart');
+    expect(db.contains('replay_gain'), isTrue);
+    final service = read('lib/services/replay_gain_service.dart');
+    expect(service.contains('findReplayGainInBytes'), isTrue);
+    expect(service.contains('saveReplayGain'), isTrue);
+    final player = read('lib/services/player_service.dart');
+    expect(player.contains('_applyReplayGain(song, _player)'), isTrue);
+    expect(player.contains('_applyReplayGain(nextSong, incoming)'), isTrue);
+    expect(player.contains('replayGainMultiplier'), isTrue);
+    final settings = read('lib/screens/settings_screen.dart');
+    expect(settings.contains('ReplayGainService.instance.setEnabled'), isTrue);
+  });
 }

@@ -27,6 +27,7 @@ import '../services/equalizer_service.dart';
 import '../services/eq_profile_service.dart';
 import '../services/loudness_service.dart';
 import '../services/player_service.dart';
+import '../services/replay_gain_service.dart';
 import '../services/snapshot_service.dart';
 import '../utils/scan_controls.dart';
 import '../widgets/eq_controls.dart';
@@ -1417,6 +1418,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     .attach(PlayerService.instance.activePlayer));
               }
             },
+          ),
+          SwitchListTile(
+            title: Text(V8.replayGain),
+            subtitle: Text(V8.replayGainSubtitle),
+            secondary: const Icon(Icons.graphic_eq_outlined),
+            value: ReplayGainService.instance.enabled,
+            onChanged: (v) => setState(() {
+              ReplayGainService.instance.setEnabled(v);
+            }),
           ),
           SwitchListTile(
             title: Text(V8.eqProfiles),

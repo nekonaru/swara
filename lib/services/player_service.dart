@@ -12,8 +12,10 @@ import 'db_helper.dart';
 import 'audio_enhancements_service.dart';
 import 'equalizer_service.dart';
 import 'loudness_service.dart';
+import 'replay_gain_service.dart';
 import 'smart_playlist_service.dart';
 import 'package:swara/utils/playback_settings.dart';
+import 'package:swara/utils/replay_gain.dart';
 
 enum SwaraRepeatMode { off, all, one }
 
@@ -100,6 +102,21 @@ class PlayerService extends ChangeNotifier {
   void applyTrimToPlayer(AudioPlayer player, Song song) {
     _songByPlayer[player.hashCode] = song;
     _trimByPlayer[player.hashCode] = settingsFor(song).volumeMultiplier;
+  }
+
+  /// Pull the loaded track down by its ReplayGain tag, when enabled.
+  ///
+  /// Attenuation only: the volume trim is capped at 1.0, so a positive gain
+  /// is left to the native loudness enhancer instead of pretending to boost.
+  /// Must run after [applyTrimToPlayer]: it multiplies the freshly resolved
+  /// trim, so it can never accumulate across songs on one player.
+  Future<void> _applyReplayGain(Song song, AudioPlayer target) async {
+    if (!ReplayGainService.instance.enabled) return;
+    final gainDb = await ReplayGainService.instance.gainFor(song);
+    if (gainDb == null || gainDb >= 0) return;
+    final key = target.hashCode;
+    _trimByPlayer[key] =
+        (_trimByPlayer[key] ?? 1.0) * replayGainMultiplier(gainDb);
   }
 
   /// Audio focus and route changes are handled ONCE, on the main isolate.
@@ -526,6 +543,7 @@ class PlayerService extends ChangeNotifier {
       // trim now instead of relying on the empty-queue bootstrap.
       await refreshPlaybackSettings();
       applyTrimToPlayer(_player, song);
+      await _applyReplayGain(song, _player);
       unawaited(_vol(() => _setVol(_player, 1)));
       final savedMs = prefs.getInt(_prefsResumePositionMsKey) ?? 0;
       final durMs = song.durationMs;
@@ -1196,6 +1214,7 @@ class PlayerService extends ChangeNotifier {
       applyTrimToPlayer(incoming, nextSong);
       final introMs = settingsFor(nextSong).skipStartMs;
       if (introMs > 0) await incoming.seek(Duration(milliseconds: introMs));
+      await _applyReplayGain(nextSong, incoming);
       if (playGen != _playGeneration || fadeGen != _crossfadeGeneration || _disposed) return;
       await _vol(() => _setVol(incoming, 0));
       if (playGen != _playGeneration || fadeGen != _crossfadeGeneration || _disposed) return;
@@ -1704,6 +1723,8 @@ class PlayerService extends ChangeNotifier {
           await _player.seek(Duration(milliseconds: resumeMs));
         }
       }
+      if (playGen != _playGeneration || _disposed) return;
+      await _applyReplayGain(song, _player);
       if (playGen != _playGeneration || _disposed) return;
       await _vol(() => _setVol(_player, 1));
     } catch (e) {
