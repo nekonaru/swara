@@ -244,7 +244,10 @@ class ArtCacheService {
     if (last != null && now.difference(last) < _touchInterval) return;
     _lastTouchedAt[file.path] = now;
     try {
-      file.setLastModified(now);
+      // The error of this future cannot be caught by the try below: an
+      // eviction between the cache hit and this call would delete the file
+      // first and raise an unhandled async error. Handle it on the future.
+      file.setLastModified(now).catchError((Object _) => file);
     } catch (_) {
       // Ignore.
     }
