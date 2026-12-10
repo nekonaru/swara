@@ -37,6 +37,11 @@ void main() {
     final settings = read('lib/screens/settings_screen.dart');
     expect(settings.contains('_loudnessEnabled = LoudnessService.instance.enabled'), isTrue);
     final handler = read('lib/services/swara_audio_handler.dart');
-    expect(handler.contains('PlayerService.instance.syncUiState()'), isTrue);
+    // The handler now goes through the shared favorite toggle, which notifies
+    // the session publisher itself, so the guard checks the shared path.
+    expect(handler.contains('PlayerService.instance.toggleCurrentFavorite()'),
+        isTrue);
+    final player = read('lib/services/player_service.dart');
+    expect(player.contains('syncUiState();'), isTrue);
   });
 }
