@@ -126,6 +126,11 @@ void main() {
     expect(screen.contains('key: _headerKey'), isTrue);
   });
 
+  test('the art cache touch handles the future error it cannot catch', () {
+    final cache = read('lib/services/art_cache_service.dart');
+    expect(cache.contains('setLastModified(now).catchError'), isTrue);
+  });
+
   test('merging duplicates keeps the first restored label', () {
     final db = read('lib/services/db_helper.dart');
     final merge = db.substring(db.indexOf('Future<int> mergeSongs('),
