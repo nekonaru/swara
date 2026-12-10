@@ -81,4 +81,14 @@ void main() {
     final reorder = setter.indexOf('_shuffledTailAfter');
     expect(abort >= 0 && abort < reorder, isTrue);
   });
+
+  test('the folder A-Z jump includes the header sliver extent', () {
+    final screen = read('lib/screens/extra_screens.dart');
+    final jump = screen.substring(
+        screen.indexOf('void _jumpToLetter'),
+        screen.indexOf('String _sortLabel(_SongSortOption'));
+    expect(jump.contains('_headerKey'), isTrue);
+    expect(jump.contains('headerExtent + index *'), isTrue);
+    expect(screen.contains('key: _headerKey'), isTrue);
+  });
 }

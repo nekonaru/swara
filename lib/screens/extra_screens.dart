@@ -760,6 +760,8 @@ class _FolderSongsScreen extends StatefulWidget {
 class _FolderSongsScreenState extends State<_FolderSongsScreen> {
   late List<Song> _localSongs;
   final _scrollController = ScrollController();
+  // Measures the header sliver so the A-Z jumps can offset past it.
+  final GlobalKey _headerKey = GlobalKey();
   bool _isScanning = false;
   int _scanProgress = 0;
   // Denominator of the progress bar. Targets can be only the unscanned
@@ -854,7 +856,15 @@ class _FolderSongsScreenState extends State<_FolderSongsScreen> {
         ? songs.indexWhere((s) => !_leadingLetterReg.hasMatch(s.title))
         : songs.indexWhere((s) => s.title.toUpperCase().startsWith(letter));
     if (index == -1) return;
-    _scrollController.animateTo(index * scaledRowHeight(context, _itemHeight),
+    // The header sits above the rows inside the same scroll view, so its
+    // extent must be added or every jump lands a row or two early.
+    final headerExtent =
+        (_headerKey.currentContext?.findRenderObject() as RenderBox?)
+                ?.size
+                .height ??
+            0;
+    _scrollController.animateTo(
+        headerExtent + index * scaledRowHeight(context, _itemHeight),
         duration: const Duration(milliseconds: 300), curve: Curves.easeOut);
   }
 
@@ -1023,11 +1033,14 @@ class _FolderSongsScreenState extends State<_FolderSongsScreen> {
                         controller: _scrollController,
                         slivers: [
                           SliverToBoxAdapter(
-                            child: buildCollectionHeader(
-                              context: context,
-                              songCount: _localSongs.length,
-                              totalMs: totalMs,
-                              songs: displayed,
+                            child: KeyedSubtree(
+                              key: _headerKey,
+                              child: buildCollectionHeader(
+                                context: context,
+                                songCount: _localSongs.length,
+                                totalMs: totalMs,
+                                songs: displayed,
+                              ),
                             ),
                           ),
                           SliverFixedExtentList(
