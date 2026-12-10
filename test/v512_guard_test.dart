@@ -57,7 +57,11 @@ void main() {
 
   test('lyrics stamping and Auto browse respect their scope', () {
     final lyrics = read('lib/screens/edit_lyrics_screen.dart');
-    expect(lyrics.contains('widget.song.id) {'), isTrue);
+    expect(lyrics.contains('LrcEditorScreen('), isTrue);
+    // The stamp guard lives in the editor now: never stamp a line with
+    // another song's playhead.
+    final editor = read('lib/screens/lrc_editor_screen.dart');
+    expect(editor.contains('currentSong?.id == widget.song.id'), isTrue);
     final catalog = read('lib/services/swara_browse_catalog.dart');
     expect(catalog.contains('excludedFolders: excluded'), isTrue);
     final search = read('lib/screens/search_screen.dart');

@@ -9,7 +9,7 @@ void main() {
 
   test('v19 schema carries v8 tables', () {
     final db = read('lib/services/db_helper.dart');
-    expect(db.contains('version: 19'), isTrue);
+    expect(db.contains('version: 20'), isTrue);
     for (final table in [
       'song_notes',
       'queue_presets',

@@ -12,7 +12,7 @@ void main() {
 
   test('v18 schema carries ratings and v6 helpers', () {
     final db = read('lib/services/db_helper.dart');
-    expect(db.contains('version: 19'), isTrue);
+    expect(db.contains('version: 20'), isTrue);
     expect(db.contains('rating INTEGER DEFAULT 0'), isTrue);
     expect(db.contains('Future<void> setRating('), isTrue);
     expect(db.contains('Future<void> mergeLabels('), isTrue);
