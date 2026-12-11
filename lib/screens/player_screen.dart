@@ -1914,6 +1914,11 @@ class PlayerSecondaryControls extends StatelessWidget {
           ),
           if (sleepActive)
             Badge(
+              // Pull the fixed-width label box back over the sleep button:
+              // the default top-end anchor starts at the button's right
+              // edge, so even a short label paints rightwards over the
+              // queue button (and off screen at 2x text on a narrow phone).
+              offset: const Offset(-30, 0),
               label: const _SleepCountdownLabel(),
               child: sleepButton,
             )
@@ -2004,23 +2009,38 @@ class _SleepCountdownLabelState extends State<_SleepCountdownLabel> {
   Widget build(BuildContext context) {
     final remaining = _player.sleepTimerRemaining;
     String? label;
+    String? semanticsLabel;
     if (remaining != null) {
       final m = remaining.inMinutes;
       final s = remaining.inSeconds % 60;
       label = '$m:${s.toString().padLeft(2, '0')}';
+      semanticsLabel = label;
     } else {
       final songsLeft = _player.sleepSongsRemaining;
       if (songsLeft != null) {
-        label = AppLocalizations.of(context)!.playerSongsRemaining(songsLeft);
+        // The badge shows only the count: the full localized phrase
+        // ("12 more songs") at 2x text is wider than the space beside the
+        // sleep button and painted off screen over the queue button. The
+        // phrase stays available to screen readers.
+        semanticsLabel =
+            AppLocalizations.of(context)!.playerSongsRemaining(songsLeft);
+        label = '$songsLeft';
       }
     }
     if (label == null) return const SizedBox.shrink();
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 6),
-      child: Text(
-        label,
-        style: TextStyle(
-            fontSize: 11, color: Theme.of(context).colorScheme.primary),
+    return Semantics(
+      container: true,
+      label: semanticsLabel,
+      child: SizedBox(
+        width: 40,
+        child: Text(
+          label,
+          textAlign: TextAlign.center,
+          maxLines: 1,
+          softWrap: false,
+          style: TextStyle(
+              fontSize: 11, color: Theme.of(context).colorScheme.primary),
+        ),
       ),
     );
   }

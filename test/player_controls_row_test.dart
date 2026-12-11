@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:swara/l10n/gen/app_localizations.dart';
 import 'package:swara/screens/player_screen.dart';
 import 'package:swara/services/player_service.dart';
 
@@ -13,6 +14,7 @@ void main() {
     required double width,
     required double textScale,
     required List<String> taps,
+    bool sleepActive = false,
   }) async {
     tester.view.physicalSize = Size(width, 640);
     tester.view.devicePixelRatio = 1.0;
@@ -20,6 +22,8 @@ void main() {
 
     await tester.pumpWidget(
       MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
         home: MediaQuery(
           data: MediaQueryData(
             size: Size(width, 640),
@@ -32,7 +36,7 @@ void main() {
                 isShuffle: true,
                 repeatMode: SwaraRepeatMode.all,
                 isFavorite: false,
-                sleepActive: false,
+                sleepActive: sleepActive,
                 shuffleLabel: 'Shuffle',
                 repeatLabel: 'Repeat all',
                 favoriteLabel: 'Favorite',
@@ -112,5 +116,70 @@ void main() {
       await tester.pump();
     }
     expect(taps, ['shuffle', 'repeat', 'favorite', 'sleep', 'queue']);
+  });
+
+  // The badge path was never pumped: every case above used sleepActive
+  // false, so the countdown label inside the Badge never entered the tree.
+  // With a real song-count timer running, the badge must keep all five
+  // buttons on one line at 2x text and must not paint over the queue
+  // button (its neighbour on the right).
+  testWidgets('sleep badge keeps one line and clears the queue at 2x',
+      (tester) async {
+    final taps = <String>[];
+    PlayerService.instance.setSleepTimerBySongs(12);
+    addTearDown(() => PlayerService.instance.cancelSleepTimer());
+    await pumpControls(tester,
+        width: 320, textScale: 2.0, taps: taps, sleepActive: true);
+
+    expect(tester.takeException(), isNull);
+    final centers = iconButtonCenters(tester);
+    final top = centers.first.dy;
+    for (final center in centers) {
+      expect((center.dy - top).abs(), lessThan(2.0),
+          reason: 'the badge must not change the row height or wrap it');
+    }
+    expect(find.byType(Badge), findsOneWidget);
+    final badgeText = find.descendant(
+        of: find.byType(Badge), matching: find.byType(Text));
+    expect(badgeText, findsOneWidget);
+    final buttons = find.byType(IconButton);
+    final labelRect = tester.getRect(badgeText);
+    final queueRect = tester.getRect(buttons.at(4));
+    expect(labelRect.overlaps(queueRect), isFalse,
+        reason: 'badge label $labelRect paints over the queue button '
+            '$queueRect');
+    await tester.tap(buttons.at(3));
+    await tester.pump();
+    expect(taps, ['sleep']);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('sleep badge with a time timer also clears the queue at 2x',
+      (tester) async {
+    final taps = <String>[];
+    PlayerService.instance.setSleepTimer(const Duration(minutes: 12));
+    addTearDown(() => PlayerService.instance.cancelSleepTimer());
+    await pumpControls(tester,
+        width: 320, textScale: 2.0, taps: taps, sleepActive: true);
+
+    expect(tester.takeException(), isNull);
+    final centers = iconButtonCenters(tester);
+    final top = centers.first.dy;
+    for (final center in centers) {
+      expect((center.dy - top).abs(), lessThan(2.0));
+    }
+    expect(find.byType(Badge), findsOneWidget);
+    final badgeText = find.descendant(
+        of: find.byType(Badge), matching: find.byType(Text));
+    final buttons = find.byType(IconButton);
+    final labelRect = tester.getRect(badgeText);
+    final queueRect = tester.getRect(buttons.at(4));
+    expect(labelRect.overlaps(queueRect), isFalse,
+        reason: 'badge label $labelRect paints over the queue button '
+            '$queueRect');
+    await tester.pumpWidget(const SizedBox());
+    // Cancel inside the body: the binding verifies pending timers before
+    // addTearDown callbacks run.
+    PlayerService.instance.cancelSleepTimer();
   });
 }
