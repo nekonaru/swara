@@ -1,5 +1,19 @@
 # Changelog
 
+## v8.7.5
+
+Rilis patch dengan perbaikan ronde penyempurnaan.
+
+## Perbaikan bug
+
+- **Kegagalan kini bersuara.** Verifikasi cadangan, aksi destruktif extras, ganti ikon aplikasi, berbagi diagnostik, pilih sampul kustom, dan atur ulang pengaturan pemutaran kini menampilkan pesan saat gagal, bukan diam saja.
+- **Ganti ikon tanpa celah.** Ikon peluncur baru diaktifkan sebelum yang lama dimatikan, jadi layar utama tidak pernah kehilangan entri di tengah pergantian.
+- **Kegagalan pindai media tetap aman.** Error pemindai setelah ganti nama atau tulis tag dicatat, bukan menggagalkan penulisan yang sudah selesai.
+
+## Peningkatan
+
+- **Internal lebih ramping.** Dua helper cadangan mati dihapus, dan perapi massal kini menghitung tiap lagu sekali.
+
 ## v8.7.4
 
 Rilis patch dengan perbaikan dari audit regresi dan data tepi.

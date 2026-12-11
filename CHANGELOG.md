@@ -1,5 +1,19 @@
 # Changelog
 
+## v8.7.5
+
+Patch release with the perfection pass fixes.
+
+## Bug fixes
+
+- **Failures now speak up.** Backup verification, destructive extras actions, app icon changes, diagnostics sharing, custom cover picks and playback settings reset show a message when they fail instead of doing nothing silently.
+- **Icon switch has no gap.** The new launcher icon is enabled before the old one is disabled, so the home screen never loses its entry mid-switch.
+- **Media scan failures stay harmless.** Scanner errors after a rename or tag write are logged instead of failing an already finished write.
+
+## Improvements
+
+- **Leaner internals.** Two dead backup helpers are removed, and the batch organizer computes each song once.
+
 ## v8.7.4
 
 Patch release with fixes from a regression and edge-data audit.
