@@ -36,6 +36,14 @@ void main() {
         handler.indexOf('Future<dynamic> customAction('));
     expect(seek.contains('Duration.zero'), isTrue);
     expect(seek.contains('target > duration'), isTrue);
+    // Ordering invariant: both clamps must run before the seek is issued.
+    // Presence alone would pass with the seek moved above the clamps.
+    final lowClamp = seek.indexOf('if (target < Duration.zero)');
+    final highClamp = seek.indexOf('if (duration != null && target > duration)');
+    final issuedSeek = seek.indexOf('seekFromExternal(target)');
+    expect(lowClamp >= 0 && highClamp > lowClamp && issuedSeek > highClamp,
+        isTrue,
+        reason: 'clamp low, then high, then seek, in that order');
     // Compact indices must point at prev/play/next inside the full layout.
     expect(handler.contains('const [2, 3, 4]'), isTrue);
   });

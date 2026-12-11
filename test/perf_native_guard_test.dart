@@ -109,6 +109,22 @@ void main() {
       expect(
           widget.contains('pendingIntents[PLAY_SLOT_REQUEST]?.let { return it }'),
           isTrue);
+      // Ordering invariant: the cache lookup must come before the binder
+      // call it exists to avoid. Presence of both strings would also pass
+      // with the creation moved first and the cache read dead.
+      final action = widget.substring(
+          widget.indexOf('private fun actionIntent('));
+      expect(
+          action.indexOf('pendingIntents[requestCode]?.let { return it }'),
+          lessThan(action.indexOf('PendingIntent.getActivity(')),
+          reason: 'the cached intent must short-circuit before getActivity');
+      final slot = widget.substring(
+          widget.indexOf('private fun playSlotTemplate('),
+          widget.indexOf('fun getWidgetIds('));
+      expect(
+          slot.indexOf('pendingIntents[PLAY_SLOT_REQUEST]?.let { return it }'),
+          lessThan(slot.indexOf('PendingIntent.getActivity(')),
+          reason: 'the cached slot template must short-circuit creation');
     });
   });
 }
