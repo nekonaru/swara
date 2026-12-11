@@ -84,7 +84,11 @@ OrganizeEntry organizeSong(Song song) {
 }
 
 /// Every song that would change, in library order.
-List<OrganizeEntry> buildOrganizePlan(List<Song> songs) => [
-      for (final song in songs)
-        if (organizeSong(song).changed) organizeSong(song),
-    ];
+List<OrganizeEntry> buildOrganizePlan(List<Song> songs) {
+  final plan = <OrganizeEntry>[];
+  for (final song in songs) {
+    final entry = organizeSong(song);
+    if (entry.changed) plan.add(entry);
+  }
+  return plan;
+}
