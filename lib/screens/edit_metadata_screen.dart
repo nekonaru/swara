@@ -55,11 +55,18 @@ class _EditMetadataScreenState extends State<EditMetadataScreen> {
   }
 
   Future<void> _pickCustomCover() async {
+    final l = AppLocalizations.of(context)!;
     try {
       final picked = await FilePicker.pickFiles(type: FileType.image);
       if (picked.isEmpty) return;
       final bytes = await picked.first.readAsBytes();
-      if (bytes.isEmpty || bytes.length > 20 * 1024 * 1024) return;
+      if (bytes.isEmpty || bytes.length > 20 * 1024 * 1024) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(SnackBar(content: Text(l.dataFailedGeneric)));
+        return;
+      }
       final docs = await getApplicationDocumentsDirectory();
       final dir = Directory('${docs.path}${Platform.pathSeparator}custom_covers');
       if (!await dir.exists()) await dir.create(recursive: true);
@@ -89,7 +96,13 @@ class _EditMetadataScreenState extends State<EditMetadataScreen> {
       ScaffoldMessenger.of(context)
           ..hideCurrentSnackBar()
           ..showSnackBar(SnackBar(content: Text(V5.coverSaved)));
-    } catch (_) {}
+    } catch (e) {
+      debugPrint('Custom cover failed: $e');
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(l.dataFailedGeneric)));
+    }
   }
 
   Future<void> _save() async {

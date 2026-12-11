@@ -141,7 +141,15 @@ class _PlaybackSettingsSheetState extends State<PlaybackSettingsSheet> {
       }
       await PlayerService.instance.refreshPlaybackSettings();
       if (mounted) Navigator.pop(context);
-    } catch (_) {}
+    } catch (e) {
+      debugPrint('Playback settings reset failed: $e');
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(
+            duration: const Duration(seconds: 2),
+            content: Text(l.dataFailedGeneric)));
+    }
   }
 
   @override

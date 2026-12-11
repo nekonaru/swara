@@ -140,7 +140,14 @@ class _V5ExtrasScreenState extends State<V5ExtrasScreen> {
     setState(() => _busy = true);
     try {
       await action();
-    } catch (_) {} finally {
+    } catch (e) {
+      debugPrint('Confirmed action failed: $e');
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(SnackBar(content: Text(l.dataFailedGeneric)));
+      }
+    } finally {
       if (mounted) {
         setState(() => _busy = false);
         await _load();
@@ -309,6 +316,7 @@ class _V5ExtrasScreenState extends State<V5ExtrasScreen> {
                     label: Text(option.$2),
                     selected: _appIcon == option.$1,
                     onSelected: (_) async {
+                      final messenger = ScaffoldMessenger.of(context);
                       try {
                         await const MethodChannel('swara/app_icon')
                             .invokeMethod<void>('setIcon',
@@ -316,7 +324,14 @@ class _V5ExtrasScreenState extends State<V5ExtrasScreen> {
                         await AppIconPreference.save(option.$1);
                         if (!mounted) return;
                         setState(() => _appIcon = option.$1);
-                      } catch (_) {}
+                      } catch (e) {
+                        debugPrint('App icon change failed: $e');
+                        if (!mounted) return;
+                        messenger
+                          ..hideCurrentSnackBar()
+                          ..showSnackBar(SnackBar(
+                              content: Text(l.dataFailedGeneric)));
+                      }
                     },
                   ),
               ],
@@ -478,10 +493,18 @@ class _V5ExtrasScreenState extends State<V5ExtrasScreen> {
                 leading: const Icon(Icons.share),
                 title: Text(V5.share),
                 onTap: () async {
+                  final messenger = ScaffoldMessenger.of(context);
                   try {
                     await SharePlus.instance.share(ShareParams(
                         text: DiagnosticsService.instance.exportText()));
-                  } catch (_) {}
+                  } catch (e) {
+                    debugPrint('Diagnostics share failed: $e');
+                    if (!mounted) return;
+                    messenger
+                      ..hideCurrentSnackBar()
+                      ..showSnackBar(SnackBar(
+                          content: Text(l.dataFailedGeneric)));
+                  }
                 },
               ),
               ListTile(

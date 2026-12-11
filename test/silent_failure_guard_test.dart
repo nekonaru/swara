@@ -1,0 +1,55 @@
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+
+// Guard against silent failures on user-visible paths: a confirmed action,
+// an icon tap, a share tap, a cover pick or a settings reset must tell the
+// user when it fails instead of doing nothing. Best-effort cleanup catches
+// elsewhere stay silent on purpose and are not covered here.
+void main() {
+  String read(String path) =>
+      File(path).readAsStringSync().replaceAll('\r\n', '\n');
+
+  String region(String source, String start, String end) {
+    final from = source.indexOf(start);
+    expect(from, greaterThanOrEqualTo(0), reason: 'missing start: $start');
+    final to = source.indexOf(end, from);
+    expect(to, greaterThan(from), reason: 'missing end: $end');
+    return source.substring(from, to);
+  }
+
+  test('extras confirm, icon and share failures are visible', () {
+    final extras = read('lib/screens/v5_extras_screen.dart');
+    final confirm = region(
+        extras, 'Future<void> _confirm(', 'Future<void> _saveQueuePreset');
+    expect(confirm.contains('dataFailedGeneric'), isTrue);
+    expect(confirm.contains('catch (_) {}'), isFalse);
+
+    final iconAt = extras.indexOf("MethodChannel('swara/app_icon')");
+    expect(iconAt, greaterThanOrEqualTo(0));
+    final icon = extras.substring(iconAt, iconAt + 700);
+    expect(icon.contains('dataFailedGeneric'), isTrue,
+        reason: 'a failed icon change must not look like a ignored tap');
+
+    final shareAt = extras.indexOf('DiagnosticsService.instance.exportText');
+    expect(shareAt, greaterThanOrEqualTo(0));
+    final share = extras.substring(shareAt, shareAt + 700);
+    expect(share.contains('dataFailedGeneric'), isTrue);
+  });
+
+  test('cover pick and playback reset failures are visible', () {
+    final edit = read('lib/screens/edit_metadata_screen.dart');
+    final cover =
+        region(edit, 'Future<void> _pickCustomCover()', 'Future<void> _save()');
+    expect('dataFailedGeneric'.allMatches(cover).length, greaterThanOrEqualTo(2),
+        reason: 'oversized pick and write failure both need feedback');
+    expect(cover.contains('catch (e)'), isTrue);
+
+    final sheet = read('lib/widgets/playback_settings_sheet.dart');
+    final reset =
+        region(sheet, 'Future<void> _reset()', 'Widget build(BuildContext');
+    expect(reset.contains('dataFailedGeneric'), isTrue,
+        reason: 'reset must match save, which already shows failures');
+    expect(reset.contains('catch (_) {}'), isFalse);
+  });
+}
