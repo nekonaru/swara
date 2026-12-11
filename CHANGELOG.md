@@ -1,5 +1,16 @@
 # Changelog
 
+## v8.8.0
+
+Minor release with the long deferred dependency upgrades.
+
+## Improvements
+
+- **just_audio 0.10.** The player now runs on the current just_audio with Media3 underneath. Playback behavior is unchanged.
+- **audio_session 0.2.** Audio focus handling moves to the current API.
+- **permission_handler 12.** Permission flows use the current major; the newest 13.x waits for a toolchain that resolves its compileSdk 37.
+- **file_picker current.** File picking and saving use the latest 13.x.
+
 ## v8.7.5
 
 Patch release with the perfection pass fixes.

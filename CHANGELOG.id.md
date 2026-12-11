@@ -1,5 +1,16 @@
 # Changelog
 
+## v8.8.0
+
+Rilis minor dengan upgrade dependensi yang lama tertunda.
+
+## Peningkatan
+
+- **just_audio 0.10.** Pemutar kini berjalan di just_audio terkini dengan Media3 di bawahnya. Perilaku pemutaran tidak berubah.
+- **audio_session 0.2.** Penanganan fokus audio pindah ke API terkini.
+- **permission_handler 12.** Alur izin memakai major terkini; versi 13.x terbaru menunggu toolchain yang menyelesaikan compileSdk 37-nya.
+- **file_picker terkini.** Pemilihan dan penyimpanan berkas memakai 13.x terbaru.
+
 ## v8.7.5
 
 Rilis patch dengan perbaikan ronde penyempurnaan.
