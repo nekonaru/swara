@@ -1459,54 +1459,6 @@ class _PlayerScreenState extends State<PlayerScreen>
     );
   }
 
-  /// A compact action with an icon and a readable label. The old secondary
-  /// row used bare icons only; on a narrow phone the queue button became
-  /// invisible among seven equally sized icon buttons.
-  ///
-  /// No fixed width: the control takes the width its label needs, so inside a
-  /// [Wrap] a narrow screen or a 2x text scale moves it to the next run
-  /// instead of clipping the label.
-  Widget _labelledControl({
-    required Widget icon,
-    required String label,
-    required VoidCallback onPressed,
-    bool active = false,
-    Widget? subtitle,
-  }) {
-    final color = active
-        ? Theme.of(context).colorScheme.primary
-        : Theme.of(context).colorScheme.onSurfaceVariant;
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 4),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minWidth: 56, minHeight: 48),
-        child: InkResponse(
-          onTap: onPressed,
-          radius: 28,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                IconTheme(
-                  data: IconThemeData(color: color, size: 22),
-                  child: SizedBox(height: 28, child: Center(child: icon)),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  label,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 11, color: color),
-                ),
-                if (subtitle != null) subtitle,
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
   /// Secondary actions that do not need a permanent slot in the control row.
   Future<void> _showMoreSheet(Song song) async {
     final l = AppLocalizations.of(context)!;
@@ -1778,8 +1730,10 @@ class _PlayerScreenState extends State<PlayerScreen>
     );
   }
 
-  /// One row of stateful toggles. A Wrap, not a Row: a narrow screen or a
-  /// large text scale moves a control to the next run instead of clipping it.
+  /// One horizontal row of stateful toggles: shuffle, repeat, favorite,
+  /// sleep timer, queue. Fixed-size icon buttons only, with the label in
+  /// the tooltip, so a narrow screen or a 2x text scale can never wrap
+  /// the row into a vertical pile or clip a label.
   Widget _buildSecondaryRow(Song song, bool isFavorite) {
     return ListenableBuilder(
       listenable: _player,
@@ -1800,75 +1754,25 @@ class _PlayerScreenState extends State<PlayerScreen>
             repeatLabel = l.playerRepeatOff;
             break;
         }
-        return Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 8),
-          child: Wrap(
-            alignment: WrapAlignment.center,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            runSpacing: 4,
-            children: [
-              _labelledControl(
-                icon: AnimatedSwitcher(
-                  duration: SwaraMotion.of(context, SwaraMotion.feedback),
-                  switchInCurve: SwaraMotion.curveOf(context),
-                  switchOutCurve: SwaraMotion.curveOf(context),
-                  child: Icon(
-                    Icons.shuffle,
-                    key: ValueKey<bool>(_player.isShuffle),
-                  ),
-                ),
-                label: l.playerShuffle,
-                active: _player.isShuffle,
-                onPressed: _player.toggleShuffle,
-              ),
-              _labelledControl(
-                icon: AnimatedSwitcher(
-                  duration: SwaraMotion.of(context, SwaraMotion.feedback),
-                  switchInCurve: SwaraMotion.curveOf(context),
-                  switchOutCurve: SwaraMotion.curveOf(context),
-                  child: Icon(
-                    repeatMode == SwaraRepeatMode.one
-                        ? Icons.repeat_one
-                        : Icons.repeat,
-                    key: ValueKey<SwaraRepeatMode>(repeatMode),
-                  ),
-                ),
-                label: repeatLabel,
-                active: repeatMode != SwaraRepeatMode.off,
-                onPressed: _player.cycleRepeatMode,
-              ),
-              _labelledControl(
-                icon: AnimatedSwitcher(
-                  duration: SwaraMotion.of(context, SwaraMotion.feedback),
-                  switchInCurve: SwaraMotion.curveOf(context),
-                  switchOutCurve: SwaraMotion.curveOf(context),
-                  child: Icon(
-                    isFavorite ? Icons.favorite : Icons.favorite_border,
-                    key: ValueKey<bool>(isFavorite),
-                  ),
-                ),
-                label: l.playerFavorite,
-                active: isFavorite,
-                onPressed: () => context
-                    .read<LibraryProvider>()
-                    .toggleFavorite(song, !isFavorite),
-              ),
-              _labelledControl(
-                icon: const Icon(Icons.bedtime_outlined),
-                label: l.playerSleepTimer,
-                active: sleepActive,
-                subtitle: const _SleepCountdownLabel(),
-                onPressed: _pickSleepTimer,
-              ),
-              _labelledControl(
-                icon: const Icon(Icons.queue_music_outlined),
-                label: l.queueTitle,
-                onPressed: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const QueueScreen()),
-                ),
-              ),
-            ],
+        return PlayerSecondaryControls(
+          isShuffle: _player.isShuffle,
+          repeatMode: repeatMode,
+          isFavorite: isFavorite,
+          sleepActive: sleepActive,
+          shuffleLabel: l.playerShuffle,
+          repeatLabel: repeatLabel,
+          favoriteLabel: l.playerFavorite,
+          sleepLabel: l.playerSleepTimer,
+          queueLabel: l.queueTitle,
+          onShuffle: _player.toggleShuffle,
+          onRepeat: _player.cycleRepeatMode,
+          onFavorite: () => context
+              .read<LibraryProvider>()
+              .toggleFavorite(song, !isFavorite),
+          onSleepTimer: _pickSleepTimer,
+          onQueue: () => Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => const QueueScreen()),
           ),
         );
       },
@@ -1880,6 +1784,150 @@ class _PlayerScreenState extends State<PlayerScreen>
     final h = d.inHours;
     if (h > 0) return '$h:${two(d.inMinutes % 60)}:${two(d.inSeconds % 60)}';
     return '${d.inMinutes}:${two(d.inSeconds % 60)}';
+  }
+}
+
+/// The five secondary player controls in one horizontal row.
+///
+/// Each control is a fixed 48 by 48 icon button. The text label lives in
+/// the tooltip, not in a laid-out label under the icon, so the row keeps
+/// one line at any phone width and any text scale. The sleep countdown
+/// rides as a badge on the sleep button, which paints outside the button
+/// and never changes the row height.
+class PlayerSecondaryControls extends StatelessWidget {
+  const PlayerSecondaryControls({
+    super.key,
+    required this.isShuffle,
+    required this.repeatMode,
+    required this.isFavorite,
+    required this.sleepActive,
+    required this.shuffleLabel,
+    required this.repeatLabel,
+    required this.favoriteLabel,
+    required this.sleepLabel,
+    required this.queueLabel,
+    required this.onShuffle,
+    required this.onRepeat,
+    required this.onFavorite,
+    required this.onSleepTimer,
+    required this.onQueue,
+  });
+
+  final bool isShuffle;
+  final SwaraRepeatMode repeatMode;
+  final bool isFavorite;
+  final bool sleepActive;
+  final String shuffleLabel;
+  final String repeatLabel;
+  final String favoriteLabel;
+  final String sleepLabel;
+  final String queueLabel;
+  final VoidCallback onShuffle;
+  final VoidCallback onRepeat;
+  final VoidCallback onFavorite;
+  final VoidCallback onSleepTimer;
+  final VoidCallback onQueue;
+
+  Widget _button({
+    required BuildContext context,
+    required Widget icon,
+    required String tooltip,
+    required VoidCallback onPressed,
+    bool active = false,
+  }) {
+    final color = active
+        ? Theme.of(context).colorScheme.primary
+        : Theme.of(context).colorScheme.onSurfaceVariant;
+    return SizedBox(
+      width: 48,
+      height: 48,
+      child: IconButton(
+        color: color,
+        iconSize: 24,
+        tooltip: tooltip,
+        onPressed: onPressed,
+        icon: icon,
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final sleepButton = _button(
+      context: context,
+      icon: const Icon(Icons.bedtime_outlined),
+      tooltip: sleepLabel,
+      active: sleepActive,
+      onPressed: onSleepTimer,
+    );
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 8),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+        children: [
+          _button(
+            context: context,
+            icon: AnimatedSwitcher(
+              duration: SwaraMotion.of(context, SwaraMotion.feedback),
+              switchInCurve: SwaraMotion.curveOf(context),
+              switchOutCurve: SwaraMotion.curveOf(context),
+              child: Icon(
+                Icons.shuffle,
+                key: ValueKey<bool>(isShuffle),
+              ),
+            ),
+            tooltip: shuffleLabel,
+            active: isShuffle,
+            onPressed: onShuffle,
+          ),
+          _button(
+            context: context,
+            icon: AnimatedSwitcher(
+              duration: SwaraMotion.of(context, SwaraMotion.feedback),
+              switchInCurve: SwaraMotion.curveOf(context),
+              switchOutCurve: SwaraMotion.curveOf(context),
+              child: Icon(
+                repeatMode == SwaraRepeatMode.one
+                    ? Icons.repeat_one
+                    : Icons.repeat,
+                key: ValueKey<SwaraRepeatMode>(repeatMode),
+              ),
+            ),
+            tooltip: repeatLabel,
+            active: repeatMode != SwaraRepeatMode.off,
+            onPressed: onRepeat,
+          ),
+          _button(
+            context: context,
+            icon: AnimatedSwitcher(
+              duration: SwaraMotion.of(context, SwaraMotion.feedback),
+              switchInCurve: SwaraMotion.curveOf(context),
+              switchOutCurve: SwaraMotion.curveOf(context),
+              child: Icon(
+                isFavorite ? Icons.favorite : Icons.favorite_border,
+                key: ValueKey<bool>(isFavorite),
+              ),
+            ),
+            tooltip: favoriteLabel,
+            active: isFavorite,
+            onPressed: onFavorite,
+          ),
+          if (sleepActive)
+            Badge(
+              label: const _SleepCountdownLabel(),
+              child: sleepButton,
+            )
+          else
+            sleepButton,
+          _button(
+            context: context,
+            icon: const Icon(Icons.queue_music_outlined),
+            tooltip: queueLabel,
+            onPressed: onQueue,
+          ),
+        ],
+      ),
+    );
   }
 }
 

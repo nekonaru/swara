@@ -39,13 +39,24 @@ void main() {
     expect(handler.contains('MediaAction.fastForward'), isTrue);
   });
 
-  test('the secondary row is a Wrap with every transport toggle', () {
+  test('the secondary row is one horizontal row with every toggle', () {
     final player = read('lib/screens/player_screen.dart');
     final secondary = player.substring(
         player.indexOf('Widget _buildSecondaryRow('),
         player.indexOf('String _fmt(Duration d)'));
-    expect(secondary.contains('Wrap('), isTrue,
-        reason: 'a Row clips once the screen is narrow or the text is 2x');
+    // One Row of fixed-size icon buttons, never a Wrap: a Wrap (or a
+    // per-control text label) is what stacked the controls vertically
+    // on a normal phone width.
+    expect(secondary.contains('PlayerSecondaryControls('), isTrue);
+    expect(secondary.contains('Wrap('), isFalse,
+        reason: 'the secondary controls must stay on one horizontal line');
+    final controls = player
+        .substring(player.indexOf('class PlayerSecondaryControls extends'));
+    expect(controls.contains('child: Row('), isTrue);
+    expect(controls.contains('Wrap('), isFalse);
+    expect(controls.contains('width: 48'), isTrue,
+        reason: 'fixed compact size keeps five buttons on one line');
+    expect(controls.contains('height: 48'), isTrue);
     for (final action in [
       'toggleShuffle',
       'cycleRepeatMode',
@@ -87,8 +98,7 @@ void main() {
     while (index >= 0) {
       checked++;
       final next = player.indexOf('IconButton(', index + 1);
-      final chunk = player.substring(
-          index, next < 0 ? player.length : next);
+      final chunk = player.substring(index, next < 0 ? player.length : next);
       expect(chunk.contains('tooltip:'), isTrue,
           reason: 'an IconButton without a tooltip at byte $index');
       index = next;

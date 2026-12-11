@@ -49,8 +49,9 @@ void main() {
     final art = read('lib/services/embedded_art_service.dart');
     expect(art.contains('writeAsBytes(bytes, flush: true)'), isFalse);
     final player = read('lib/screens/player_screen.dart');
-    expect(player.contains('BoxConstraints(minWidth: 56, minHeight: 48)'),
-        isTrue);
+    // Secondary controls are fixed 48 by 48, which meets the 48dp target.
+    expect(player.contains('width: 48'), isTrue);
+    expect(player.contains('height: 48'), isTrue);
   });
 
   test('backup import errors are mapped precisely', () {

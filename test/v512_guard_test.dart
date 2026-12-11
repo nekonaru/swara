@@ -7,20 +7,24 @@ void main() {
   String read(String path) =>
       File(path).readAsStringSync().replaceAll('\r\n', '\n');
 
-  test('player uses labelled controls and keeps the queue reachable', () {
+  test('player uses one horizontal icon row and keeps the queue reachable', () {
     final player = read('lib/screens/player_screen.dart');
-    expect(player.contains('Widget _labelledControl('), isTrue);
-    expect(player.contains('BoxConstraints(minWidth: 56, minHeight: 48)'),
-        isTrue);
+    // Fixed-size icon buttons with tooltips, no laid-out text labels:
+    // labelled controls inside a Wrap stacked vertically on phones.
+    expect(player.contains('class PlayerSecondaryControls extends'), isTrue);
+    expect(player.contains('width: 48'), isTrue);
+    expect(player.contains('height: 48'), isTrue);
+    expect(player.contains('Widget _labelledControl('), isFalse);
     expect(player.contains('Icons.queue_music_outlined'), isTrue);
     expect(player.contains('V5.more'), isTrue);
     expect(player.contains('Future<void> _showMoreSheet('), isTrue);
-    // The secondary row wraps instead of assuming a wide screen, and stays
-    // reactive to the player state it renders.
+    // The secondary row is one Row, and stays reactive to the player
+    // state it renders.
     final secondary = player
         .split('Widget _buildSecondaryRow(')[1]
         .split('String _fmt(Duration d)')[0];
-    expect(secondary.contains('Wrap('), isTrue);
+    expect(secondary.contains('PlayerSecondaryControls('), isTrue);
+    expect(secondary.contains('Wrap('), isFalse);
     expect(secondary.contains('ListenableBuilder('), isTrue);
     expect(secondary.contains('ActionChip('), isFalse);
   });
@@ -38,7 +42,8 @@ void main() {
   test('widget queue length accepts every value in range', () {
     final service = read('lib/services/extra_features_service.dart');
     expect(service.contains('return value.clamp(3, 8);'), isTrue);
-    expect(service.contains('await prefs.setInt(_queueKey, length.clamp(3, 8));'),
+    expect(
+        service.contains('await prefs.setInt(_queueKey, length.clamp(3, 8));'),
         isTrue);
   });
 
@@ -49,9 +54,13 @@ void main() {
     expect(scanner.contains('getTrashedPaths()'), isTrue);
     final backup = read('lib/services/backup_service.dart');
     expect(backup.contains("'label': labelById[song.id] ?? ''"), isTrue);
-    expect(backup.contains('final labelById = await DBHelper.instance.getSongLabels();'),
+    expect(
+        backup.contains(
+            'final labelById = await DBHelper.instance.getSongLabels();'),
         isTrue);
-    expect(backup.contains('final localLabels = await DBHelper.instance.getSongLabels();'),
+    expect(
+        backup.contains(
+            'final localLabels = await DBHelper.instance.getSongLabels();'),
         isTrue);
     expect(backup.contains("(localLabels[localId] ?? '').isEmpty"), isTrue);
     final history = read('lib/screens/player_screen.dart');
