@@ -79,4 +79,18 @@ void main() {
           reason: 'the throw must reach the snackbar, not a silent catch');
     });
   });
+
+  test('dead backup helpers stay removed', () {
+    final codec = File('lib/utils/backup_settings_codec.dart')
+        .readAsStringSync()
+        .replaceAll('\r\n', '\n');
+    expect(codec.contains('encodeBackupSettings'), isFalse,
+        reason: 'the encoder had no caller; export encodes the payload');
+    final service = File('lib/services/backup_service.dart')
+        .readAsStringSync()
+        .replaceAll('\r\n', '\n');
+    expect(service.contains('> verifyBackup('), isFalse,
+        reason: 'the string verify had no caller; the bytes path replaced it');
+    expect(service.contains('verifyBackupBytes('), isTrue);
+  });
 }

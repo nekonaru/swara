@@ -477,36 +477,6 @@ class BackupService {
     return uri == null ? null : name;
   }
 
-  // Validate the JSON structure and write it back with a replace-safe
-  // additive strategy. Each section is guarded by try/catch so one
-  // bad section does not abort the others.
-  /// Dry run: decode a backup and report what could be restored, without
-  /// writing anything to the database.
-  static Future<({int songs, int playlists, int lyrics})> verifyBackup(
-      String rawJson) async {
-    final decoded = await compute(_decodeBackup, rawJson);
-    // Same non-finite guard as the bytes path: 1e999 must read as too new.
-    final rawVersion = decoded['version'] as num?;
-    final version = rawVersion == null
-        ? 0
-        : (rawVersion.isFinite
-            ? rawVersion.toInt()
-            : kBackupFormatVersion + 1);
-    if (version > kBackupFormatVersion) {
-      return (songs: -1, playlists: -1, lyrics: -1);
-    }
-    final songRows = decoded['songs'] as List? ?? const [];
-    var lyrics = 0;
-    for (final row in songRows) {
-      if (row is Map && row['syncedLyrics'] != null) lyrics++;
-    }
-    return (
-      songs: songRows.length,
-      playlists: (decoded['playlists'] as List? ?? const []).length,
-      lyrics: lyrics,
-    );
-  }
-
   /// Count how many exported songs can bind to this library before a restore
   /// is applied. Pure read, no database writes.
   static Future<({int matched, int unmatched, int playlists})> previewBackup(

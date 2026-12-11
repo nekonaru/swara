@@ -1,5 +1,3 @@
-import 'dart:convert';
-
 /// Decode the backup settings section defensively. Only whitelisted keys and
 /// primitive values are accepted so a corrupt section cannot poison prefs.
 Map<String, Object> decodeBackupSettings(dynamic raw) {
@@ -69,5 +67,3 @@ Map<String, Object> decodeBackupSettings(dynamic raw) {
   }
   return result;
 }
-
-String encodeBackupSettings(Map<String, Object> settings) => jsonEncode(settings);
