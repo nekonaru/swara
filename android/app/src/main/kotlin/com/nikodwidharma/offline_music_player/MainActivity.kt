@@ -317,15 +317,20 @@ class MainActivity : AudioServiceFragmentActivity() {
                     // are only the Dart side names. Comparing or building a
                     // ComponentName from a key ("default") never matches a
                     // manifest alias, so every variant stayed untouched.
-                    val desired = aliases[key] ?: aliases["default"]
+                    val desired = aliases[key] ?: aliases.getValue("default")
+                    // Enable the desired alias first: disabling the current
+                    // one before enabling the new one leaves a window with
+                    // no enabled launcher entry at all.
+                    pm.setComponentEnabledSetting(
+                        android.content.ComponentName(this@MainActivity, desired),
+                        android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
+                        flags,
+                    )
                     for ((_, componentClass) in aliases) {
+                        if (componentClass == desired) continue
                         pm.setComponentEnabledSetting(
                             android.content.ComponentName(this@MainActivity, componentClass),
-                            if (componentClass == desired) {
-                                android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED
-                            } else {
-                                android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED
-                            },
+                            android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
                             flags,
                         )
                     }

@@ -28,4 +28,24 @@ void main() {
       isFalse,
     );
   });
+
+  test('icon switch enables the desired alias before disabling others', () {
+    final kt = read(
+      'android/app/src/main/kotlin/com/nikodwidharma/offline_music_player/'
+      'MainActivity.kt',
+    );
+    expect(
+      kt.contains('ComponentName(this@MainActivity, desired)'),
+      isTrue,
+    );
+    expect(
+      kt.contains('aliases.getValue("default")'),
+      isTrue,
+    );
+    final enabledAt = kt.indexOf('COMPONENT_ENABLED_STATE_ENABLED');
+    final disabledAt = kt.indexOf('COMPONENT_ENABLED_STATE_DISABLED');
+    expect(enabledAt, greaterThanOrEqualTo(0));
+    expect(disabledAt, greaterThan(enabledAt),
+        reason: 'disabling first leaves no enabled launcher alias');
+  });
 }
