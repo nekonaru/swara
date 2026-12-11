@@ -50,6 +50,10 @@ Map<String, Object> decodeBackupSettings(dynamic raw) {
     if (value is String || value is bool) {
       result[key] = value;
     } else if (value is num) {
+      // A crafted backup can carry 1e999, which decodes as infinity:
+      // toInt on it throws (aborting the whole settings section) and an
+      // infinite double would poison the stored preference. Skip the key.
+      if (!value.isFinite) continue;
       if (intKeys.contains(key)) {
         result[key] = value.toInt();
       } else if (doubleKeys.contains(key)) {

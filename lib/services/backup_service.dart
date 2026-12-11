@@ -40,7 +40,12 @@ Map<String, dynamic> _decodeBackup(String rawJson) {
 ({int songs, int playlists, int lyrics}) _verifyBackupBytes(
     Uint8List bytes) {
   final decoded = jsonDecode(utf8.decode(bytes)) as Map<String, dynamic>;
-  final version = (decoded['version'] as num?)?.toInt() ?? 0;
+  // A crafted 1e999 version decodes as infinity and toInt on it throws;
+  // a non-finite version is by definition newer than this build.
+  final rawVersion = decoded['version'] as num?;
+  final version = rawVersion == null
+      ? 0
+      : (rawVersion.isFinite ? rawVersion.toInt() : kBackupFormatVersion + 1);
   if (version > kBackupFormatVersion) {
     return (songs: -1, playlists: -1, lyrics: -1);
   }
@@ -480,7 +485,13 @@ class BackupService {
   static Future<({int songs, int playlists, int lyrics})> verifyBackup(
       String rawJson) async {
     final decoded = await compute(_decodeBackup, rawJson);
-    final version = (decoded['version'] as num?)?.toInt() ?? 0;
+    // Same non-finite guard as the bytes path: 1e999 must read as too new.
+    final rawVersion = decoded['version'] as num?;
+    final version = rawVersion == null
+        ? 0
+        : (rawVersion.isFinite
+            ? rawVersion.toInt()
+            : kBackupFormatVersion + 1);
     if (version > kBackupFormatVersion) {
       return (songs: -1, playlists: -1, lyrics: -1);
     }
