@@ -1,5 +1,20 @@
 # Changelog
 
+## v8.7.3
+
+Rilis patch dengan perbaikan baris pemutar dan perbaikan audit lapisan native.
+
+## Perbaikan bug
+
+- **Kontrol pemutar tetap satu baris.** Baris sekunder tidak lagi pecah ke tumpukan vertikal saat label lebar; kelima kontrol berupa tombol ikon satu garis, dan hitung mundur tidur tampil sebagai badge.
+- **Ikon peluncur benar-benar berganti.** Kanal ikon kini membangun nama komponen dari nama kelas, jadi alias yang dipilih berlaku.
+- **Ganti nama berkas jalan di Android 8.** Hasil dikirim lewat handler main looper, bukan executor API 28, dan setiap kegagalan provider kini menjawab future Dart alih-alih menggantungkannya.
+- **Tidak ada efek audio bocor.** Efek native yang gagal saat setup dilepas, bukan dibiarkan setengah dibuat.
+- **ReplayGain tetap milik lagunya sendiri.** Skip cepat tidak lagi menumpuk gain lagu sebelumnya, cache diindeks oleh id dan path, reload pengaturan menerapkannya kembali, dan tombolnya langsung berlaku ke lagu yang sedang diputar.
+- **Tempat sampah menyimpan data per lagu.** Catatan, posisi, dan ReplayGain ikut berpindah lewat buang dan pulihkan, dan hapus permanen juga membersihkan tabel catatan.
+- **Rule pintar tahan nilai buruk.** Angka tak hingga pada rule kini terbaca sebagai rule tidak didukung, bukan merusak layar koleksi.
+- **Titik lewati tahan nilai korup.** Nilai lewati tak hingga pada pengaturan pemutaran tersimpan diabaikan, bukan melempar error.
+
 ## v8.7.2
 
 Rilis patch dengan pemutar yang didesain ulang dan perbaikan dari audit pemutaran serta performa.

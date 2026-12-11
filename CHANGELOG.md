@@ -1,5 +1,20 @@
 # Changelog
 
+## v8.7.3
+
+Patch release with the player row fix and the native layer audit fixes.
+
+## Bug fixes
+
+- **Player controls stay in one row.** The secondary row no longer wraps into a vertical stack when labels are wide; the five controls are icon buttons in a single line, and the sleep countdown rides as a badge.
+- **Launcher icon actually switches.** The icon channel now builds component names from class names, so the chosen alias applies.
+- **File rename works on Android 8.** Results are posted through a main looper handler instead of an API 28 executor, and every provider failure now answers the Dart future instead of hanging it.
+- **No leaked audio effects.** A native effect that fails during setup is released instead of left half created.
+- **ReplayGain stays with its own song.** Quick skips no longer stack the previous song's gain, the cache is keyed by id and path, a settings reload reapplies it, and the toggle takes effect on the playing song.
+- **Trash keeps the per-song data.** Notes, positions and ReplayGain move with a song through trash and restore, and permanent deletes clear the notes table too.
+- **Smart rules survive bad values.** A non finite number in a rule now reads as an unsupported rule instead of breaking the collection screen.
+- **Skip points survive corrupt values.** Non finite skip values in stored playback settings are ignored instead of throwing.
+
 ## v8.7.2
 
 Patch release with the redesigned player and fixes from a playback and performance audit.
