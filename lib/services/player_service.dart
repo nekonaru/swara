@@ -1529,7 +1529,12 @@ class PlayerService extends ChangeNotifier {
   /// Pause the standby player and restore its volume, so a cancelled fade
   /// cannot keep playing faintly in the background.
   void _stopStandbyPlayer() {
-    final standby = _crossfadePlayer;
+    // The standby is whichever player is not audible: _fadeTargetPlayer
+    // returns _player once a completed fade flipped playback onto the
+    // crossfade player. Hardcoding _crossfadePlayer here paused the
+    // audible player on that path, and the real standby kept fading in
+    // faintly after the abort returned on the generation mismatch.
+    final standby = _usingCrossfadePlayer ? _player : _crossfadePlayer;
     if (standby == null) return;
     unawaited(standby.pause().catchError((Object e) {
       debugPrint('Failed to stop the standby player: $e');

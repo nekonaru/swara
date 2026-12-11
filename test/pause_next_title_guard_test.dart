@@ -49,4 +49,20 @@ void main() {
     // A failed play must still abort into the restore path.
     expect(fade.contains('throw incomingPlayError!'), isTrue);
   });
+
+  test('stopping the standby pauses the non audible player after a flip',
+      () {
+    final player = read('lib/services/player_service.dart');
+    final stop = player.substring(
+        player.indexOf('void _stopStandbyPlayer() {'),
+        player.indexOf('int? get pendingCrossfadePosition'));
+    // After one completed fade the audible player IS _crossfadePlayer and
+    // the standby is _player. Selecting the standby unconditionally from
+    // _crossfadePlayer paused the music and left the real standby fading
+    // in faintly after an abort.
+    expect(stop.contains('_usingCrossfadePlayer ? _player : _crossfadePlayer'),
+        isTrue);
+    expect(stop.contains('final standby = _crossfadePlayer;'), isFalse);
+    expect(stop.indexOf('final standby'), lessThan(stop.indexOf('.pause()')));
+  });
 }
