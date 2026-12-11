@@ -17,7 +17,7 @@ dependencies:
 
   # Foreground service + native MediaSession controls
   # (replaces the old flutter_local_notifications setup)
-  audio_service: ^0.18.15
+  audio_service: ^0.18.19
 
   # Local file scanning & ID3 tag reading
   on_audio_query: ^2.9.0
