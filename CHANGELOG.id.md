@@ -1,5 +1,17 @@
 # Changelog
 
+## v8.7.4
+
+Rilis patch dengan perbaikan dari audit regresi dan data tepi.
+
+## Perbaikan bug
+
+- **Badge tidur tetap di dalam baris.** Badge hitung mundur pada tombol tidur tidak lagi tergambar keluar layar atau menimpa tombol antrean pada ukuran teks besar; kini hanya menampilkan angka.
+- **Abort crossfade mengenai player yang tepat.** Membatalkan fade setelah satu fade selesai kini menghentikan player standby yang sebenarnya, bukan menjeda lagu yang terdengar dan menyisakan trek kedua yang pelan.
+- **Kegagalan crossfade terlambat dibatalkan bersih.** Kegagalan putar yang tiba setelah loop fade kini menghentikan flip, bukan beralih ke player yang diam.
+- **Cadangan buatan tidak bisa menggagalkan impor.** Angka tak hingga pada pengaturan dan versi cadangan dilewati atau dianggap terlalu baru, bukan melempar error.
+- **Cache dashboard lama dihitung ulang.** Cache berbentuk lama kini jatuh ke query baru, bukan macet di keadaan error.
+
 ## v8.7.3
 
 Rilis patch dengan perbaikan baris pemutar dan perbaikan audit lapisan native.

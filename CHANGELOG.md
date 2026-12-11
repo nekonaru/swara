@@ -1,5 +1,17 @@
 # Changelog
 
+## v8.7.4
+
+Patch release with fixes from a regression and edge-data audit.
+
+## Bug fixes
+
+- **Sleep badge stays inside the row.** The countdown badge on the sleep button no longer paints off screen or over the queue button at large text sizes; it shows just the count.
+- **Crossfade abort hits the right player.** Cancelling a fade after one completed fade now stops the actual standby player instead of pausing the audible song and leaving a faint second track.
+- **Late crossfade failures abort cleanly.** A play failure that lands after the fade loop now stops the flip instead of switching to a silent player.
+- **Crafted backups cannot abort an import.** Non finite numbers in backup settings and versions are skipped or treated as too new instead of throwing.
+- **Stale dashboard cache recomputes.** A cache written by an older shape now falls through to fresh queries instead of landing in an error state.
+
 ## v8.7.3
 
 Patch release with the player row fix and the native layer audit fixes.
