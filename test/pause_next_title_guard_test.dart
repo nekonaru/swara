@@ -48,6 +48,13 @@ void main() {
     expect(fade.contains('unawaited(incoming.play()'), isTrue);
     // A failed play must still abort into the restore path.
     expect(fade.contains('throw incomingPlayError!'), isTrue);
+    // Three abort points: after the zero duration cut, inside the loop, and
+    // after the loop before the outgoing player is paused for the flip. A
+    // failure landing after the last loop check would otherwise flip to a
+    // silent incoming player.
+    expect('throw incomingPlayError!'.allMatches(fade).length, 3);
+    expect(fade.lastIndexOf('throw incomingPlayError!'),
+        lessThan(fade.indexOf('outgoing.pause()')));
   });
 
   test('stopping the standby pauses the non audible player after a flip',

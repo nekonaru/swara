@@ -1325,6 +1325,10 @@ class PlayerService extends ChangeNotifier {
         }
         if (playGen != _playGeneration || fadeGen != _crossfadeGeneration || _disposed) return;
       }
+      // A play failure that lands after the last loop check must still
+      // abort here: past this point the outgoing player is paused and the
+      // flip makes the (silent) incoming player the audible one.
+      if (incomingPlayError != null) throw incomingPlayError!;
 
       await _vol(() => outgoing.pause());
       if (playGen != _playGeneration || fadeGen != _crossfadeGeneration || _disposed) return;
