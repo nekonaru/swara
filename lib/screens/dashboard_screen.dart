@@ -265,8 +265,15 @@ class DashboardScreenState extends State<DashboardScreen> {
       final cached = forceRefresh ? null : await _readDashboardCache();
       if (cached != null) {
         // A valid cache means zero aggregate queries on a dashboard revisit.
-        await _applyCachedDashboard(cached);
-        return;
+        try {
+          await _applyCachedDashboard(cached);
+          return;
+        } catch (_) {
+          // A cache entry from an older build can carry a shape the casts
+          // in _applyCachedDashboard reject. The cache contract is recompute
+          // on any problem, so fall through to the fresh queries instead of
+          // showing an error for a disposable cache.
+        }
       }
       // Detail queries always run fresh so lists never go stale.
       // Query order is fixed: details, then optional summary, then hourly.
