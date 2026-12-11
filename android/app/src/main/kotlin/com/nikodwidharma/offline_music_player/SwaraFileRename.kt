@@ -158,12 +158,16 @@ class SwaraFileRename : FlutterPlugin, MethodChannel.MethodCallHandler, Activity
                         result.error("failed", "File rename failed", null)
                         return@execute
                     }
-                    MediaScannerConnection.scanFile(
-                        appContext,
-                        arrayOf(oldPath, newPath),
-                        null,
-                        null,
-                    )
+                    try {
+                        MediaScannerConnection.scanFile(
+                            appContext,
+                            arrayOf(oldPath, newPath),
+                            null,
+                            null,
+                        )
+                    } catch (_: Exception) {
+                        // The file is already renamed; rescan is best effort.
+                    }
                     postToMain { success(result, id, newPath, newDisplayName) }
                 } catch (e: Exception) {
                     // An uncaught exception on this executor would kill the
@@ -227,8 +231,12 @@ class SwaraFileRename : FlutterPlugin, MethodChannel.MethodCallHandler, Activity
                     if (updated <= 0) {
                         result.error("update_failed", "MediaStore update failed", null)
                     } else {
-                        MediaScannerConnection.scanFile(
-                            context, arrayOf(oldPath, newPath), null, null)
+                        try {
+                            MediaScannerConnection.scanFile(
+                                context, arrayOf(oldPath, newPath), null, null)
+                        } catch (_: Exception) {
+                            // The row is already updated; rescan is best effort.
+                        }
                         var actualName = newDisplayName
                         val check = resolver.query(uri,
                             arrayOf(MediaStore.MediaColumns.DISPLAY_NAME), null, null, null)
@@ -638,7 +646,11 @@ class SwaraFileRename : FlutterPlugin, MethodChannel.MethodCallHandler, Activity
                 result.error("update_failed", "Tag update failed", null)
                 return@execute
             }
-            MediaScannerConnection.scanFile(context, arrayOf(path), null, null)
+            try {
+                MediaScannerConnection.scanFile(context, arrayOf(path), null, null)
+            } catch (_: Exception) {
+                // The row is already updated; rescan is best effort.
+            }
             postToMain {
                 result.success(mapOf("id" to id, "fields" to fields))
             }

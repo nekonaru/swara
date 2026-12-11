@@ -24,4 +24,19 @@ void main() {
     expect(kt.contains('val tagsContext = context'), isTrue);
     expect(kt.contains('MediaStore lookup failed'), isTrue);
   });
+
+  test('every media rescan is guarded so it cannot strand the result', () {
+    final kt = read(
+      'android/app/src/main/kotlin/com/nikodwidharma/offline_music_player/'
+      'SwaraFileRename.kt',
+    );
+    final scans =
+        RegExp('MediaScannerConnection\\.scanFile\\(').allMatches(kt).length;
+    expect(scans, 4);
+    expect(
+      RegExp('rescan is best effort').allMatches(kt).length,
+      scans,
+      reason: 'an unguarded rescan failure must not fail a finished write',
+    );
+  });
 }
