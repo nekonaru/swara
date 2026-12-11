@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:swara/services/backup_service.dart';
@@ -45,6 +46,37 @@ void main() {
       expect(result.songs, -1);
       expect(result.playlists, -1);
       expect(result.lyrics, -1);
+    });
+  });
+
+  group('verifyBackupBytes with an unreadable file', () {
+    test('non-JSON bytes throw instead of reporting counts', () async {
+      await expectLater(
+        BackupService.verifyBackupBytes(utf8.encode('not json')),
+        throwsA(isA<FormatException>()),
+      );
+    });
+
+    test('a non-object JSON root throws instead of reporting counts', () async {
+      await expectLater(
+        BackupService.verifyBackupBytes(utf8.encode('[1, 2, 3]')),
+        throwsA(anything),
+      );
+    });
+
+    test('the verify screen shows the check-json failure, not silence', () {
+      final screen = File('lib/screens/v5_extras_screen.dart')
+          .readAsStringSync()
+          .replaceAll('\r\n', '\n');
+      final start = screen.indexOf('Future<void> _verifyBackup()');
+      final end = screen.indexOf('Future<void> _exportM3u', start);
+      expect(start, greaterThanOrEqualTo(0));
+      expect(end, greaterThan(start));
+      final body = screen.substring(start, end);
+      expect(body.contains('dataImportFailedCheckJson'), isTrue,
+          reason: 'an unreadable backup must tell the user, like import does');
+      expect(body.contains('catch (_) {}'), isFalse,
+          reason: 'the throw must reach the snackbar, not a silent catch');
     });
   });
 }

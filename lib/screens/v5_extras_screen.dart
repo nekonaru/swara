@@ -620,6 +620,7 @@ class _V5ExtrasScreenState extends State<V5ExtrasScreen> {
   }
 
   Future<void> _verifyBackup() async {
+    final l = AppLocalizations.of(context)!;
     setState(() => _busy = true);
     try {
       final picked = await FilePicker.pickFiles(
@@ -628,7 +629,15 @@ class _V5ExtrasScreenState extends State<V5ExtrasScreen> {
       );
       if (picked.isEmpty) return;
       final bytes = await picked.first.readAsBytes();
-      if (bytes.length > 32 * 1024 * 1024) return;
+      if (bytes.length > 32 * 1024 * 1024) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(SnackBar(
+            content: Text(l.dataImportFailedCheckJson),
+          ));
+        return;
+      }
       final result = await BackupService.verifyBackupBytes(bytes);
       if (!mounted) return;
       ScaffoldMessenger.of(context)
@@ -639,7 +648,15 @@ class _V5ExtrasScreenState extends State<V5ExtrasScreen> {
             : V5.verifyResult(
                 result.songs, result.playlists, result.lyrics)),
       ));
-    } catch (_) {} finally {
+    } catch (e) {
+      debugPrint('Backup verify failed: $e');
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(SnackBar(
+            content: Text(l.dataImportFailedCheckJson),
+          ));
+    } finally {
       if (mounted) setState(() => _busy = false);
     }
   }
