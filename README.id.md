@@ -67,6 +67,7 @@
 | **Aksi notifikasi** | Mulai timer tidur 15 menit, tandai favorit, atau lompat 10 detik mundur dan maju langsung dari notifikasi media |
 | **Acak dan ulangi** | Acak, ulangi mati / semua / satu lagu, plus sleep timer berdasarkan durasi atau jumlah lagu |
 | **Mini player** | Selalu terlihat di setiap halaman dengan garis progres langsung; pengatur kecepatan dan pitch ada di layar pemutar |
+| **Kontrol pemutar rapi** | Putar/jeda besar di tengah dengan sebelumnya dan berikutnya, baris sekunder (acak, ulangi, favorit, sleep timer, antrean), dan sisanya di More |
 | **Lewati 10 detik** | Lompat mundur dan maju dari notifikasi media, tombol headset dan Android Auto |
 | **Detail lagu** | Tahan lama lagu mana pun untuk artis, album, genre, format, durasi, ukuran, path file, dan jumlah diputar |
 | **Pengaturan pemutaran** | Penyesuaian volume serta titik lewati intro/outro per lagu dan per folder, diwariskan dari default folder |
@@ -132,6 +133,7 @@
 | **Sampul yang hilang** | Daftar lagu tanpa sampul dengan pengambilan ulang sekali ketuk |
 | **Lirik yang hilang** | Daftar lagu tanpa lirik dengan pengambilan ulang sekali ketuk |
 | **Edit massal** | Ubah genre dan artis di banyak lagu sekaligus |
+| **Rapikan massal** | Pembersihan pustaka sekali ketuk dari Tools: merapikan judul, membuang nomor trek dan ekstensi berkas, serta mengganti artis dan album Unknown dengan nama folder, dengan pratinjau sebelum ditulis |
 
 ### Antrean dan Playlist
 
@@ -142,6 +144,7 @@
 | **Playlist dan favorit** | Playlist kustom, favorit, baru diputar |
 | **Playlist otomatis pintar** | Daily Mix (25 lagu segar setiap hari) dan Unplayed, dikelola otomatis |
 | **Playlist berbasis aturan** | Tentukan kondisi offline sendiri pada tag, favorit, jumlah putar, dan tanggal, dengan aturan bawaan yang bisa diedit |
+| **Koleksi pintar** | Simpan koleksi berbasis aturan di layar Koleksi; dievaluasi saat dibuka, jadi daftarnya selalu terbaru |
 | **Sampul playlist** | Kolase otomatis dari sampul album anggota playlist |
 | **Folder playlist** | Kelompokkan playlist ke dalam folder |
 | **Gabung playlist** | Gabungkan playlist lain, duplikat dilewati |
@@ -355,7 +358,7 @@ swara/
 │   │   ├── app_en.arb            # string Inggris (sumber utama)
 │   │   ├── app_id.arb            # string Indonesia
 │   │   └── gen/                  # lokalisasi hasil generate (jangan diedit manual)
-│   ├── models/                   # Song, ListeningEntry
+│   ├── models/                   # Song, EQ presets and profiles, smart rules, wrapped summary
 │   ├── providers/                # state pustaka, playlist, tema, bahasa
 │   ├── screens/                  # semua halaman (pustaka, pemutar, dashboard, ...)
 │   ├── services/                 # pemutar, database, pemindai, metadata, audio handler

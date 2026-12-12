@@ -67,6 +67,7 @@
 | **Notification actions** | Start a 15 minute sleep timer, favorite the current song, or jump 10 seconds back and forward directly from the media notification |
 | **Shuffle and repeat** | Shuffle, repeat off / all / one, plus sleep timer by duration or song count |
 | **Mini player** | Always visible on every page with a live progress line; playback speed and pitch control on the player screen |
+| **Clean player controls** | Large centered play/pause with previous and next, a secondary row (shuffle, repeat, favorite, sleep timer, queue), and everything else under More |
 | **Skip 10 seconds** | Seek back and forward from the media notification, headset buttons and Android Auto |
 | **Song details** | Long-press any song for artist, album, genre, format, duration, size, file path and play count |
 | **Playback settings** | Per-song and per-folder volume trim plus skip intro/outro points, inherited from folder defaults |
@@ -132,6 +133,7 @@
 | **Missing covers** | List songs without art with one-tap refetch |
 | **Missing lyrics** | List songs without lyrics with one-tap refetch |
 | **Bulk edit** | Edit genre and artist across many songs at once |
+| **Batch organize** | One-tap library cleanup from Tools: trims titles, strips track numbers and file extensions, and replaces Unknown artist and album with the folder name, previewed before anything is written |
 
 ### Queue and Playlists
 
@@ -142,6 +144,7 @@
 | **Playlists and favorites** | Custom playlists, favorites, recently played |
 | **Smart auto-playlists** | Daily Mix (25 fresh songs every day) and Unplayed, maintained automatically |
 | **Rule-based playlists** | Define your own offline conditions on tags, favorites, play count and dates, with editable built-in rules |
+| **Smart collections** | Save rule-based collections on the Collections screen; they are evaluated when opened, so the list is always current |
 | **Playlist covers** | Auto-generated collages from member album art |
 | **Playlist folders** | Group playlists into folders |
 | **Merge playlists** | Combine another playlist in, skipping duplicates |
@@ -355,7 +358,7 @@ swara/
 │   │   ├── app_en.arb            # English strings (source of truth)
 │   │   ├── app_id.arb            # Indonesian strings
 │   │   └── gen/                  # generated localizations (do not edit by hand)
-│   ├── models/                   # Song, ListeningEntry
+│   ├── models/                   # Song, EQ presets and profiles, smart rules, wrapped summary
 │   ├── providers/                # library, playlist, theme, language state
 │   ├── screens/                  # all pages (library, player, dashboard, ...)
 │   ├── services/                 # player, database, scanner, metadata, audio handler
