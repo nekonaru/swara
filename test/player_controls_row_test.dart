@@ -148,6 +148,19 @@ void main() {
     expect(labelRect.overlaps(queueRect), isFalse,
         reason: 'badge label $labelRect paints over the queue button '
             '$queueRect');
+    // The badge sits at the top-right corner in tonal colours and must not
+    // cover the moon glyph centre, and it stays inside the 320dp row.
+    final badge = tester.widget<Badge>(find.byType(Badge));
+    final scheme =
+        Theme.of(tester.element(find.byType(Badge))).colorScheme;
+    expect(badge.backgroundColor, scheme.secondaryContainer);
+    expect(badge.textColor, scheme.onSecondaryContainer);
+    final iconRect = tester.getRect(find.byIcon(Icons.bedtime_outlined));
+    expect(labelRect.contains(iconRect.center), isFalse,
+        reason: 'badge label $labelRect covers the sleep icon centre '
+            '$iconRect');
+    expect(labelRect.left, greaterThanOrEqualTo(0));
+    expect(labelRect.right, lessThanOrEqualTo(320));
     await tester.tap(buttons.at(3));
     await tester.pump();
     expect(taps, ['sleep']);
@@ -177,9 +190,43 @@ void main() {
     expect(labelRect.overlaps(queueRect), isFalse,
         reason: 'badge label $labelRect paints over the queue button '
             '$queueRect');
+    final iconRect = tester.getRect(find.byIcon(Icons.bedtime_outlined));
+    expect(labelRect.contains(iconRect.center), isFalse,
+        reason: 'badge label $labelRect covers the sleep icon centre '
+            '$iconRect');
+    expect(labelRect.left, greaterThanOrEqualTo(0));
+    expect(labelRect.right, lessThanOrEqualTo(320));
     await tester.pumpWidget(const SizedBox());
     // Cancel inside the body: the binding verifies pending timers before
     // addTearDown callbacks run.
+    PlayerService.instance.cancelSleepTimer();
+  });
+
+  // At normal scale the badge must also clear the glyph itself, not just
+  // its centre: the label bottom stays above the icon box top (the glyph
+  // sits inside that box), and tapping the button still fires sleep.
+  testWidgets('sleep badge clears the moon glyph at phone width',
+      (tester) async {
+    final taps = <String>[];
+    PlayerService.instance.setSleepTimer(const Duration(minutes: 45));
+    await pumpControls(tester,
+        width: 360, textScale: 1.0, taps: taps, sleepActive: true);
+
+    expect(tester.takeException(), isNull);
+    final badgeText = find.descendant(
+        of: find.byType(Badge), matching: find.byType(Text));
+    final labelRect = tester.getRect(badgeText);
+    final iconRect = tester.getRect(find.byIcon(Icons.bedtime_outlined));
+    expect(labelRect.contains(iconRect.center), isFalse,
+        reason: 'badge label $labelRect covers the sleep icon centre '
+            '$iconRect');
+    expect(labelRect.bottom, lessThanOrEqualTo(iconRect.top + 4),
+        reason: 'badge label $labelRect hangs over the moon glyph box '
+            '$iconRect');
+    await tester.tap(find.byIcon(Icons.bedtime_outlined));
+    await tester.pump();
+    expect(taps, ['sleep']);
+    await tester.pumpWidget(const SizedBox());
     PlayerService.instance.cancelSleepTimer();
   });
 }

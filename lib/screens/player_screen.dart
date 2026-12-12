@@ -1853,6 +1853,7 @@ class PlayerSecondaryControls extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
     final sleepButton = _button(
       context: context,
       icon: const Icon(Icons.bedtime_outlined),
@@ -1914,13 +1915,29 @@ class PlayerSecondaryControls extends StatelessWidget {
           ),
           if (sleepActive)
             Badge(
-              // Pull the fixed-width label box back over the sleep button:
-              // the default top-end anchor starts at the button's right
-              // edge, so even a short label paints rightwards over the
-              // queue button (and off screen at 2x text on a narrow phone).
-              offset: const Offset(-30, 0),
+              // Tonal neutral badge anchored to the top-right corner of a
+              // slightly wider sleep cell (the button keeps its 48dp size,
+              // aligned left, with spare room on its right). The negative
+              // dx pulls the label back inside the row instead of painting
+              // it over the queue button; the negative dy lifts it above
+              // the moon glyph so the icon centre stays clear. At 2x text
+              // the label is twice as wide, so it needs a bigger pull-back.
+              backgroundColor: cs.secondaryContainer,
+              textColor: cs.onSecondaryContainer,
+              offset: Offset(
+                  MediaQuery.textScalerOf(context).scale(11) > 16
+                      ? -52
+                      : -18,
+                  -6),
               label: const _SleepCountdownLabel(),
-              child: sleepButton,
+              child: SizedBox(
+                width: 64,
+                height: 48,
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: sleepButton,
+                ),
+              ),
             )
           else
             sleepButton,
@@ -2028,18 +2045,27 @@ class _SleepCountdownLabelState extends State<_SleepCountdownLabel> {
       }
     }
     if (label == null) return const SizedBox.shrink();
+    final theme = Theme.of(context);
+    // The digits are capped at 1.25x growth: at a full 2x system scale the
+    // label would be wider than the space left beside the sleep button and
+    // paint over the queue button. The full phrase stays in the semantics.
     return Semantics(
       container: true,
       label: semanticsLabel,
-      child: SizedBox(
-        width: 40,
+      child: MediaQuery(
+        data: MediaQuery.of(context).copyWith(
+          textScaler: MediaQuery.textScalerOf(context)
+              .clamp(maxScaleFactor: 1.25),
+        ),
         child: Text(
           label,
           textAlign: TextAlign.center,
           maxLines: 1,
           softWrap: false,
-          style: TextStyle(
-              fontSize: 11, color: Theme.of(context).colorScheme.primary),
+          style: theme.textTheme.labelSmall?.copyWith(
+            color: theme.colorScheme.onSecondaryContainer,
+            fontWeight: FontWeight.w600,
+          ),
         ),
       ),
     );
