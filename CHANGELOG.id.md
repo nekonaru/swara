@@ -1,5 +1,15 @@
 # Changelog
 
+## v8.8.1
+
+Rilis patch dengan perbaikan desain untuk koleksi, lembar sleep timer, dan badge pemutar.
+
+## Peningkatan
+
+- **Sampul playlist benar-benar tampil.** Header detail dan ubin koleksi kini menyegarkan tampilannya saat kolase selesai dibangun, bukan mempertahankan pencarian pertama. Tanpa art, header menampilkan gradien dari nama dengan huruf awal playlist dan jumlah lagu.
+- **Lembar sleep timer dibangun ulang.** Mode berupa chip ringkas, preset 15/30/45/60 satu baris sama lebar, durasi khusus berupa input jam : menit : detik yang bersih, dan selesai lagu terakhir berupa switch.
+- **Badge tidur kini tenang.** Hitung mundur di pemutar berupa pill tonal kecil di sudut tombol tidur, jauh dari ikon, bukan label oranye yang menimpanya.
+
 ## v8.8.0
 
 Rilis minor dengan upgrade dependensi yang lama tertunda.

@@ -1,5 +1,15 @@
 # Changelog
 
+## v8.8.1
+
+Patch release with the design fixes for collections, the sleep timer sheet and the player badge.
+
+## Improvements
+
+- **Playlist covers actually show.** The detail header and the collection tiles now refresh when a collage finishes building, instead of keeping the first lookup. Without art, the header shows a name-seeded gradient with the playlist initial and song count.
+- **Sleep timer sheet rebuilt.** Modes are compact chips, the 15/30/45/60 presets share one equal row, custom duration is a clean hours : minutes : seconds input, and finish-last-song is a switch.
+- **Sleep badge is quiet.** The countdown on the player is a small tonal pill in the corner of the sleep button, clear of the icon, instead of an orange label over it.
+
 ## v8.8.0
 
 Minor release with the long deferred dependency upgrades.
