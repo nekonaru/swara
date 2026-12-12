@@ -65,6 +65,12 @@ class _CollectionsScreenState extends State<CollectionsScreen> {
   int _dupCountVersion = -1;
   bool _dupCountLoading = false;
 
+  // Bumped when a collage build finishes, or when the user returns from
+  // the detail screen where the cover may have changed, so each tile
+  // re-resolves its art instead of keeping the lookup captured before
+  // the art existed.
+  int _artRevision = 0;
+
   int _duplicateCountFor(LibraryProvider lib) {
     if (_dupCountVersion != lib.songsVersion && !_dupCountLoading) {
       _dupCountLoading = true;
@@ -225,7 +231,9 @@ class _CollectionsScreenState extends State<CollectionsScreen> {
       try {
         final songs = await prov.songsIn(playlistId);
         await PlaylistArtService.buildPlaylistArt(playlistId, songs);
-        if (mounted) setState(() {});
+        // Bump the revision so tiles re-resolve their art instead of
+        // keeping the future captured before the collage existed.
+        if (mounted) setState(() => _artRevision++);
       } catch (_) {
         // Keep the fallback icon on any failure.
       }
@@ -790,9 +798,10 @@ class _CollectionsScreenState extends State<CollectionsScreen> {
       key: ValueKey('pl_${p['id']}'),
       child: ListTile(
         contentPadding: const EdgeInsets.fromLTRB(16, 4, 8, 4),
-        leading: _PlaylistTileArt(
+        leading: PlaylistTileArt(
           playlistId: p['id'] as int,
           isAuto: isAuto,
+          revision: _artRevision,
         ),
         title: Text(name,
             maxLines: 1,
@@ -873,10 +882,17 @@ class _CollectionsScreenState extends State<CollectionsScreen> {
             ),
           ],
         ),
-        onTap: () => _openPage(
-          context,
-          PlaylistDetailScreen(playlistId: p['id'], playlistName: name),
-        ),
+        onTap: () async {
+          await _openPage(
+            context,
+            PlaylistDetailScreen(playlistId: p['id'], playlistName: name),
+          );
+          // The cover may have changed in the detail screen, which
+          // resolves its art independently of these tiles. Bump the
+          // revision so tiles re-resolve on return; PlaylistArtService
+          // still decides, so a chosen cover keeps winning.
+          if (mounted) setState(() => _artRevision++);
+        },
       ),
     );
   }
@@ -929,8 +945,8 @@ class _CollectionsScreenState extends State<CollectionsScreen> {
     );
   }
 
-  void _openPage(BuildContext context, Widget page) {
-    Navigator.push(
+  Future<void> _openPage(BuildContext context, Widget page) async {
+    await Navigator.push(
       context,
       // Standard Material route: on Android the theme's FadeUpwards
       // transition applies, so every page opens the same native way.
@@ -1297,18 +1313,27 @@ class _CollectionsScreenState extends State<CollectionsScreen> {
 // ------------------------------------------------------------------------
 
 // Small square tile showing the generated collage when cached,
-// otherwise the same icon style the list used before.
-class _PlaylistTileArt extends StatefulWidget {
+// otherwise the same icon style the list used before. A completed
+// collage build (or a cover change in the detail screen) bumps
+// [revision], and the tile then re-resolves instead of keeping the
+// lookup captured before the art existed.
+class PlaylistTileArt extends StatefulWidget {
   final int playlistId;
   final bool isAuto;
+  final int revision;
 
-  const _PlaylistTileArt({required this.playlistId, required this.isAuto});
+  const PlaylistTileArt({
+    super.key,
+    required this.playlistId,
+    required this.isAuto,
+    this.revision = 0,
+  });
 
   @override
-  State<_PlaylistTileArt> createState() => _PlaylistTileArtState();
+  State<PlaylistTileArt> createState() => _PlaylistTileArtState();
 }
 
-class _PlaylistTileArtState extends State<_PlaylistTileArt> {
+class _PlaylistTileArtState extends State<PlaylistTileArt> {
   // The lookup is memoized in PlaylistArtService as well, but keeping the
   // future in state avoids re-running even a cached lookup per build and
   // keeps the tile from flickering to the fallback on parent rebuilds.
@@ -1321,10 +1346,12 @@ class _PlaylistTileArtState extends State<_PlaylistTileArt> {
   }
 
   @override
-  void didUpdateWidget(covariant _PlaylistTileArt oldWidget) {
+  void didUpdateWidget(covariant PlaylistTileArt oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.playlistId != widget.playlistId) {
-      _artFuture = PlaylistArtService.existingArt(widget.playlistId);
+    if (oldWidget.playlistId != widget.playlistId ||
+        oldWidget.revision != widget.revision) {
+      _artFuture = PlaylistArtService.existingArt(widget.playlistId,
+          forceRefresh: true);
     }
   }
 
