@@ -3,9 +3,9 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 
 // Guard against silent failures on user-visible paths: a confirmed action,
-// an icon tap, a share tap, a cover pick or a settings reset must tell the
-// user when it fails instead of doing nothing. Best-effort cleanup catches
-// elsewhere stay silent on purpose and are not covered here.
+// an icon tap, a share tap, a cover pick, a settings reset or a seek must
+// tell the user when it fails instead of doing nothing. Best-effort cleanup
+// catches elsewhere stay silent on purpose and are not covered here.
 void main() {
   String read(String path) =>
       File(path).readAsStringSync().replaceAll('\r\n', '\n');
@@ -51,5 +51,27 @@ void main() {
     expect(reset.contains('dataFailedGeneric'), isTrue,
         reason: 'reset must match save, which already shows failures');
     expect(reset.contains('catch (_) {}'), isFalse);
+  });
+
+  test('player seek failures are visible, not swallowed', () {
+    final player = read('lib/screens/player_screen.dart');
+
+    final throttled = region(
+        player, 'void _commitSeek(', 'void dispose()');
+    expect(throttled.contains('debugPrint'), isTrue,
+        reason: 'a throttled drag seek must at least log its failure');
+    expect(throttled.contains('catchError((_) {})'), isFalse);
+
+    final bookmarkAt = player.indexOf('Bookmark seek failed');
+    expect(bookmarkAt, greaterThanOrEqualTo(0));
+    final bookmark = player.substring(bookmarkAt, bookmarkAt + 500);
+    expect(bookmark.contains('dataFailedGeneric'), isTrue,
+        reason: 'tapping a bookmark that cannot seek must say so');
+
+    final dragEnd = region(player, 'onChangeEnd:', 'if (_player.hasABRepeat)');
+    expect(dragEnd.contains('catch (e)'), isTrue);
+    expect(dragEnd.contains('dataFailedGeneric'), isTrue,
+        reason: 'the final slider seek is the user-visible one');
+    expect(dragEnd.contains('catch (_) {}'), isFalse);
   });
 }

@@ -180,7 +180,11 @@ class _PlayerScreenState extends State<PlayerScreen>
       return;
     }
     _lastSeekCommit = now;
-    _player.activePlayer.seek(Duration(milliseconds: milliseconds.toInt())).catchError((_) {});
+    // Intermediate drag seeks only log: the final seek on drag end is the
+    // one that tells the user if seeking failed.
+    _player.activePlayer.seek(Duration(milliseconds: milliseconds.toInt())).catchError((Object e) {
+      debugPrint('Throttled seek failed: $e');
+    });
   }
 
   @override
@@ -885,10 +889,20 @@ class _PlayerScreenState extends State<PlayerScreen>
                               }
                               final pos =
                                   (row['positionMs'] as num?)?.toInt() ?? 0;
+                              final messenger =
+                                  ScaffoldMessenger.of(context);
                               Navigator.pop(ctx);
                               _player.activePlayer
                                   .seek(Duration(milliseconds: pos))
-                                  .catchError((Object _) {});
+                                  .catchError((Object e) {
+                                debugPrint('Bookmark seek failed: $e');
+                                messenger
+                                  ..hideCurrentSnackBar()
+                                  ..showSnackBar(SnackBar(
+                                      duration: const Duration(seconds: 2),
+                                      content:
+                                          Text(l10n.dataFailedGeneric)));
+                              });
                             },
                             trailing: Row(
                               mainAxisSize: MainAxisSize.min,
@@ -1627,10 +1641,20 @@ class _PlayerScreenState extends State<PlayerScreen>
                       onChangeEnd: (v) async {
                         HapticFeedback.selectionClick();
                         _player.setUserSeeking(false);
+                        final messenger = ScaffoldMessenger.of(context);
+                        final failedText =
+                            AppLocalizations.of(context)!.dataFailedGeneric;
                         try {
                           await _player.activePlayer
                               .seek(Duration(milliseconds: v.toInt()));
-                        } catch (_) {}
+                        } catch (e) {
+                          debugPrint('Seek failed: $e');
+                          messenger
+                            ..hideCurrentSnackBar()
+                            ..showSnackBar(SnackBar(
+                                duration: const Duration(seconds: 2),
+                                content: Text(failedText)));
+                        }
                         if (mounted) setState(() => _dragMs = null);
                       },
                     ),
