@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:isolate';
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter/painting.dart';
 import 'package:image/image.dart' as img;
 import 'package:path/path.dart' as p;
@@ -32,6 +33,15 @@ class PlaylistArtService {
   static final Map<int, String> _builtFingerprints = <int, String>{};
 
   static String? _docsPath;
+
+  /// Test hook: point art storage at [path] and drop every cached
+  /// resolution, so a test can seed a real collage file on disk.
+  @visibleForTesting
+  static void debugSetDocsPath(String? path) {
+    _docsPath = path;
+    _builtFingerprints.clear();
+    _existingArtCache.clear();
+  }
 
   /// Stable fingerprint of the songs and the covers they contribute.
   static String fingerprintOf(List<Song> songs) {
@@ -78,8 +88,9 @@ class PlaylistArtService {
   // clearPlaylistArt keep this cache in sync with the file system.
   static final Map<int, File?> _existingArtCache = <int, File?>{};
 
-  static Future<File?> existingArt(int playlistId) async {
-    if (_existingArtCache.containsKey(playlistId)) {
+  static Future<File?> existingArt(int playlistId,
+      {bool forceRefresh = false}) async {
+    if (!forceRefresh && _existingArtCache.containsKey(playlistId)) {
       return _existingArtCache[playlistId];
     }
     try {

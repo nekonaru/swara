@@ -98,7 +98,9 @@ class _PlaylistDetailScreenState extends State<PlaylistDetailScreen> {
     Future(() async {
       try {
         await PlaylistArtService.buildPlaylistArt(playlistId, songs);
-        if (mounted) setState(() {});
+        // Bump the revision so the header re-resolves its art instead of
+        // keeping the future it captured before the collage existed.
+        if (mounted) setState(() => _artRevision++);
       } catch (_) {
         // Keep the fallback art on any failure.
       }
@@ -241,6 +243,10 @@ class _PlaylistDetailScreenState extends State<PlaylistDetailScreen> {
   // Bumped after a cover change so the header art widget, which resolves its
   // file once, is rebuilt with a new key.
   int _coverRevision = 0;
+
+  // Bumped when a collage build finishes, so the header resolves its art
+  // again instead of keeping the lookup captured before the collage existed.
+  int _artRevision = 0;
 
   Future<void> _pickCover() async {
     final l = AppLocalizations.of(context)!;
@@ -572,10 +578,13 @@ class _PlaylistDetailScreenState extends State<PlaylistDetailScreen> {
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
                   child: Center(
-                    child: _PlaylistHeaderArt(
+                    child: PlaylistHeaderArt(
                         key: ValueKey(
                             'playlist_art_${widget.playlistId}_$_coverRevision'),
-                        playlistId: widget.playlistId),
+                        playlistId: widget.playlistId,
+                        playlistName: widget.playlistName,
+                        songCount: _songs.length,
+                        revision: _artRevision),
                   ),
                 ),
                 Padding(
@@ -799,18 +808,30 @@ class _PlaylistDetailScreenState extends State<PlaylistDetailScreen> {
   }
 }
 
-// Large header cover showing the generated collage when cached,
-// otherwise the same icon placeholder the empty state uses.
-class _PlaylistHeaderArt extends StatefulWidget {
+// Large header cover showing the chosen cover or the generated collage
+// when one exists on disk. A completed collage build bumps [revision], and
+// the header then re-resolves instead of keeping the lookup captured before
+// the collage existed. With no art at all it falls back to a gradient
+// derived from the playlist name, its initial letter and its song count.
+class PlaylistHeaderArt extends StatefulWidget {
   final int playlistId;
+  final String playlistName;
+  final int songCount;
+  final int revision;
 
-  const _PlaylistHeaderArt({super.key, required this.playlistId});
+  const PlaylistHeaderArt({
+    super.key,
+    required this.playlistId,
+    required this.playlistName,
+    required this.songCount,
+    this.revision = 0,
+  });
 
   @override
-  State<_PlaylistHeaderArt> createState() => _PlaylistHeaderArtState();
+  State<PlaylistHeaderArt> createState() => _PlaylistHeaderArtState();
 }
 
-class _PlaylistHeaderArtState extends State<_PlaylistHeaderArt> {
+class _PlaylistHeaderArtState extends State<PlaylistHeaderArt> {
   // Existing art resolution is memoized in PlaylistArtService; storing the
   // future here additionally avoids re-running even a cached lookup per
   // build and keeps the header from flickering to the fallback.
@@ -823,27 +844,69 @@ class _PlaylistHeaderArtState extends State<_PlaylistHeaderArt> {
   }
 
   @override
-  void didUpdateWidget(covariant _PlaylistHeaderArt oldWidget) {
+  void didUpdateWidget(covariant PlaylistHeaderArt oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.playlistId != widget.playlistId) {
-      _artFuture = PlaylistArtService.existingArt(widget.playlistId);
+    if (oldWidget.playlistId != widget.playlistId ||
+        oldWidget.revision != widget.revision) {
+      _artFuture = PlaylistArtService.existingArt(widget.playlistId,
+          forceRefresh: true);
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    final fallback = Container(
-      width: 160,
-      height: 160,
-      decoration: BoxDecoration(
-        color: cs.primaryContainer,
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Icon(
-        Icons.queue_music,
-        color: cs.onPrimaryContainer,
-        size: 64,
+    // Deterministic per playlist name: pick two neighbouring container
+    // colours from the theme so each playlist keeps its own gradient.
+    final seed = widget.playlistName.codeUnits.fold<int>(0, (sum, c) => sum + c);
+    final tones = <Color>[
+      cs.primaryContainer,
+      cs.secondaryContainer,
+      cs.tertiaryContainer,
+    ];
+    final trimmed = widget.playlistName.trim();
+    final initial =
+        trimmed.isEmpty ? '?' : trimmed[0].toUpperCase();
+    final fallback = Semantics(
+      container: true,
+      label: '${widget.playlistName} ${widget.songCount}',
+      child: Container(
+        width: 160,
+        height: 160,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(16),
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [
+              tones[seed % tones.length],
+              tones[(seed + 1) % tones.length],
+            ],
+          ),
+        ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Text(
+              initial,
+              style: Theme.of(context)
+                  .textTheme
+                  .displayMedium
+                  ?.copyWith(
+                    color: cs.onSurface,
+                    fontWeight: FontWeight.bold,
+                  ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              '${widget.songCount}',
+              style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                    color: cs.onSurface.withValues(alpha: 0.75),
+                    fontWeight: FontWeight.w600,
+                  ),
+            ),
+          ],
+        ),
       ),
     );
     return FutureBuilder<File?>(
