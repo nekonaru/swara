@@ -1,5 +1,14 @@
 # Changelog
 
+## v8.8.2
+
+Rilis patch dengan putaran dependensi terakhir dan permukaan kegagalan seek.
+
+## Peningkatan
+
+- **Dependensi terkini.** http, provider, sqflite, image, dan permission_handler pindah ke rilis kompatibel terbaru, dengan lockfile disegarkan menyeluruh. permission_handler 13.x masih menunggu toolchain yang menyelesaikan compileSdk 37.
+- **Kegagalan seek kini terlihat.** Seek yang gagal di pemutar kini tercatat dan memberi tahu, bukan diam-diam kembali tanpa penjelasan.
+
 ## v8.8.1
 
 Rilis patch dengan perbaikan desain untuk koleksi, lembar sleep timer, dan badge pemutar.

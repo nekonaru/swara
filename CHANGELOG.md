@@ -1,5 +1,14 @@
 # Changelog
 
+## v8.8.2
+
+Patch release with the final dependency pass and seek failure surfacing.
+
+## Improvements
+
+- **Dependencies current.** http, provider, sqflite, image and permission_handler move to their latest compatible releases, with the lockfile refreshed throughout. permission_handler 13.x still waits on a toolchain that resolves compileSdk 37.
+- **Seek failures are visible.** A failed seek on the player now logs and tells you instead of silently snapping back unexplained.
+
 ## v8.8.1
 
 Patch release with the design fixes for collections, the sleep timer sheet and the player badge.
