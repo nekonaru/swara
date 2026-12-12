@@ -7,16 +7,18 @@ void main() {
   String read(String path) =>
       File(path).readAsStringSync().replaceAll('\r\n', '\n');
 
-  test('sleep timer mode buttons are Wrap-safe', () {
+  test('sleep timer mode chips are Wrap-safe', () {
     final sheet = read('lib/widgets/sleep_timer_sheet.dart');
-    final start = sheet.indexOf('class _ModeButton');
-    expect(start, greaterThan(-1));
-    final next = sheet.indexOf('class ', start + 1);
-    final body =
-        next == -1 ? sheet.substring(start) : sheet.substring(start, next);
+    final selectorStart = sheet.indexOf('// Mode selector');
+    expect(selectorStart, greaterThan(-1));
+    final wrapStart = sheet.indexOf('Wrap(', selectorStart);
+    expect(wrapStart, greaterThan(-1));
+    final wrapEnd = sheet.indexOf('if (_mode ==', wrapStart);
+    expect(wrapEnd, greaterThan(wrapStart));
+    final body = sheet.substring(wrapStart, wrapEnd);
     // Expanded under a Wrap throws at layout in release builds.
     expect(body.contains('Expanded('), isFalse);
-    expect(sheet.contains('child: Wrap('), isTrue);
+    expect(body.contains('ChoiceChip('), isTrue);
   });
 
   test('audio focus is owned by the service', () {

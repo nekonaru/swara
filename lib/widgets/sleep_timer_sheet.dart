@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:swara/l10n/gen/app_localizations.dart';
 import 'package:swara/l10n/v8_strings.dart';
@@ -40,19 +41,23 @@ class _SleepTimerSheetState extends State<SleepTimerSheet> {
   static const String _bedtimePrefsKey = 'bedtime';
   TimeOfDay _bedtime = const TimeOfDay(hour: 22, minute: 0);
 
-  late final FixedExtentScrollController _hourCtrl;
-  late final FixedExtentScrollController _minCtrl;
   late final FixedExtentScrollController _songCtrl;
 
-  static final List<int> _minuteOptions = List.generate(12, (i) => i * 5);
-  static const int _defaultMinuteIndex = 3; // 15 minutes
+  // Custom time duration fields, seeded to the old wheel defaults:
+  // 0 hours, 15 minutes, 0 seconds. Clamps keep the old ranges: hours
+  // 0 to 12, minutes and seconds 0 to 59.
+  final _hourTextCtrl = TextEditingController(text: '0');
+  final _minTextCtrl = TextEditingController(text: '15');
+  final _secTextCtrl = TextEditingController(text: '0');
+  int _customHours = 0;
+  int _customMinutes = 15;
+  int _customSeconds = 0;
+
   static const int _defaultSongIndex = 4;   // 5 songs
 
   @override
   void initState() {
     super.initState();
-    _hourCtrl = FixedExtentScrollController(initialItem: 0);
-    _minCtrl  = FixedExtentScrollController(initialItem: _defaultMinuteIndex);
     _songCtrl = FixedExtentScrollController(initialItem: _defaultSongIndex);
 
     // Seed the checkbox from the service, so an already running session never
@@ -81,8 +86,9 @@ class _SleepTimerSheetState extends State<SleepTimerSheet> {
   void dispose() {
     _ticker?.cancel();
     _bedtimeTicker?.cancel();
-    _hourCtrl.dispose();
-    _minCtrl.dispose();
+    _hourTextCtrl.dispose();
+    _minTextCtrl.dispose();
+    _secTextCtrl.dispose();
     _songCtrl.dispose();
     super.dispose();
   }
@@ -208,10 +214,10 @@ class _SleepTimerSheetState extends State<SleepTimerSheet> {
       return;
     }
     if (_mode == _TimerMode.waktu) {
-      final hours   = _hourCtrl.selectedItem;
-      final minutes = _minuteOptions[_minCtrl.selectedItem];
-      final total   = hours * 60 + minutes;
-      if (total == 0) {
+      final totalSeconds = _customHours.clamp(0, 12) * 3600 +
+          _customMinutes.clamp(0, 59) * 60 +
+          _customSeconds.clamp(0, 59);
+      if (totalSeconds == 0) {
         ScaffoldMessenger.of(context)
           ..hideCurrentSnackBar()
           ..showSnackBar(
@@ -219,7 +225,8 @@ class _SleepTimerSheetState extends State<SleepTimerSheet> {
         );
         return;
       }
-      ps.setSleepTimer(Duration(minutes: total), finishCurrentSong: _finishSong);
+      ps.setSleepTimer(Duration(seconds: totalSeconds),
+          finishCurrentSong: _finishSong);
     } else {
       ps.setSleepTimerBySongs(_songCtrl.selectedItem + 1);
     }
@@ -262,7 +269,7 @@ class _SleepTimerSheetState extends State<SleepTimerSheet> {
           maxHeight: MediaQuery.of(context).size.height * 0.9,
         ),
         child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -436,49 +443,35 @@ class _SleepTimerSheetState extends State<SleepTimerSheet> {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // Mode selector. No fixed height: a long locale or 2x text wraps.
-        Container(
-          padding: const EdgeInsets.all(4),
-          decoration: BoxDecoration(
-            color: cs.surfaceContainerHighest,
-            borderRadius: BorderRadius.circular(24),
-          ),
-          child: Wrap(
-            spacing: 4,
-            runSpacing: 4,
-            children: [
-              _ModeButton(
-                label: l.sleepTimeMode,
-                selected: _mode == _TimerMode.waktu,
-                onTap: () => setState(() => _mode = _TimerMode.waktu),
-                color: cs.primary,
+        // Mode selector: compact chips in a Wrap, so they take at most two
+        // rows on a normal phone and wrap further only at large text.
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final (mode, label) in <(_TimerMode, String)>[
+              (_TimerMode.waktu, l.sleepTimeMode),
+              (_TimerMode.lagu, l.sleepSongMode),
+              (_TimerMode.bedtime, l.bedtimeMode),
+              (_TimerMode.album, V8.sleepAlbum),
+              (_TimerMode.playlist, V8.sleepPlaylist),
+            ])
+              ChoiceChip(
+                label: Text(label),
+                selected: _mode == mode,
+                showCheckmark: false,
+                selectedColor: cs.secondaryContainer,
+                onSelected: (selected) {
+                  if (selected) setState(() => _mode = mode);
+                },
+                labelStyle: Theme.of(context).textTheme.labelLarge?.copyWith(
+                      fontWeight: FontWeight.w600,
+                      color: _mode == mode
+                          ? cs.onSecondaryContainer
+                          : cs.onSurfaceVariant,
+                    ),
               ),
-              _ModeButton(
-                label: l.sleepSongMode,
-                selected: _mode == _TimerMode.lagu,
-                onTap: () => setState(() => _mode = _TimerMode.lagu),
-                color: cs.primary,
-              ),
-              _ModeButton(
-                label: l.bedtimeMode,
-                selected: _mode == _TimerMode.bedtime,
-                onTap: () => setState(() => _mode = _TimerMode.bedtime),
-                color: cs.primary,
-              ),
-              _ModeButton(
-                label: V8.sleepAlbum,
-                selected: _mode == _TimerMode.album,
-                onTap: () => setState(() => _mode = _TimerMode.album),
-                color: cs.primary,
-              ),
-              _ModeButton(
-                label: V8.sleepPlaylist,
-                selected: _mode == _TimerMode.playlist,
-                onTap: () => setState(() => _mode = _TimerMode.playlist),
-                color: cs.primary,
-              ),
-            ],
-          ),
+          ],
         ),
         const SizedBox(height: 16),
 
@@ -490,7 +483,7 @@ class _SleepTimerSheetState extends State<SleepTimerSheet> {
           const SizedBox(height: 16),
           _sectionHeader(l.sleepCustomDuration),
           const SizedBox(height: 4),
-          SizedBox(height: 160, child: _buildTimePicker(cs)),
+          _buildTimePicker(cs),
         ] else if (_mode == _TimerMode.lagu) ...[
           SizedBox(height: 160, child: _buildSongPicker(cs)),
         ] else if (_mode == _TimerMode.bedtime) ...[
@@ -564,16 +557,28 @@ class _SleepTimerSheetState extends State<SleepTimerSheet> {
   /// would, honoring the finish-song switch, then closes the sheet.
   Widget _buildQuickPresets() {
     final l = AppLocalizations.of(context)!;
-    return Wrap(
-      spacing: 8,
-      runSpacing: 8,
+    // One row of four equal-width tiles, so the presets always line up.
+    return Row(
       children: [
-        for (final minutes in const [15, 30, 45, 60])
-          ActionChip(
-            avatar: const Icon(Icons.timer_outlined, size: 18),
-            label: Text(l.dashboardTooltipMinutes(minutes)),
-            onPressed: () => _startPreset(minutes),
+        for (final (i, minutes) in const [15, 30, 45, 60].indexed) ...[
+          if (i > 0) const SizedBox(width: 8),
+          Expanded(
+            child: OutlinedButton(
+              onPressed: () => _startPreset(minutes),
+              style: OutlinedButton.styleFrom(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 4, vertical: 10),
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12)),
+              ),
+              child: Text(
+                l.dashboardTooltipMinutes(minutes),
+                maxLines: 1,
+                softWrap: false,
+              ),
+            ),
           ),
+        ],
       ],
     );
   }
@@ -593,74 +598,132 @@ class _SleepTimerSheetState extends State<SleepTimerSheet> {
       PlayerService.instance.setFinishCurrentSongOnSleep(next);
     }
 
-    return InkWell(
-      borderRadius: BorderRadius.circular(12),
-      onTap: () => apply(!_finishSong),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 4),
-        child: Row(
-          children: [
-            SizedBox(
-              width: 24, height: 24,
-              child: Checkbox(
-                value: _finishSong,
-                onChanged: (v) => apply(v ?? false),
-                shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(4)),
-              ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Text(l.sleepFinishLastSong,
-                  style: Theme.of(context).textTheme.bodyMedium),
-            ),
+    return SwitchListTile(
+      contentPadding: EdgeInsets.zero,
+      title: Text(l.sleepFinishLastSong),
+      value: _finishSong,
+      onChanged: apply,
+    );
+  }
+
+  // Step one custom duration unit, clamped to its range. The tracked value
+  // (not the raw text) is what _start reads, so a half-typed or cleared
+  // field keeps the last valid value instead of silently becoming zero.
+  void _stepUnit(
+      TextEditingController controller, int delta, int max, void Function(int) setValue) {
+    final current = int.tryParse(controller.text.trim()) ?? 0;
+    final next = (current + delta).clamp(0, max);
+    setState(() {
+      controller.text = next.toString().padLeft(2, '0');
+      setValue(next);
+    });
+  }
+
+  Widget _durationUnit({
+    required TextEditingController controller,
+    required String label,
+    required int max,
+    required Key fieldKey,
+    required void Function(int) setValue,
+  }) {
+    final theme = Theme.of(context);
+    final cs = theme.colorScheme;
+    void onTyped(String raw) {
+      final value = int.tryParse(raw.trim());
+      if (value == null) return;
+      setState(() => setValue(value.clamp(0, max)));
+    }
+
+    Widget stepper(IconData icon, int delta) => IconButton(
+          icon: Icon(icon, size: 20),
+          color: cs.onSurfaceVariant,
+          padding: EdgeInsets.zero,
+          constraints: const BoxConstraints(minWidth: 36, minHeight: 28),
+          onPressed: () => _stepUnit(controller, delta, max, setValue),
+        );
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        stepper(Icons.keyboard_arrow_up, 1),
+        TextField(
+          key: fieldKey,
+          controller: controller,
+          textAlign: TextAlign.center,
+          keyboardType: TextInputType.number,
+          inputFormatters: [
+            FilteringTextInputFormatter.digitsOnly,
+            LengthLimitingTextInputFormatter(2),
           ],
+          onChanged: onTyped,
+          style: theme.textTheme.titleMedium
+              ?.copyWith(fontWeight: FontWeight.w600),
+          decoration: InputDecoration(
+            isDense: true,
+            filled: true,
+            fillColor: cs.surfaceContainerHighest,
+            contentPadding:
+                const EdgeInsets.symmetric(horizontal: 4, vertical: 10),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: BorderSide(color: cs.outlineVariant),
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: BorderSide(color: cs.outlineVariant),
+            ),
+          ),
         ),
-      ),
+        stepper(Icons.keyboard_arrow_down, -1),
+        Text(
+          label,
+          style: theme.textTheme.labelSmall
+              ?.copyWith(color: cs.onSurfaceVariant),
+        ),
+      ],
     );
   }
 
   Widget _buildTimePicker(ColorScheme cs) {
-    return Stack(
-      alignment: Alignment.center,
+    final colon = Padding(
+      padding: const EdgeInsets.only(top: 36),
+      child: Text(':',
+          style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                fontWeight: FontWeight.bold,
+                color: cs.onSurface,
+              )),
+    );
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Divider(height: 1, color: cs.outlineVariant.withValues(alpha: 0.6)),
-            const SizedBox(height: 52),
-            Divider(height: 1, color: cs.outlineVariant.withValues(alpha: 0.6)),
-          ],
+        Expanded(
+          child: _durationUnit(
+            controller: _hourTextCtrl,
+            label: 'h',
+            max: 12,
+            fieldKey: const Key('sleep_hours_field'),
+            setValue: (v) => _customHours = v,
+          ),
         ),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            SizedBox(
-              width: 100,
-              child: _WheelPicker(
-                controller: _hourCtrl,
-                itemCount: 13,
-                labelBuilder: (i) => '$i',
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.only(bottom: 2),
-              child: Text(':',
-                  style: TextStyle(
-                      fontSize: 24,
-                      fontWeight: FontWeight.bold,
-                      color: cs.onSurface)),
-            ),
-            SizedBox(
-              width: 100,
-              child: _WheelPicker(
-                controller: _minCtrl,
-                itemCount: _minuteOptions.length,
-                labelBuilder: (i) =>
-                    _minuteOptions[i].toString().padLeft(2, '0'),
-              ),
-            ),
-          ],
+        colon,
+        Expanded(
+          child: _durationUnit(
+            controller: _minTextCtrl,
+            label: 'm',
+            max: 59,
+            fieldKey: const Key('sleep_minutes_field'),
+            setValue: (v) => _customMinutes = v,
+          ),
+        ),
+        colon,
+        Expanded(
+          child: _durationUnit(
+            controller: _secTextCtrl,
+            label: 's',
+            max: 59,
+            fieldKey: const Key('sleep_seconds_field'),
+            setValue: (v) => _customSeconds = v,
+          ),
         ),
       ],
     );
@@ -894,53 +957,6 @@ class _DailyScheduleSection extends StatelessWidget {
     if (picked == null) return;
     // PlayerService persists the new hour and minute.
     await ps.setSleepScheduleTime(picked.hour, picked.minute);
-  }
-}
-
-// -------------------------------------------------------------
-// Time/Songs toggle
-// -------------------------------------------------------------
-
-class _ModeButton extends StatelessWidget {
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-  final Color color;
-  const _ModeButton(
-      {required this.label,
-      required this.selected,
-      required this.onTap,
-      required this.color});
-  @override
-  Widget build(BuildContext context) {
-    // The parent is a Wrap, not a Flex: Expanded here would crash at layout.
-    // A padded chip keeps the modes on one line when they fit and wraps them
-    // when a long locale or a large text scale pushes them over.
-    return GestureDetector(
-      onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        curve: Curves.easeOut,
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-        decoration: BoxDecoration(
-          color: selected ? color : Colors.transparent,
-          borderRadius: BorderRadius.circular(20),
-        ),
-        alignment: Alignment.center,
-        child: Text(
-          label,
-          style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                fontWeight: FontWeight.w600,
-                color: selected
-                    ? Theme.of(context).colorScheme.onPrimary
-                    : Theme.of(context)
-                        .colorScheme
-                        .onSurface
-                        .withValues(alpha: 0.6),
-              ),
-        ),
-      ),
-    );
   }
 }
 
