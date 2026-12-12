@@ -15,7 +15,7 @@ import '../models/song.dart';
 // Picks up to 4 songs that have a local cover file in [Song.albumArtPath],
 // composes a 400x400 grid, and stores it under the app documents directory
 // as playlist_art_<id>.jpg. All failures return null and never throw, so
-// callers can always fall back to an icon.
+// callers can always fall back to their own placeholder art.
 //
 // The decode and resize run in a background isolate. A 2000x2000 cover
 // decodes to roughly 16 MB of pixels, and doing that for four images on the
@@ -152,7 +152,7 @@ class PlaylistArtService {
           if (await outFile.exists()) {
             await outFile.delete();
             // Same path as any collage the image cache may hold; drop it so
-            // the UI falls back to the icon.
+            // the UI falls back to its placeholder art.
             try {
               FileImage(outFile).evict();
             } catch (_) {
@@ -241,8 +241,9 @@ class PlaylistArtService {
         drawn++;
       }
     }
-    // Nothing decoded: return null so the caller falls back to the icon
-    // instead of caching (and permanently showing) a gray square.
+    // Nothing decoded: return null so the caller falls back to its
+    // placeholder art instead of caching (and permanently showing) a
+    // gray square.
     if (drawn == 0) return null;
     return img.encodeJpg(canvas, quality: 85);
   }

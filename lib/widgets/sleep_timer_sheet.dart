@@ -553,8 +553,9 @@ class _SleepTimerSheetState extends State<SleepTimerSheet> {
     );
   }
 
-  /// 15/30/45/60 minute shortcuts: one tap starts the same timer the wheel
-  /// would, honoring the finish-song switch, then closes the sheet.
+  /// 15/30/45/60 minute shortcuts: one tap starts the same timer the
+  /// custom duration fields would, honoring the finish-song switch, then
+  /// closes the sheet.
   Widget _buildQuickPresets() {
     final l = AppLocalizations.of(context)!;
     // One row of four equal-width tiles, so the presets always line up.
