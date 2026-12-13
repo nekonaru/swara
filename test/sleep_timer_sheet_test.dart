@@ -188,6 +188,34 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  // The duration steppers are icon only buttons: each needs a spoken
+  // label and a full 48dp target, like every other icon button.
+  testWidgets('duration steppers have tooltips and 48dp targets',
+      (tester) async {
+    await pumpSheet(tester, width: 320, textScale: 2.0);
+    await tester.ensureVisible(find.byKey(const Key('sleep_minutes_field')));
+    await tester.pump();
+
+    for (final unit in ['h', 'm', 's']) {
+      expect(find.byTooltip('Increase $unit'), findsOneWidget, reason: unit);
+      expect(find.byTooltip('Decrease $unit'), findsOneWidget, reason: unit);
+    }
+    for (final icon in [Icons.keyboard_arrow_up, Icons.keyboard_arrow_down]) {
+      expect(find.byIcon(icon), findsNWidgets(3));
+      for (var i = 0; i < 3; i++) {
+        final button = find.ancestor(
+            of: find.byIcon(icon).at(i), matching: find.byType(IconButton));
+        final size = tester.getSize(button);
+        expect(size.width, greaterThanOrEqualTo(48),
+            reason: 'stepper $icon at $i is ${size.width} wide');
+        expect(size.height, greaterThanOrEqualTo(48),
+            reason: 'stepper $icon at $i is ${size.height} high');
+      }
+    }
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('typed h/m/s fields start the same duration the wheels did',
       (tester) async {
     await pumpSheet(tester, width: 360, textScale: 1);

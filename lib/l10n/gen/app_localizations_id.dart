@@ -1074,6 +1074,16 @@ class AppLocalizationsId extends AppLocalizations {
   String get sleepSongUnit => 'lagu';
 
   @override
+  String sleepUnitIncrease(String unit) {
+    return 'Tambah $unit';
+  }
+
+  @override
+  String sleepUnitDecrease(String unit) {
+    return 'Kurangi $unit';
+  }
+
+  @override
   String get sleepTimerStopped => 'Timer tidur dihentikan';
 
   @override

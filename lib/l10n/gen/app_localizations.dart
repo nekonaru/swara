@@ -1976,6 +1976,18 @@ abstract class AppLocalizations {
   /// **'songs'**
   String get sleepSongUnit;
 
+  /// No description provided for @sleepUnitIncrease.
+  ///
+  /// In en, this message translates to:
+  /// **'Increase {unit}'**
+  String sleepUnitIncrease(String unit);
+
+  /// No description provided for @sleepUnitDecrease.
+  ///
+  /// In en, this message translates to:
+  /// **'Decrease {unit}'**
+  String sleepUnitDecrease(String unit);
+
   /// No description provided for @sleepTimerStopped.
   ///
   /// In en, this message translates to:

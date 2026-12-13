@@ -639,11 +639,17 @@ class _SleepTimerSheetState extends State<SleepTimerSheet> {
       setState(() => setValue(value.clamp(0, max)));
     }
 
+    // Full 48dp targets with a spoken label: these steppers used to be
+    // 36 by 28 with no tooltip, so they were both hard to tap and
+    // announced as an unnamed button.
     Widget stepper(IconData icon, int delta) => IconButton(
           icon: Icon(icon, size: 20),
           color: cs.onSurfaceVariant,
+          tooltip: delta > 0
+              ? AppLocalizations.of(context)!.sleepUnitIncrease(label)
+              : AppLocalizations.of(context)!.sleepUnitDecrease(label),
           padding: EdgeInsets.zero,
-          constraints: const BoxConstraints(minWidth: 36, minHeight: 28),
+          constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
           onPressed: () => _stepUnit(controller, value, delta, max, setValue),
         );
 
@@ -690,8 +696,9 @@ class _SleepTimerSheetState extends State<SleepTimerSheet> {
   }
 
   Widget _buildTimePicker(ColorScheme cs) {
+    // The colon sits beside the field, below the 48dp up stepper.
     final colon = Padding(
-      padding: const EdgeInsets.only(top: 36),
+      padding: const EdgeInsets.only(top: 56),
       child: Text(':',
           style: Theme.of(context).textTheme.titleLarge?.copyWith(
                 fontWeight: FontWeight.bold,

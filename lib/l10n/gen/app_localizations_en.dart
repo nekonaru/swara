@@ -1073,6 +1073,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sleepSongUnit => 'songs';
 
   @override
+  String sleepUnitIncrease(String unit) {
+    return 'Increase $unit';
+  }
+
+  @override
+  String sleepUnitDecrease(String unit) {
+    return 'Decrease $unit';
+  }
+
+  @override
   String get sleepTimerStopped => 'Sleep timer stopped';
 
   @override

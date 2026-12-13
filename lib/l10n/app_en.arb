@@ -812,6 +812,22 @@
     "sleepSongMode":  "Songs",
     "sleepStart":  "Start",
     "sleepSongUnit":  "songs",
+    "sleepUnitIncrease":  "Increase {unit}",
+    "@sleepUnitIncrease":  {
+                        "placeholders":  {
+                                             "unit":  {
+                                                           "type":  "String"
+                                                        }
+                                          }
+                     },
+    "sleepUnitDecrease":  "Decrease {unit}",
+    "@sleepUnitDecrease":  {
+                        "placeholders":  {
+                                             "unit":  {
+                                                           "type":  "String"
+                                                        }
+                                          }
+                     },
     "sleepTimerStopped":  "Sleep timer stopped",
     "loadMore":  "Load more ({shown} of {total})",
     "@loadMore":  {

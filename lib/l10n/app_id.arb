@@ -812,6 +812,22 @@
     "sleepSongMode":  "Lagu",
     "sleepStart":  "Mulai",
     "sleepSongUnit":  "lagu",
+    "sleepUnitIncrease":  "Tambah {unit}",
+    "@sleepUnitIncrease":  {
+                        "placeholders":  {
+                                             "unit":  {
+                                                           "type":  "String"
+                                                        }
+                                          }
+                     },
+    "sleepUnitDecrease":  "Kurangi {unit}",
+    "@sleepUnitDecrease":  {
+                        "placeholders":  {
+                                             "unit":  {
+                                                           "type":  "String"
+                                                        }
+                                          }
+                     },
     "sleepTimerStopped":  "Timer tidur dihentikan",
     "loadMore":  "Muat lagi ({shown} dari {total})",
     "@loadMore":  {
