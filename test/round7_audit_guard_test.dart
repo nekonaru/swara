@@ -1,0 +1,45 @@
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+
+// Guards for the round 7 audit. Each test pins one confirmed divergence
+// from its twin elsewhere in the app, in the source guard style the repo
+// already uses.
+void main() {
+  String read(String path) =>
+      File(path).readAsStringSync().replaceAll('\r\n', '\n');
+
+  String region(String source, String start, String end) {
+    final from = source.indexOf(start);
+    expect(from, greaterThanOrEqualTo(0), reason: 'missing start: $start');
+    final to = source.indexOf(end, from);
+    expect(to, greaterThan(from), reason: 'missing end: $end');
+    return source.substring(from, to);
+  }
+
+  test('folder scan persists enriched fields and reports early stops', () {
+    final extras = read('lib/screens/extra_screens.dart');
+    final scan = region(extras, 'Future<void> _scanThisFolder(',
+        'String _sortLabel(_SongSortOption');
+    // enrichSong upserts only file facts for an existing row, so without
+    // this write the reload at the end of the scan replaces every enriched
+    // field with the stored one and the scan changes nothing. The library
+    // bulk scan and the missing art fetch both persist this way.
+    final persist = scan.indexOf('applyEnrichedMetadata(s)');
+    final progress = scan.indexOf('_scanProgress += batch.length');
+    expect(persist, greaterThanOrEqualTo(0));
+    expect(persist, lessThan(progress),
+        reason: 'each batch must be persisted before progress advances');
+    expect(scan.contains('results.any((limited) => limited)'), isTrue,
+        reason: 'a rate limited batch must stop the scan, not run on');
+    expect(scan.contains('editMetadataRescanRateLimited'), isTrue,
+        reason: 'a rate limited stop must not report as done');
+    expect(scan.contains('failed = true'), isTrue,
+        reason: 'a failed batch must not fall through to the done message');
+    final failedAt = scan.indexOf('dataFailedGeneric');
+    final doneAt = scan.indexOf('foldersScanDone');
+    expect(failedAt, greaterThanOrEqualTo(0));
+    expect(doneAt, greaterThan(failedAt),
+        reason: 'the done message is only for a scan that ran to the end');
+  });
+}

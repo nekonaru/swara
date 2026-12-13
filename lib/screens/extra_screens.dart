@@ -893,20 +893,42 @@ class _FolderSongsScreenState extends State<_FolderSongsScreen> {
       _scanTotal = targets.length;
     });
     const batchSize = 5;
+    var stoppedEarly = false;
+    var failed = false;
     try {
       for (int i = 0; i < targets.length; i += batchSize) {
         // Stop before the next batch starts. The batch already in flight
-        // completes and keeps its results, because enrichSong stores each
-        // song as it finishes.
+        // completes and keeps its results, because every finished song is
+        // persisted below before the next batch starts.
         if (_scanCancelRequested) break;
-        final batch = targets.skip(i).take(batchSize);
-        await Future.wait(batch.map((s) => MetadataService.instance.enrichSong(s)));
+        final batch = targets.skip(i).take(batchSize).toList();
+        final results = await Future.wait(
+            batch.map((s) => MetadataService.instance.enrichSong(s)));
+        // enrichSong only upserts file facts for a row that already
+        // exists, so the enriched fields must be written explicitly or
+        // the reload below replaces them with the stored ones. The
+        // library bulk scan persists the same way.
+        for (final s in batch) {
+          try {
+            await DBHelper.instance.applyEnrichedMetadata(s);
+          } catch (e) {
+            debugPrint('Folder scan persist failed for ${s.id}: $e');
+          }
+        }
         if (mounted) setState(() => _scanProgress += batch.length);
+        // enrichSong returns true when iTunes rate limited the fetch:
+        // stop now and keep the rest for a later scan, like the library
+        // bulk scan and the missing art fetch do.
+        if (results.any((limited) => limited)) {
+          stoppedEarly = true;
+          break;
+        }
       }
     } catch (e) {
       // A failing batch must not leave the screen stuck in the scanning
       // state: fall through to the summary and reset below.
       debugPrint('Folder scan failed: $e');
+      failed = true;
     }
     // Captured before the flag is cleared below, so the message can tell a
     // user stop apart from a scan that ran to the end.
@@ -934,7 +956,12 @@ class _FolderSongsScreenState extends State<_FolderSongsScreen> {
             duration: const Duration(seconds: 2),
             content: Text(cancelled
                 ? AppLocalizations.of(context)!.scanStopped
-                : AppLocalizations.of(context)!.foldersScanDone)),
+                : failed
+                    ? AppLocalizations.of(context)!.dataFailedGeneric
+                    : stoppedEarly
+                        ? AppLocalizations.of(context)!
+                            .editMetadataRescanRateLimited
+                        : AppLocalizations.of(context)!.foldersScanDone)),
       );
     }
   }
