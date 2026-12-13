@@ -42,4 +42,47 @@ void main() {
     expect(doneAt, greaterThan(failedAt),
         reason: 'the done message is only for a scan that ran to the end');
   });
+
+  test('every extra screen shuffle guards its play call like play does', () {
+    final extras = read('lib/screens/extra_screens.dart');
+    // The play buttons beside each shuffle catch failures and show them.
+    // The shuffle twins awaited the same call bare, so a throw became an
+    // unhandled async error and shuffle never got enabled.
+    for (final call in const <String>[
+      'setQueueAndPlay(songs, r)',
+      'setQueueAndPlay(queue, r)',
+      'setQueueAndPlay(favs, r)',
+    ]) {
+      final at = extras.indexOf(call);
+      expect(at, greaterThanOrEqualTo(0), reason: 'missing shuffle: $call');
+      final before = extras.substring(at - 300, at);
+      expect(before.contains('try {'), isTrue,
+          reason: 'shuffle call must sit inside the try: $call');
+      final after = extras.substring(at, at + 700);
+      expect(after.contains('libraryPlayFailed'), isTrue,
+          reason: 'shuffle failure must reach the user: $call');
+    }
+  });
+
+  test('folder hide failures are reported instead of dropped', () {
+    final extras = read('lib/screens/extra_screens.dart');
+    final toggle = region(extras, 'Future<void> _toggleHideFolder(',
+        'List<String> _computeVisible(');
+    expect(toggle.contains('catch (e)'), isTrue);
+    expect(toggle.contains('dataFailedGeneric'), isTrue,
+        reason: 'a failed hide toggle must not look like an ignored tap');
+    expect(toggle.contains('foldersHidden'), isTrue,
+        reason: 'the success message stays for the success path');
+  });
+
+  test('favorites selection is pruned when a song leaves favorites', () {
+    final extras = read('lib/screens/extra_screens.dart');
+    final sync =
+        region(extras, 'void _syncFavorites(', 'bool _playlistsRequested');
+    final prune = sync.indexOf('_selectedIds.removeWhere');
+    expect(prune, greaterThanOrEqualTo(0));
+    final after = sync.substring(prune);
+    expect(after.contains('_multiSelectMode = false'), isTrue,
+        reason: 'zero surviving selections must exit multi-select');
+  });
 }

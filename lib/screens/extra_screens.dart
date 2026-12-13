@@ -316,8 +316,24 @@ Widget buildCollectionHeader({
                     ? null
                     : () async {
                         final r = Random().nextInt(songs.length);
-                        await PlayerService.instance.setQueueAndPlay(songs, r);
-                        PlayerService.instance.setShuffle(true);
+                        try {
+                          await PlayerService.instance
+                              .setQueueAndPlay(songs, r);
+                          PlayerService.instance.setShuffle(true);
+                        } catch (e) {
+                          if (context.mounted) {
+                            ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+                              SnackBar(
+                                  behavior: SnackBarBehavior.floating,
+                                  duration: const Duration(seconds: 2),
+                                  content: Text(
+                                      AppLocalizations.of(context)!
+                                          .libraryPlayFailed('$e'))),
+                            );
+                          }
+                        }
                       },
                 icon: const Icon(Icons.shuffle, size: 18),
                 label: Text(AppLocalizations.of(context)!.libraryShuffle),
@@ -381,8 +397,22 @@ Widget buildGroupPlayActions(BuildContext context, List<Song> queue) {
             : () async {
                 // Same order as the other screens: random start then shuffle.
                 final r = Random().nextInt(queue.length);
-                await PlayerService.instance.setQueueAndPlay(queue, r);
-                PlayerService.instance.setShuffle(true);
+                try {
+                  await PlayerService.instance.setQueueAndPlay(queue, r);
+                  PlayerService.instance.setShuffle(true);
+                } catch (e) {
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+                      SnackBar(
+                          behavior: SnackBarBehavior.floating,
+                          duration: const Duration(seconds: 2),
+                          content: Text(AppLocalizations.of(context)!
+                              .libraryPlayFailed('$e'))),
+                    );
+                  }
+                }
               },
       ),
     ],
@@ -500,18 +530,34 @@ class _FoldersScreenState extends State<FoldersScreen> {
 
   Future<void> _toggleHideFolder(String folder) async {
     final isHidden = _excluded.contains(folder);
-    await DBHelper.instance.setFolderIncluded(folder, isHidden);
-    // Hiding a folder changes nothing about the song set or the folder list,
-    // so recompute only the exclusion filter instead of reloading the whole
-    // library twice (once here, once in the provider).
-    final excluded = await DBHelper.instance.getExcludedFolders();
-    if (!mounted) return;
-    setState(() {
-      _excluded = excluded;
-      _visibleSorted =
-          _computeVisible(_folders, excluded, _showHidden, _sortOption);
-    });
-    await context.read<LibraryProvider>().loadFromDb();
+    try {
+      await DBHelper.instance.setFolderIncluded(folder, isHidden);
+      // Hiding a folder changes nothing about the song set or the folder list,
+      // so recompute only the exclusion filter instead of reloading the whole
+      // library twice (once here, once in the provider).
+      final excluded = await DBHelper.instance.getExcludedFolders();
+      if (!mounted) return;
+      setState(() {
+        _excluded = excluded;
+        _visibleSorted =
+            _computeVisible(_folders, excluded, _showHidden, _sortOption);
+      });
+      await context.read<LibraryProvider>().loadFromDb();
+    } catch (e) {
+      // A failed toggle must say so instead of looking like an ignored tap.
+      debugPrint('Folder visibility toggle failed: $e');
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+        SnackBar(
+            behavior: SnackBarBehavior.floating,
+            duration: const Duration(seconds: 2),
+            content:
+                Text(AppLocalizations.of(context)!.dataFailedGeneric)),
+      );
+      return;
+    }
     if (mounted) {
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
@@ -1506,6 +1552,14 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
     final allFavs = lib.favorites;
     final sorted = _applySortAndFilter(allFavs);
     _favs = sorted;
+    // Drop selections whose song left the favorites (unfavorited on
+    // another surface), like the library list prunes its selection, so
+    // a re-favorited song does not come back secretly selected and the
+    // mode does not stick on with zero selected. _toggleSelect already
+    // exits the mode at zero, so match it here.
+    final favIds = sorted.map((s) => s.id).toSet();
+    _selectedIds.removeWhere((id) => !favIds.contains(id));
+    if (_selectedIds.isEmpty) _multiSelectMode = false;
     _totalMs = allFavs.fold(0, (sum, s) => sum + s.durationMs);
     _letters = <String>{
       for (final s in sorted)
@@ -1891,8 +1945,24 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                     child: OutlinedButton.icon(
                       onPressed: favs.isEmpty ? null : () async {
                         final r = Random().nextInt(favs.length);
-                        await PlayerService.instance.setQueueAndPlay(favs, r);
-                        PlayerService.instance.setShuffle(true);
+                        try {
+                          await PlayerService.instance
+                              .setQueueAndPlay(favs, r);
+                          PlayerService.instance.setShuffle(true);
+                        } catch (e) {
+                          if (context.mounted) {
+                            ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+                              SnackBar(
+                                  behavior: SnackBarBehavior.floating,
+                                  duration: const Duration(seconds: 2),
+                                  content: Text(
+                                      AppLocalizations.of(context)!
+                                          .libraryPlayFailed('$e'))),
+                            );
+                          }
+                        }
                       },
                       icon: const Icon(Icons.shuffle, size: 18),
                       label: Text(AppLocalizations.of(context)!
