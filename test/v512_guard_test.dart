@@ -77,6 +77,6 @@ void main() {
     final catalog = read('lib/services/swara_browse_catalog.dart');
     expect(catalog.contains('excludedFolders: excluded'), isTrue);
     final search = read('lib/screens/search_screen.dart');
-    expect(search.contains('Text(V5.all)'), isTrue);
+    expect(search.contains('Text(V5.all,'), isTrue);
   });
 }

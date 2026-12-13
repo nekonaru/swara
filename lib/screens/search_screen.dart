@@ -704,47 +704,84 @@ class _SearchScreenState extends State<SearchScreen> {
       child: Wrap(
         spacing: 8,
         children: [
-          DropdownButton<String>(
+          // Bounded width with an expanded button: at large text scales
+          // the hint or a long selected value ellipsizes inside its box
+          // instead of overflowing the row (the menu still shows the
+          // full text).
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 160),
+            child: DropdownButton<String>(
+            isExpanded: true,
             value: _genreFilter,
-            hint: Text(V5.advancedFilters),
+            hint: Text(V5.advancedFilters,
+                maxLines: 1, overflow: TextOverflow.ellipsis),
             underline: const SizedBox.shrink(),
             items: [
-              DropdownMenuItem<String>(value: null, child: Text(V5.all)),
+              DropdownMenuItem<String>(
+                  value: null,
+                  child: Text(V5.all,
+                      maxLines: 1, overflow: TextOverflow.ellipsis)),
               for (final g in genres)
-                DropdownMenuItem<String>(value: g, child: Text(g)),
+                DropdownMenuItem<String>(
+                    value: g,
+                    child: Text(g,
+                        maxLines: 1, overflow: TextOverflow.ellipsis)),
             ],
             onChanged: (v) {
               setState(() => _genreFilter = v);
               _startSearch();
             },
+            ),
           ),
-          DropdownButton<int>(
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 160),
+            child: DropdownButton<int>(
+            isExpanded: true,
             value: _yearFilter,
-            hint: Text(V5.advancedFilters),
+            hint: Text(V5.advancedFilters,
+                maxLines: 1, overflow: TextOverflow.ellipsis),
             underline: const SizedBox.shrink(),
             items: [
-              DropdownMenuItem<int>(value: null, child: Text(V5.all)),
+              DropdownMenuItem<int>(
+                  value: null,
+                  child: Text(V5.all,
+                      maxLines: 1, overflow: TextOverflow.ellipsis)),
               for (final y in years)
-                DropdownMenuItem<int>(value: y, child: Text('$y')),
+                DropdownMenuItem<int>(
+                    value: y,
+                    child: Text('$y',
+                        maxLines: 1, overflow: TextOverflow.ellipsis)),
             ],
             onChanged: (v) {
               setState(() => _yearFilter = v);
               _startSearch();
             },
+            ),
           ),
-          DropdownButton<String>(
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 160),
+            child: DropdownButton<String>(
+            isExpanded: true,
             value: _labelFilter,
-            hint: Text(V5.label),
+            hint: Text(V5.label,
+                maxLines: 1, overflow: TextOverflow.ellipsis),
             underline: const SizedBox.shrink(),
             items: [
-              DropdownMenuItem<String>(value: null, child: Text(V5.all)),
+              DropdownMenuItem<String>(
+                  value: null,
+                  child: Text(V5.all,
+                      maxLines: 1, overflow: TextOverflow.ellipsis)),
               for (final label in labels)
-                DropdownMenuItem<String>(value: label, child: Text(label)),
+                DropdownMenuItem<String>(
+                    value: label,
+                    child: Text(label,
+                        maxLines: 1, overflow: TextOverflow.ellipsis)),
             ],
             onChanged: (v) {
               setState(() => _labelFilter = v);
               _startSearch();
             },
+            ),
           ),
         ],
       ),
@@ -926,11 +963,23 @@ class _SearchScreenState extends State<SearchScreen> {
         ),
       );
 
+  // Empty states stay centered while they fit and scroll when a large
+  // text scale makes them taller than the space under the filters,
+  // instead of overflowing.
+  Widget _centeredScrollable(Widget child) => LayoutBuilder(
+        builder: (context, constraints) => SingleChildScrollView(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: constraints.maxHeight),
+            child: Center(child: child),
+          ),
+        ),
+      );
+
   Widget _buildResults(List<Song> results) {
     final l = AppLocalizations.of(context)!;
     if (_query.trim().isEmpty) {
-      return Center(
-        child: Column(
+      return _centeredScrollable(
+        Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Icon(Icons.search, size: 64, color: Theme.of(context).colorScheme.outline),
@@ -953,8 +1002,8 @@ class _SearchScreenState extends State<SearchScreen> {
     }
 
     if (results.isEmpty) {
-      return Center(
-        child: Column(
+      return _centeredScrollable(
+        Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Icon(Icons.search_off, size: 56, color: Theme.of(context).colorScheme.outline),
