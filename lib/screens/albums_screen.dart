@@ -168,14 +168,24 @@ class _AlbumsScreenState extends State<AlbumsScreen> {
     return Consumer<LibraryProvider>(builder: (context, lib, _) {
       final l = AppLocalizations.of(context)!;
       if (lib.songs.isEmpty) {
-        return Center(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(Icons.album_outlined, size: 64, color: Theme.of(context).colorScheme.outline),
-              const SizedBox(height: 16),
-              Text(l.albumsEmpty, textAlign: TextAlign.center),
-            ],
+        // Scrollable centering (same idiom as the history empty state):
+        // at a large text scale the message outgrows a short screen
+        // instead of fitting.
+        return LayoutBuilder(
+          builder: (context, constraints) => SingleChildScrollView(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minHeight: constraints.maxHeight),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(Icons.album_outlined,
+                      size: 64,
+                      color: Theme.of(context).colorScheme.outline),
+                  const SizedBox(height: 16),
+                  Text(l.albumsEmpty, textAlign: TextAlign.center),
+                ],
+              ),
+            ),
           ),
         );
       }

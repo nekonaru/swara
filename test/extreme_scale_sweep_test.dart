@@ -72,6 +72,13 @@ void main() {
     expect(find.byType(GridView), findsOneWidget);
   });
 
+  testWidgets('albums empty state fits at 2.3x on a 320dp width',
+      (tester) async {
+    await pumpScaled(
+        tester, withLibrary(const AlbumsScreen(), LibraryProvider()));
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('missing art and lyrics bars fit at 2.3x on 320dp',
       (tester) async {
     final lib = LibraryProvider()
