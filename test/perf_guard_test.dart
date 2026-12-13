@@ -205,6 +205,24 @@ void main() {
       expect(collections.contains('int _artRevision = 0'), isFalse);
     });
 
+    test('no explicit touch target on main screens stays under 48dp', () {
+      // The library select-all button sat at 40dp while every sibling in
+      // the same bulk bar was 48dp, the search clear-history target was
+      // 48 wide but only 40 high, and the group play/shuffle pair was
+      // 44dp. A target sized by hand must meet the 48dp minimum.
+      for (final path in [
+        'lib/screens/library_screen.dart',
+        'lib/screens/search_screen.dart',
+        'lib/screens/extra_screens.dart',
+      ]) {
+        final source = read(path);
+        expect(source.contains('minWidth: 40'), isFalse, reason: path);
+        expect(source.contains('minWidth: 44'), isFalse, reason: path);
+        expect(source.contains('minHeight: 40'), isFalse, reason: path);
+        expect(source.contains('minHeight: 44'), isFalse, reason: path);
+      }
+    });
+
     test('a single row patch keeps the id index valid', () {
       final provider = read('lib/providers/library_provider.dart');
       final helper = provider.substring(

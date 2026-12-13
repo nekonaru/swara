@@ -350,7 +350,7 @@ Widget buildGroupPlayActions(BuildContext context, List<Song> queue) {
       IconButton.filled(
         icon: const Icon(Icons.play_arrow, size: 18),
         tooltip: l.libraryStartPlaying,
-        constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+        constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
         onPressed: queue.isEmpty
             ? null
             : () async {
@@ -375,7 +375,7 @@ Widget buildGroupPlayActions(BuildContext context, List<Song> queue) {
       IconButton.outlined(
         icon: const Icon(Icons.shuffle, size: 18),
         tooltip: l.libraryShuffle,
-        constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+        constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
         onPressed: queue.isEmpty
             ? null
             : () async {

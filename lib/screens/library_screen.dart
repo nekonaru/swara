@@ -634,7 +634,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
           const SizedBox(width: 4),
           IconButton(
               constraints:
-                  const BoxConstraints(minWidth: 40, minHeight: 40),
+                  const BoxConstraints(minWidth: 48, minHeight: 48),
               icon: Icon(allSelected
                   ? Icons.deselect
                   : Icons.select_all),

@@ -776,7 +776,7 @@ class _SearchScreenState extends State<SearchScreen> {
                 onTap: _clearHistory,
                 child: Container(
                   alignment: Alignment.centerRight,
-                  constraints: const BoxConstraints(minHeight: 40, minWidth: 48),
+                  constraints: const BoxConstraints(minHeight: 48, minWidth: 48),
                   child: Text(
                       AppLocalizations.of(context)!.histClear,
                       style: const TextStyle(
