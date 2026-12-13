@@ -153,6 +153,41 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  // The steppers must step from the tracked value _start reads, not from
+  // the raw text. A cleared field keeps its last valid value (15 minutes
+  // by default), so stepping up must show 16, not restart from 0. A typed
+  // out of range value is tracked clamped (99 minutes becomes 59), so
+  // stepping down must show 58, not clamp the raw 99 back to 59.
+  testWidgets('steppers step the tracked value, not the raw text',
+      (tester) async {
+    await pumpSheet(tester, width: 360, textScale: 1);
+    await tester.ensureVisible(find.byKey(const Key('sleep_minutes_field')));
+    await tester.pump();
+
+    String fieldText() => tester
+        .widget<TextField>(find.byKey(const Key('sleep_minutes_field')))
+        .controller!
+        .text;
+
+    await tester.enterText(find.byKey(const Key('sleep_minutes_field')), '');
+    await tester.pump();
+    await tester.tap(find.byIcon(Icons.keyboard_arrow_up).at(1));
+    await tester.pump();
+    expect(fieldText(), '16',
+        reason: 'stepping a cleared field must continue from the last '
+            'valid tracked value');
+
+    await tester.enterText(find.byKey(const Key('sleep_minutes_field')), '99');
+    await tester.pump();
+    await tester.tap(find.byIcon(Icons.keyboard_arrow_down).at(1));
+    await tester.pump();
+    expect(fieldText(), '58',
+        reason: 'stepping after typing 99 must step down from the '
+            'clamped tracked value 59');
+
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('typed h/m/s fields start the same duration the wheels did',
       (tester) async {
     await pumpSheet(tester, width: 360, textScale: 1);

@@ -610,9 +610,12 @@ class _SleepTimerSheetState extends State<SleepTimerSheet> {
   // Step one custom duration unit, clamped to its range. The tracked value
   // (not the raw text) is what _start reads, so a half-typed or cleared
   // field keeps the last valid value instead of silently becoming zero.
+  // The stepper must read that same tracked value: reading the raw text
+  // made a cleared field restart from 0 and an out of range typed value
+  // (say 99 minutes, tracked as the clamped 59) step from the raw text
+  // instead of the value _start would actually use.
   void _stepUnit(
-      TextEditingController controller, int delta, int max, void Function(int) setValue) {
-    final current = int.tryParse(controller.text.trim()) ?? 0;
+      TextEditingController controller, int current, int delta, int max, void Function(int) setValue) {
     final next = (current + delta).clamp(0, max);
     setState(() {
       controller.text = next.toString().padLeft(2, '0');
@@ -622,6 +625,7 @@ class _SleepTimerSheetState extends State<SleepTimerSheet> {
 
   Widget _durationUnit({
     required TextEditingController controller,
+    required int value,
     required String label,
     required int max,
     required Key fieldKey,
@@ -640,7 +644,7 @@ class _SleepTimerSheetState extends State<SleepTimerSheet> {
           color: cs.onSurfaceVariant,
           padding: EdgeInsets.zero,
           constraints: const BoxConstraints(minWidth: 36, minHeight: 28),
-          onPressed: () => _stepUnit(controller, delta, max, setValue),
+          onPressed: () => _stepUnit(controller, value, delta, max, setValue),
         );
 
     return Column(
@@ -700,6 +704,7 @@ class _SleepTimerSheetState extends State<SleepTimerSheet> {
         Expanded(
           child: _durationUnit(
             controller: _hourTextCtrl,
+            value: _customHours,
             label: 'h',
             max: 12,
             fieldKey: const Key('sleep_hours_field'),
@@ -710,6 +715,7 @@ class _SleepTimerSheetState extends State<SleepTimerSheet> {
         Expanded(
           child: _durationUnit(
             controller: _minTextCtrl,
+            value: _customMinutes,
             label: 'm',
             max: 59,
             fieldKey: const Key('sleep_minutes_field'),
@@ -720,6 +726,7 @@ class _SleepTimerSheetState extends State<SleepTimerSheet> {
         Expanded(
           child: _durationUnit(
             controller: _secTextCtrl,
+            value: _customSeconds,
             label: 's',
             max: 59,
             fieldKey: const Key('sleep_seconds_field'),
