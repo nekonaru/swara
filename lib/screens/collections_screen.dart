@@ -1032,7 +1032,14 @@ class _CollectionsScreenState extends State<CollectionsScreen> {
                       crossAxisCount: 2,
                       mainAxisSpacing: 10,
                       crossAxisSpacing: 10,
-                      childAspectRatio: 2.6,
+                      // The card text grows with the text scale but the
+                      // cell height comes from this ratio, so at 2x text
+                      // the ratio halves and the cells grow taller
+                      // instead of clipping the title and subtitle.
+                      childAspectRatio: 2.6 /
+                          MediaQuery.textScalerOf(context)
+                              .scale(1.0)
+                              .clamp(1.0, 2.0),
                       children: [
                         _QuickCard(
                           title: l.collectionsFavorites,
@@ -1102,10 +1109,14 @@ class _CollectionsScreenState extends State<CollectionsScreen> {
                       children: [
                         Row(
                           children: [
-                            Text(V5.autoCollections,
-                                style:
-                                    Theme.of(context).textTheme.titleSmall),
-                            const Spacer(),
+                            Expanded(
+                              child: Text(V5.autoCollections,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .titleSmall),
+                            ),
                             IconButton(
                               icon: const Icon(Icons.add, size: 20),
                               tooltip: l.create,
@@ -1148,17 +1159,16 @@ class _CollectionsScreenState extends State<CollectionsScreen> {
                 SliverToBoxAdapter(
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-                    child: Row(
-                      children: [
+                    child: LayoutBuilder(
+                      builder: (context, constraints) {
                         // Shared ripple chip, same label as before.
-                        SortChip(
+                        final sortChip = SortChip(
                           label: _sortLabel(context),
                           onTap: () => setState(() {
                             _sortAZ = !_sortAZ;
                           }),
-                        ),
-                        const Spacer(),
-                        GestureDetector(
+                        );
+                        final importPill = GestureDetector(
                           onTap: _importM3u,
                           child: Container(
                             padding: const EdgeInsets.symmetric(
@@ -1173,23 +1183,46 @@ class _CollectionsScreenState extends State<CollectionsScreen> {
                                 Icon(Icons.upload_file_outlined,
                                     size: 14, color: cs.primary),
                                 const SizedBox(width: 4),
-                                Text(
-                                    AppLocalizations.of(context)!
-                                        .m3uImportButton,
-                                    style: TextStyle(
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w600,
-                                        color: cs.primary)),
+                                Flexible(
+                                  child: Text(
+                                      AppLocalizations.of(context)!
+                                          .m3uImportButton,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w600,
+                                          color: cs.primary)),
+                                ),
                               ],
                             ),
                           ),
-                        ),
-                        const SizedBox(width: 8),
-                        Text(
+                        );
+                        final countText = Text(
                           l.collectionsPlaylistCount(pl.length),
                           style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurfaceVariant),
-                        ),
-                      ],
+                        );
+                        // At a large text scale the three pieces no
+                        // longer fit one row on a narrow phone: flow
+                        // them onto stacked rows instead of overflowing.
+                        if (MediaQuery.textScalerOf(context).scale(1.0) >
+                            1.25) {
+                          return Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            children: [sortChip, importPill, countText],
+                          );
+                        }
+                        return Row(
+                          children: [
+                            sortChip,
+                            const Spacer(),
+                            importPill,
+                            const SizedBox(width: 8),
+                            countText,
+                          ],
+                        );
+                      },
                     ),
                   ),
                 ),

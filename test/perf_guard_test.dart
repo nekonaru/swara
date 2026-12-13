@@ -223,6 +223,30 @@ void main() {
       }
     });
 
+    test('collections header and sort bar survive 2x text at 320dp', () {
+      final collections = read('lib/screens/collections_screen.dart');
+      // The quick cards fixed their cell height from the width alone,
+      // so a 2x title and subtitle clipped. The ratio must shrink with
+      // the text scale.
+      expect(collections.contains('childAspectRatio: 2.6 /'), isTrue,
+          reason: 'quick card cells must grow taller as text grows');
+      // The sort bar held chip, import pill and count in one Row with a
+      // Spacer: at 2x text on a narrow phone that overflowed. Large
+      // scales flow the same three pieces in a Wrap instead.
+      expect(
+          collections.contains(
+              'MediaQuery.textScalerOf(context).scale(1.0) >'),
+          isTrue);
+      expect(collections.contains('Wrap('), isTrue);
+      // The smart collections header title must be able to ellipsize
+      // rather than push its add button off the row.
+      final header = collections.substring(
+          collections.indexOf('// -- Smart collections'),
+          collections.indexOf('// -- Sort bar'));
+      expect(header.contains('Expanded('), isTrue);
+      expect(header.contains('TextOverflow.ellipsis'), isTrue);
+    });
+
     test('a single row patch keeps the id index valid', () {
       final provider = read('lib/providers/library_provider.dart');
       final helper = provider.substring(
