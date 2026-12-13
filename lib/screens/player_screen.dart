@@ -13,6 +13,7 @@ import '../services/player_service.dart';
 import '../services/metadata_service.dart';
 import '../services/db_helper.dart';
 import '../utils/lrc.dart';
+import '../utils/row_layout.dart';
 import '../utils/format.dart';
 import '../providers/library_provider.dart';
 import '../providers/playlist_provider.dart';
@@ -723,7 +724,10 @@ class _PlayerScreenState extends State<PlayerScreen>
       final viewport = position.viewportDimension;
       final maxScroll = position.maxScrollExtent;
       if (!viewport.isFinite || viewport <= 0) return;
-      final target = (idx * _kLrcLineHeight - viewport * _kLrcTargetAlignment)
+      // Same scaled extent the list uses, so the offset math stays exact
+      // at a large text scale.
+      final rowExtent = scaledRowHeight(context, _kLrcLineHeight);
+      final target = (idx * rowExtent - viewport * _kLrcTargetAlignment)
           .clamp(0.0, maxScroll.isFinite ? maxScroll : 0.0);
       if ((position.pixels - target).abs() < 1) return;
       _lrcScrollController.animateTo(
@@ -1245,7 +1249,7 @@ class _PlayerScreenState extends State<PlayerScreen>
 
   /// Synced lyrics list with the active line highlighted and kept visible.
   ///
-  /// Every row uses the same fixed [_kLrcLineHeight] and the list sets
+  /// Every row uses the same scaled [_kLrcLineHeight] and the list sets
   /// itemExtent to match, so the offset math in [_scrollToLrcLine] stays
   /// exact no matter how long the lyrics are.
   Future<void> _stampSyncedLine(int index) async {
@@ -1288,7 +1292,10 @@ class _PlayerScreenState extends State<PlayerScreen>
         controller: _lrcScrollController,
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
         itemCount: _lrcLines.length,
-        itemExtent: _karaokeMode ? _kLrcLineHeight * 1.8 : _kLrcLineHeight,
+        // Scaled with the text: a fixed 44dp row clips the second line
+        // of a wrapped lyric at a 2.3x scale.
+        itemExtent: scaledRowHeight(context,
+            _karaokeMode ? _kLrcLineHeight * 1.8 : _kLrcLineHeight),
         itemBuilder: (context, i) {
           final line = _lrcLines[i];
           final active = i == lrcIndex;

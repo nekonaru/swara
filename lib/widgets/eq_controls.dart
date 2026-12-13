@@ -576,37 +576,45 @@ class EqVisualizer extends StatelessWidget {
         color: Theme.of(context).colorScheme.surfaceContainerHigh,
         borderRadius: BorderRadius.circular(12),
       ),
+      // Each band gets an equal Expanded share: the label widths are
+      // intrinsic, so a spaced row of five columns overflows at a 2.3x
+      // text scale on a narrow screen.
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
         crossAxisAlignment: CrossAxisAlignment.end,
         children: List.generate(bands.length, (i) {
           final gain = bands[i];
           final ratio = (gain / normalizer).clamp(-1.0, 1.0);
           final barHeight = (ratio.abs() * 32 + 4).clamp(4.0, 44.0);
 
-          return Column(
-            mainAxisAlignment: MainAxisAlignment.end,
-            children: [
-              AnimatedContainer(
-                duration: motionDuration(context, const Duration(milliseconds: 300)),
-                curve: Curves.easeOut,
-                width: 24 * scale,
-                height: barHeight * scale,
-                decoration: BoxDecoration(
-                  color: gain > 0
-                      ? color
-                      : gain < 0
-                          ? color.withValues(alpha: 0.4)
-                          : Theme.of(context).colorScheme.outlineVariant,
-                  borderRadius: BorderRadius.circular(4),
+          return Expanded(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                AnimatedContainer(
+                  duration:
+                      motionDuration(context, const Duration(milliseconds: 300)),
+                  curve: Curves.easeOut,
+                  width: 24 * scale,
+                  height: barHeight * scale,
+                  decoration: BoxDecoration(
+                    color: gain > 0
+                        ? color
+                        : gain < 0
+                            ? color.withValues(alpha: 0.4)
+                            : Theme.of(context).colorScheme.outlineVariant,
+                    borderRadius: BorderRadius.circular(4),
+                  ),
                 ),
-              ),
-              const SizedBox(height: 4),
-              Text(kBandLabels[i],
-                  style: TextStyle(
-                      fontSize: 11,
-                      color: Theme.of(context).colorScheme.onSurfaceVariant)),
-            ],
+                const SizedBox(height: 4),
+                Text(kBandLabels[i],
+                    textAlign: TextAlign.center,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                        fontSize: 11,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant)),
+              ],
+            ),
           );
         }),
       ),

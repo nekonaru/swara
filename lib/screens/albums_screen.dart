@@ -341,7 +341,8 @@ class _AlbumSongsScreen extends StatelessWidget {
     final topArtist = artistMap.entries.reduce((a, b) => a.value >= b.value ? a : b).key;
 
     return Scaffold(
-      appBar: AppBar(title: Text(album)),
+      appBar: AppBar(
+          title: Text(album, maxLines: 1, overflow: TextOverflow.ellipsis)),
       body: CustomScrollView(
         slivers: [
           SliverToBoxAdapter(

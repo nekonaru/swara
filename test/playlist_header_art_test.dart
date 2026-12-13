@@ -73,6 +73,35 @@ void main() {
     expect(find.byType(Image), findsNothing);
   });
 
+  testWidgets('fallback initial and count fit the tile at 2.3x text',
+      (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(
+            textScaler: const TextScaler.linear(2.3),
+          ),
+          child: child!,
+        ),
+        home: const Scaffold(
+          body: PlaylistHeaderArt(
+            playlistId: 7105,
+            playlistName: 'Most Played',
+            songCount: 12,
+          ),
+        ),
+      ),
+    );
+    for (var i = 0; i < 8; i++) {
+      await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 150)));
+      await tester.pump();
+    }
+    expect(tester.takeException(), isNull);
+    expect(find.text('M'), findsOneWidget);
+    expect(find.text('12'), findsOneWidget);
+  });
+
   testWidgets('an emoji name shows the whole emoji, not a broken half',
       (tester) async {
     await pumpHeader(tester,

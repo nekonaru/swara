@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:swara/l10n/gen/app_localizations.dart';
 import 'package:swara/l10n/v8_strings.dart';
 import '../services/player_service.dart';
+import '../utils/row_layout.dart';
 
 enum _TimerMode { waktu, lagu, bedtime, album, playlist }
 
@@ -489,8 +490,10 @@ class _SleepTimerSheetState extends State<SleepTimerSheet> {
         ] else if (_mode == _TimerMode.bedtime) ...[
           _buildBedtimePicker(cs),
         ] else ...[
-          SizedBox(
-            height: 120,
+          // Minimum height, not fixed: the message wraps to two lines at
+          // a large text scale and a fixed 120dp box clips it.
+          ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 120),
             child: Center(
               child: Padding(
                 padding: const EdgeInsets.all(16),
@@ -800,6 +803,9 @@ class _SleepTimerSheetState extends State<SleepTimerSheet> {
   }
 
   Widget _buildSongPicker(ColorScheme cs) {
+    // The selected number is 26sp, which outgrows a fixed 52dp extent at
+    // a 2.3x text scale. The divider gap matches the scaled extent.
+    final extent = scaledRowHeight(context, 52);
     return Stack(
       alignment: Alignment.center,
       children: [
@@ -807,7 +813,7 @@ class _SleepTimerSheetState extends State<SleepTimerSheet> {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Divider(height: 1, color: cs.outlineVariant.withValues(alpha: 0.6)),
-            const SizedBox(height: 52),
+            SizedBox(height: extent),
             Divider(height: 1, color: cs.outlineVariant.withValues(alpha: 0.6)),
           ],
         ),
@@ -819,6 +825,7 @@ class _SleepTimerSheetState extends State<SleepTimerSheet> {
               child: _WheelPicker(
                 controller: _songCtrl,
                 itemCount: 100,
+                itemExtent: extent,
                 labelBuilder: (i) => '${i + 1}',
               ),
             ),
@@ -845,10 +852,12 @@ class _SleepTimerSheetState extends State<SleepTimerSheet> {
 class _WheelPicker extends StatefulWidget {
   final FixedExtentScrollController controller;
   final int itemCount;
+  final double itemExtent;
   final String Function(int) labelBuilder;
   const _WheelPicker(
       {required this.controller,
       required this.itemCount,
+      required this.itemExtent,
       required this.labelBuilder});
   @override
   State<_WheelPicker> createState() => _WheelPickerState();
@@ -878,7 +887,7 @@ class _WheelPickerState extends State<_WheelPicker> {
     final cs = Theme.of(context).colorScheme;
     return ListWheelScrollView.useDelegate(
       controller: widget.controller,
-      itemExtent: 52,
+      itemExtent: widget.itemExtent,
       physics: const FixedExtentScrollPhysics(),
       perspective: 0.002,
       diameterRatio: 2.5,

@@ -497,7 +497,8 @@ class _PlaylistDetailScreenState extends State<PlaylistDetailScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(widget.playlistName),
+        title: Text(widget.playlistName,
+            maxLines: 1, overflow: TextOverflow.ellipsis),
         actions: [
           IconButton(
             tooltip: AppLocalizations.of(context)!.m3uExportMenu,
@@ -887,26 +888,39 @@ class _PlaylistHeaderArtState extends State<PlaylistHeaderArt> {
             ],
           ),
         ),
+        // Flexible shares with scale-down fitting: at a 2.3x text scale
+        // the two lines outgrow the fixed 160dp tile and overflow the
+        // column, so each line shrinks to its share instead.
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Text(
-              initial,
-              style: Theme.of(context)
-                  .textTheme
-                  .displayMedium
-                  ?.copyWith(
-                    color: cs.onSurface,
-                    fontWeight: FontWeight.bold,
-                  ),
+            Flexible(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  initial,
+                  style: Theme.of(context)
+                      .textTheme
+                      .displayMedium
+                      ?.copyWith(
+                        color: cs.onSurface,
+                        fontWeight: FontWeight.bold,
+                      ),
+                ),
+              ),
             ),
             const SizedBox(height: 4),
-            Text(
-              '${widget.songCount}',
-              style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                    color: cs.onSurface.withValues(alpha: 0.75),
-                    fontWeight: FontWeight.w600,
-                  ),
+            Flexible(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  '${widget.songCount}',
+                  style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                        color: cs.onSurface.withValues(alpha: 0.75),
+                        fontWeight: FontWeight.w600,
+                      ),
+                ),
+              ),
             ),
           ],
         ),

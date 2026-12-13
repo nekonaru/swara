@@ -1340,7 +1340,8 @@ class _ArtistSongsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final totalMs = songs.fold(0, (sum, s) => sum + s.durationMs);
     return Scaffold(
-      appBar: AppBar(title: Text(artist)),
+      appBar: AppBar(
+          title: Text(artist, maxLines: 1, overflow: TextOverflow.ellipsis)),
       body: CustomScrollView(
         slivers: [
           SliverToBoxAdapter(
@@ -1498,7 +1499,8 @@ class _GenreSongsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final totalMs = songs.fold(0, (sum, s) => sum + s.durationMs);
     return Scaffold(
-      appBar: AppBar(title: Text(genre)),
+      appBar: AppBar(
+          title: Text(genre, maxLines: 1, overflow: TextOverflow.ellipsis)),
       body: Column(
         children: [
           buildCollectionHeader(
