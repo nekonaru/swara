@@ -84,7 +84,11 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setInt(_kOnboardingPageKey, page);
-    } catch (_) {}
+    } catch (e) {
+      // Progress only: the swipe already moved on, so log instead of
+      // interrupting it with a snackbar.
+      debugPrint('Failed to save onboarding page: $e');
+    }
   }
 
   @override

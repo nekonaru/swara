@@ -98,4 +98,13 @@ void main() {
     expect(apply.contains('debugPrint'), isTrue);
     expect(apply.contains('catchError((Object _) {})'), isFalse);
   });
+
+  test('onboarding page save failures are logged', () {
+    final onboarding = read('lib/screens/onboarding_screen.dart');
+    final remember = region(
+        onboarding, 'Future<void> _rememberPage(', 'void dispose()');
+    expect(remember.contains('debugPrint'), isTrue,
+        reason: 'a failed page save must not vanish silently');
+    expect(remember.contains('catch (_) {}'), isFalse);
+  });
 }
