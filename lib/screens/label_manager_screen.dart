@@ -84,7 +84,12 @@ class _LabelManagerScreenState extends State<LabelManagerScreen> {
                         ? null
                         : Color(_colors[label]!),
                   ),
-                  title: Text(label),
+                  // Four trailing buttons leave the title only a sliver
+                  // of width on a narrow phone, so a long label must
+                  // ellipsize on one line instead of wrapping word by
+                  // word at a large text scale.
+                  title: Text(label,
+                      maxLines: 1, overflow: TextOverflow.ellipsis),
                   trailing: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [

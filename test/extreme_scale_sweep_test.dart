@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
@@ -7,6 +9,8 @@ import 'package:swara/providers/library_provider.dart';
 import 'package:swara/screens/albums_screen.dart';
 import 'package:swara/screens/missing_art_screen.dart';
 import 'package:swara/screens/missing_lyrics_screen.dart';
+// LabelManagerScreen loads labels from sqflite in initState, so it
+// cannot be pumped in a widget test. Its title guard is source based.
 
 // Extreme-scale sweep (320dp wide, 2.3x text). Screens whose data comes
 // from an in-memory provider are pumped directly; screens that need
@@ -75,5 +79,16 @@ void main() {
     await pumpScaled(tester, withLibrary(const MissingLyricsScreen(), lib));
     expect(tester.takeException(), isNull,
         reason: 'missing lyrics toolbar overflowed at 2.3x');
+  });
+
+  test('label manager rows ellipsize the label beside four buttons', () {
+    final source = File('lib/screens/label_manager_screen.dart')
+        .readAsStringSync()
+        .replaceAll('\r\n', '\n');
+    final at = source.indexOf('title: Text(label,');
+    expect(at, greaterThanOrEqualTo(0), reason: 'missing label title');
+    final window = source.substring(at, at + 160);
+    expect(window.contains('maxLines: 1'), isTrue);
+    expect(window.contains('TextOverflow.ellipsis'), isTrue);
   });
 }
