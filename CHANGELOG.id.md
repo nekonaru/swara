@@ -1,5 +1,17 @@
 # Changelog
 
+## v8.8.3
+
+Rilis patch dengan perbaikan audit mata segar.
+
+## Perbaikan bug
+
+- **Favorit notifikasi sampai ke pustaka.** Mengubah bintang dari notifikasi atau widget kini memperbarui daftar dalam aplikasi seketika.
+- **Badge tidur bebas dari tombol antrean.** Label hitung mundur tidak lagi tergambar menimpa tombol berikutnya pada ukuran teks normal, dan terbaca ringkas (jam di atas satu jam, 99+ melewati sembilan puluh sembilan lagu).
+- **Stepper tidur melangkah dari nilai sebenarnya.** Stepper durasi kini mengikuti durasi terlacak, bukan teks mentah, dan memenuhi target 48dp dengan label Increase dan Decrease.
+- **Tidak ada overflow pada teks besar.** Filter pencarian, bilah sortir koleksi, dan hitungan sortir pustaka membungkus rapi pada teks 2x di layar sempit.
+- **Sampul dikomposisi sekali.** Pembangunan kolase playlist bersamaan berbagi satu pekerjaan, penyegaran ubin tetap per playlist, dan inisial emoji pada nama tampil utuh, bukan rusak.
+
 ## v8.8.2
 
 Rilis patch dengan putaran dependensi terakhir dan permukaan kegagalan seek.

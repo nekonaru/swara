@@ -1,5 +1,17 @@
 # Changelog
 
+## v8.8.3
+
+Patch release with the fresh-eyes audit fixes.
+
+## Bug fixes
+
+- **Notification favorites reach the library.** Flipping the star from the notification or widget now updates the in-app lists at once.
+- **Sleep badge clear of the queue button.** The countdown label no longer paints over the next button at normal text sizes, and reads compactly (hours above one hour, 99+ past ninety-nine songs).
+- **Sleep steppers step the real value.** The duration steppers now follow the tracked duration instead of the raw typed text, and meet the 48dp target with Increase and Decrease labels.
+- **No overflow at large text.** Search filters, the collections sort bar and library sort counts wrap cleanly at 2x text on narrow screens.
+- **Covers compose once.** Concurrent playlist collage builds share one piece of work, tile refreshes stay per playlist, and emoji initials in names render whole instead of breaking.
+
 ## v8.8.2
 
 Patch release with the final dependency pass and seek failure surfacing.
