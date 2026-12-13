@@ -9,6 +9,7 @@ import 'package:swara/models/song.dart';
 import 'package:swara/providers/library_provider.dart';
 import 'package:swara/screens/albums_screen.dart';
 import 'package:swara/screens/missing_art_screen.dart';
+import 'package:swara/screens/history_screen.dart';
 import 'package:swara/screens/missing_lyrics_screen.dart';
 import 'package:swara/screens/spotify_export_screen.dart';
 // LabelManagerScreen loads labels from sqflite in initState, so it
@@ -81,6 +82,16 @@ void main() {
     await pumpScaled(tester, withLibrary(const MissingLyricsScreen(), lib));
     expect(tester.takeException(), isNull,
         reason: 'missing lyrics toolbar overflowed at 2.3x');
+  });
+
+  testWidgets('history error branch fits at 2.3x on a 320dp width',
+      (tester) async {
+    // No sqflite in the test environment, so the load fails and the
+    // screen shows its error branch with the exception text.
+    await pumpScaled(tester, const HistoryScreen());
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(tester.takeException(), isNull);
+    expect(find.text('Retry'), findsOneWidget);
   });
 
   testWidgets('spotify export rows fit at 2.3x on a 320dp width',

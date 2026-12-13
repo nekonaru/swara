@@ -45,33 +45,52 @@ class HistoryScreenState extends State<HistoryScreen> {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context)!;
     if (_error != null) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(l.historyLoadFailed(_error!), textAlign: TextAlign.center),
-              const SizedBox(height: 12),
-              FilledButton.icon(
-                onPressed: _load,
-                icon: const Icon(Icons.refresh),
-                label: Text(l.retry),
+      // The error text is unbounded (it carries the exception message),
+      // so the centered column scrolls when it outgrows the screen
+      // instead of overflowing and pushing Retry off-screen.
+      return LayoutBuilder(
+        builder: (context, constraints) => SingleChildScrollView(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: constraints.maxHeight),
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(l.historyLoadFailed(_error!),
+                      textAlign: TextAlign.center),
+                  const SizedBox(height: 12),
+                  FilledButton.icon(
+                    onPressed: _load,
+                    icon: const Icon(Icons.refresh),
+                    label: Text(l.retry),
+                  ),
+                ],
               ),
-            ],
+            ),
           ),
         ),
       );
     }
     if (_history.isEmpty) {
-      return Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(Icons.history_outlined, size: 64, color: Theme.of(context).colorScheme.outline),
-            const SizedBox(height: 16),
-            Text(l.historyEmpty, textAlign: TextAlign.center),
-          ],
+      // Same scrollable centering as the error branch: at a large text
+      // scale the message outgrows a short screen instead of fitting.
+      return LayoutBuilder(
+        builder: (context, constraints) => SingleChildScrollView(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: constraints.maxHeight),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(Icons.history_outlined,
+                    size: 64,
+                    color: Theme.of(context).colorScheme.outline),
+                const SizedBox(height: 16),
+                Text(l.historyEmpty, textAlign: TextAlign.center),
+              ],
+            ),
+          ),
         ),
       );
     }
