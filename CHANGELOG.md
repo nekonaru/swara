@@ -1,5 +1,23 @@
 # Changelog
 
+## v8.8.4
+
+Patch release with the big-screen audit fixes.
+
+## Bug fixes
+
+- **Folder scans keep their results.** Enriched titles and lyrics from a folder scan now persist instead of being discarded on reload, the scan stops when rate limited, and its summary distinguishes done, stopped, failed and rate limited.
+- **Shuffle buttons always report.** A failed shuffle start now shows the same failure message as Play instead of an unhandled error.
+- **Favorites selection stays honest.** Songs unfavorited elsewhere leave the selection instead of surprising you when re-favorited.
+- **No skeleton flash on refresh.** Recently Added, Most Played and the dashboard keep their content while reloading; the skeleton shows only on first load.
+- **Queue badge rests while paused.** The current song row uses the animated bars only while playing.
+- **Mini player grows with the text.** Long titles fit at the largest text scale instead of overflowing.
+
+## Improvements
+
+- **Faster boot audio setup.** Loudness, enhancements and ReplayGain preferences load in parallel.
+- **Recap image memory released.** The exported recap image is disposed after encoding.
+
 ## v8.8.3
 
 Patch release with the fresh-eyes audit fixes.

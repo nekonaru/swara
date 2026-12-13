@@ -1,5 +1,23 @@
 # Changelog
 
+## v8.8.4
+
+Rilis patch dengan perbaikan audit layar besar.
+
+## Perbaikan bug
+
+- **Pindai folder menyimpan hasilnya.** Judul dan lirik hasil pengayaan dari pindai folder kini tersimpan, bukan dibuang saat muat ulang; pindai berhenti saat kena batas laju, dan ringkasannya membedakan selesai, berhenti, gagal, dan kena batas laju.
+- **Tombol acak selalu melapor.** Kegagalan memulai acak kini menampilkan pesan kegagalan yang sama seperti Putar, bukan error tak tertangani.
+- **Seleksi favorit tetap jujur.** Lagu yang dibatalkan favoritnya di tempat lain keluar dari seleksi, bukan mengejutkan saat difavoritkan ulang.
+- **Tidak ada kedip skeleton saat segar.** Baru Ditambahkan, Paling Sering Diputar, dan dashboard mempertahankan isinya saat muat ulang; skeleton hanya tampil pada muat pertama.
+- **Badge antrean istirahat saat jeda.** Baris lagu saat ini memakai batang animasi hanya saat diputar.
+- **Mini player tumbuh bersama teks.** Judul panjang muat pada skala teks terbesar, bukan overflow.
+
+## Peningkatan
+
+- **Setup audio boot lebih cepat.** Preferensi loudness, enhancement, dan ReplayGain dimuat paralel.
+- **Memori gambar rekap dilepas.** Gambar rekap yang diekspor dibuang setelah encoding.
+
 ## v8.8.3
 
 Rilis patch dengan perbaikan audit mata segar.
