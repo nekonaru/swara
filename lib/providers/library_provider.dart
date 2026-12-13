@@ -681,6 +681,18 @@ class LibraryProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Apply a favorite flip that was persisted outside this provider (the
+  /// notification action or the home widget, through PlayerService) to
+  /// the in-memory library. No DB write here: the flip already landed.
+  /// Patching the row and bumping the version is what moves the
+  /// version-gated caches (favorites list, counts) and notifies the
+  /// library surfaces, matching [toggleFavorite].
+  void applyFavoriteChange(int songId, bool value) {
+    if (!_setFavoriteInMemory(songId, value)) return;
+    _bumpVersionKeepingIdIndex();
+    notifyListeners();
+  }
+
   /// Set favorites for many songs at once: a single batch write to the DB,
   /// then one in memory patch and a single notification. On failure -> scanError.
   Future<void> setFavoritesBulk(List<Song> songs, bool value) async {

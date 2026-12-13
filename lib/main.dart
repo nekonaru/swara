@@ -602,6 +602,11 @@ Future<bool> _bootApp({
   PlayerService.instance.onTrackStarted = (song) {
     unawaited(EqProfileService.instance.applyForSong(song, themeProvider));
   };
+  // Notification/widget favorite flips persist in PlayerService; patch
+  // the library row here so every surface shares one visible state.
+  PlayerService.instance.onFavoriteChanged = (songId, isFavorite) {
+    LibraryProvider.instance.applyFavoriteChange(songId, isFavorite);
+  };
   return results[6] as bool? ?? true;
 }
 

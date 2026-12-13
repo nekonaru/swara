@@ -180,5 +180,21 @@ void main() {
         main.indexOf("case 'swara.widget.OPEN_QUEUE':"));
     expect(widgetAction.contains('toggleCurrentFavorite'), isTrue);
     expect(widgetAction.contains('setFavorite'), isFalse);
+    // The service flip must also reach the library provider, or the
+    // version-gated favorites cache keeps the pre-flip state until the
+    // next reload. main wires the service hook to the provider patch.
+    expect(player.contains('onFavoriteChanged'), isTrue);
+    expect(player.contains('hook(song.id, next)'), isTrue);
+    expect(main.contains('onFavoriteChanged = (songId, isFavorite)'), isTrue);
+    expect(main.contains('applyFavoriteChange(songId, isFavorite)'), isTrue);
+    final provider = read('lib/providers/library_provider.dart');
+    final apply = provider.substring(
+        provider.indexOf('void applyFavoriteChange('),
+        provider.indexOf('/// Set favorites for many songs at once'));
+    expect(apply.contains('_setFavoriteInMemory(songId, value)'), isTrue);
+    expect(apply.contains('_bumpVersionKeepingIdIndex()'), isTrue);
+    expect(apply.contains('notifyListeners()'), isTrue);
+    expect(apply.contains('setFavorite(song.id'), isFalse,
+        reason: 'the provider patch must not write the DB a second time');
   });
 }

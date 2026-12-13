@@ -109,6 +109,13 @@ class PlayerService extends ChangeNotifier {
   /// them. Errors are logged, never thrown into the playback path.
   void Function(Song song)? onTrackStarted;
 
+  /// App-level hook fired after a favorite flip made through this service
+  /// (notification action or home widget) has been persisted, so the
+  /// library provider can patch its in-memory row and bump its version
+  /// exactly like its own toggle does. Without it the favorites list
+  /// kept serving the pre-flip cache until the next library reload.
+  void Function(int songId, bool isFavorite)? onFavoriteChanged;
+
   void _fireTrackStarted(Song song) {
     final hook = onTrackStarted;
     if (hook == null) return;
@@ -791,6 +798,18 @@ class PlayerService extends ChangeNotifier {
     // Queue copies (and the current object via the forced notify) must show
     // the new state at once.
     syncQueueSong(song);
+    // Let the library provider patch its own row too: the DB write above
+    // is shared, but its version-gated caches only move when it patches
+    // and bumps. A hook failure must not turn a persisted flip into a
+    // reported failure.
+    final hook = onFavoriteChanged;
+    if (hook != null) {
+      try {
+        hook(song.id, next);
+      } catch (e) {
+        debugPrint('Favorite changed hook failed: $e');
+      }
+    }
     syncUiState();
     return next;
   }
