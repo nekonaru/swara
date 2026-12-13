@@ -202,6 +202,69 @@ void main() {
     PlayerService.instance.cancelSleepTimer();
   });
 
+  // The time label is five chars even at 1x text, which was wide enough
+  // to paint over the queue button when the badge pull-back only grew at
+  // large text scales. The queue must stay clear at every scale, and a
+  // long timer must stay compact instead of growing a sixth or seventh
+  // character back over the favourite button.
+  testWidgets('time badge clears the queue at 1x and stays compact at 12h',
+      (tester) async {
+    final taps = <String>[];
+
+    PlayerService.instance.setSleepTimer(const Duration(minutes: 45));
+    await pumpControls(tester,
+        width: 320, textScale: 1.0, taps: taps, sleepActive: true);
+    var badgeText = find.descendant(
+        of: find.byType(Badge), matching: find.byType(Text));
+    var labelRect = tester.getRect(badgeText);
+    var queueRect = tester.getRect(find.byType(IconButton).at(4));
+    expect(labelRect.overlaps(queueRect), isFalse,
+        reason: 'time badge $labelRect paints over the queue button '
+            '$queueRect at 1x text');
+    await tester.pumpWidget(const SizedBox());
+    PlayerService.instance.cancelSleepTimer();
+
+    PlayerService.instance.setSleepTimer(const Duration(hours: 12));
+    await pumpControls(tester,
+        width: 320, textScale: 2.0, taps: taps, sleepActive: true);
+    expect(find.text('11:59'), findsOneWidget,
+        reason: 'a 12 hour timer must paint as hours:minutes, not the '
+            'six character 719:59');
+    badgeText = find.descendant(
+        of: find.byType(Badge), matching: find.byType(Text));
+    labelRect = tester.getRect(badgeText);
+    queueRect = tester.getRect(find.byType(IconButton).at(4));
+    expect(labelRect.overlaps(queueRect), isFalse,
+        reason: 'long time badge $labelRect paints over the queue button '
+            '$queueRect');
+    final favoriteRect = tester.getRect(find.byType(IconButton).at(2));
+    expect(labelRect.overlaps(favoriteRect), isFalse,
+        reason: 'long time badge $labelRect paints over the favourite '
+            'button $favoriteRect');
+    expect(labelRect.left, greaterThanOrEqualTo(0));
+    await tester.pumpWidget(const SizedBox());
+    PlayerService.instance.cancelSleepTimer();
+  });
+
+  testWidgets('song count badge caps the painted count at 99+', (tester) async {
+    final taps = <String>[];
+    PlayerService.instance.setSleepTimerBySongs(150);
+    addTearDown(() => PlayerService.instance.cancelSleepTimer());
+    await pumpControls(tester,
+        width: 320, textScale: 2.0, taps: taps, sleepActive: true);
+
+    expect(find.text('99+'), findsOneWidget,
+        reason: 'a count past 99 must not widen the painted badge');
+    final badgeText = find.descendant(
+        of: find.byType(Badge), matching: find.byType(Text));
+    final labelRect = tester.getRect(badgeText);
+    final queueRect = tester.getRect(find.byType(IconButton).at(4));
+    expect(labelRect.overlaps(queueRect), isFalse,
+        reason: 'capped badge $labelRect paints over the queue button '
+            '$queueRect');
+    await tester.pumpWidget(const SizedBox());
+  });
+
   // At normal scale the badge must also clear the glyph itself, not just
   // its centre: the label bottom stays above the icon box top (the glyph
   // sits inside that box), and tapping the button still fires sleep.

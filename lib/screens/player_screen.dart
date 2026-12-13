@@ -1942,17 +1942,17 @@ class PlayerSecondaryControls extends StatelessWidget {
               // Tonal neutral badge anchored to the top-right corner of a
               // slightly wider sleep cell (the button keeps its 48dp size,
               // aligned left, with spare room on its right). The negative
-              // dx pulls the label back inside the row instead of painting
-              // it over the queue button; the negative dy lifts it above
-              // the moon glyph so the icon centre stays clear. At 2x text
-              // the label is twice as wide, so it needs a bigger pull-back.
+              // dx pulls the label right edge back inside the row instead
+              // of painting it over the queue button; the negative dy lifts
+              // it above the moon glyph so the icon centre stays clear.
+              // The pull-back is constant: the label text scale is capped
+              // at 1.25x inside the badge, so its width does not grow past
+              // that cap, and a scale threshold here left every scale from
+              // 1.0x to 1.45x with the time label painting over the queue
+              // button.
               backgroundColor: cs.secondaryContainer,
               textColor: cs.onSecondaryContainer,
-              offset: Offset(
-                  MediaQuery.textScalerOf(context).scale(11) > 16
-                      ? -52
-                      : -18,
-                  -6),
+              offset: const Offset(-58, -6),
               label: const _SleepCountdownLabel(),
               child: SizedBox(
                 width: 64,
@@ -2054,18 +2054,27 @@ class _SleepCountdownLabelState extends State<_SleepCountdownLabel> {
     if (remaining != null) {
       final m = remaining.inMinutes;
       final s = remaining.inSeconds % 60;
-      label = '$m:${s.toString().padLeft(2, '0')}';
-      semanticsLabel = label;
+      // The full minutes:seconds form stays as the spoken label. The
+      // painted label switches to hours:minutes at one hour or more:
+      // a 12 hour timer as "719:59" is six chars and a bedtime timer
+      // near a day is seven, and either paints back over the controls
+      // on the left of the sleep button.
+      semanticsLabel = '$m:${s.toString().padLeft(2, '0')}';
+      label = m < 60
+          ? semanticsLabel
+          : '${remaining.inHours}:${(m % 60).toString().padLeft(2, '0')}';
     } else {
       final songsLeft = _player.sleepSongsRemaining;
       if (songsLeft != null) {
         // The badge shows only the count: the full localized phrase
         // ("12 more songs") at 2x text is wider than the space beside the
         // sleep button and painted off screen over the queue button. The
-        // phrase stays available to screen readers.
+        // phrase stays available to screen readers. Counts past 99 are
+        // capped on the badge itself, like a Material badge, so a long
+        // queue cannot widen the label either.
         semanticsLabel =
             AppLocalizations.of(context)!.playerSongsRemaining(songsLeft);
-        label = '$songsLeft';
+        label = songsLeft > 99 ? '99+' : '$songsLeft';
       }
     }
     if (label == null) return const SizedBox.shrink();
