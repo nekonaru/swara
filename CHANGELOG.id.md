@@ -1,5 +1,15 @@
 # Changelog
 
+## v8.8.6
+
+Rilis patch dengan permukaan kegagalan dan perbaikan skala teks ekstrem.
+
+## Perbaikan bug
+
+- **Kegagalan transport kini bersuara.** Tombol pemutar dan mini player mencatat kegagalan dan menampilkan pesan, bukan gagal diam-diam.
+- **Pengaturan tab tersimpan dengan jujur.** Kegagalan simpan pengaturan tab kini dilaporkan, bukan diam-diam kembali pada peluncuran berikutnya.
+- **Teks besar muat di lebih banyak layar.** Tata letak Albums, Missing Art, Missing Lyrics, Label Manager, Spotify export, History, dan Edit Lyrics tidak lagi overflow pada skala teks terbesar.
+
 ## v8.8.5
 
 Rilis patch dengan pengerasan tata letak teks besar.

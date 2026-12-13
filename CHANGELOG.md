@@ -1,5 +1,15 @@
 # Changelog
 
+## v8.8.6
+
+Patch release with failure surfacing and extreme text scale fixes.
+
+## Bug fixes
+
+- **Transport failures now speak up.** Player and mini-player buttons log failures and show a message instead of failing silently.
+- **Tab settings save honestly.** A failed tab-settings save now reports instead of quietly reverting on the next launch.
+- **Large text fits on more screens.** Albums, Missing Art, Missing Lyrics, Label Manager, Spotify export, History and Edit Lyrics layouts no longer overflow at the largest text scales.
+
 ## v8.8.5
 
 Patch release with large-text layout hardening.
