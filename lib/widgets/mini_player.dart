@@ -68,8 +68,12 @@ class _MiniPlayerState extends State<MiniPlayer> {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  SizedBox(
-                    height: 62,
+                  // Minimum height, not a fixed one: at the largest
+                  // combined text scale (system 2.0 times the in-app
+                  // large factor) the two text lines need about 70 dp,
+                  // and a fixed 62 dp box overflows them.
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: 62),
                     child: Row(
               children: [
                 const SizedBox(width: 8),
@@ -157,7 +161,7 @@ class _MiniPlayerState extends State<MiniPlayer> {
                 const SizedBox(width: 4),
               ],
             ),        // Row
-                  ),  // SizedBox
+                  ),  // ConstrainedBox
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 8),
                     child: StreamBuilder<Duration>(

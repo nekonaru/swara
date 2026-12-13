@@ -151,4 +151,33 @@ void main() {
       expect(boot.indexOf(load), greaterThan(wait), reason: load);
     }
   });
+
+  test('mini player row grows with large text instead of overflowing', () {
+    final mini = read('lib/widgets/mini_player.dart');
+    // At the largest combined text scale the title and artist lines
+    // need more than the fixed 62 dp box, which overflowed the column.
+    // A minimum height keeps the normal size and lets the row grow.
+    expect(mini.contains('minHeight: 62'), isTrue);
+    expect(mini.contains('height: 62,'), isFalse,
+        reason: 'a fixed height clips the two text lines at large scales');
+  });
+
+  test('queue row shows the resting badge while paused and guards taps',
+      () {
+    final queue = read('lib/screens/queue_screen.dart');
+    final leading =
+        region(queue, 'leading: isPlaying', 'title: Text(song.title');
+    // The static equalizer icon looked live even after pausing. The
+    // list rows use PlayingIndicator driven by the play state, whose
+    // bars rest when paused.
+    expect(leading.contains('PlayingIndicator('), isTrue);
+    expect(leading.contains('ps.player.playing'), isTrue);
+    expect(leading.contains('Icons.equalizer'), isFalse);
+    final tapAt = queue.indexOf('onTap: () async {');
+    expect(tapAt, greaterThanOrEqualTo(0));
+    final tap = queue.substring(tapAt, tapAt + 1100);
+    expect(tap.contains('playAtQueueIndex(i)'), isTrue);
+    expect(tap.contains('libraryPlayFailed'), isTrue,
+        reason: 'a failed queue tap must say so like every other play tap');
+  });
 }

@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import 'package:swara/l10n/gen/app_localizations.dart';
 import '../providers/playlist_provider.dart';
 import '../services/player_service.dart';
+import '../widgets/playing_indicator.dart';
 
 // Queue rows keep the effective text scale; the list extent grows with it.
 Widget _clampQueueRowText(BuildContext context, Widget child) => child;
@@ -387,8 +388,20 @@ class _QueueScreenState extends State<QueueScreen> {
                                   contentPadding:
                                       const EdgeInsets.symmetric(
                                           horizontal: 16),
+                                  // Same now-playing badge as the list
+                                  // rows: the bars rest while paused
+                                  // instead of always looking live.
                                   leading: isPlaying
-                                      ? Icon(Icons.equalizer, color: Theme.of(context).colorScheme.primary)
+                                      ? Selector<PlayerService, bool>(
+                                          selector: (_, ps) =>
+                                              ps.player.playing,
+                                          builder: (context, playing, _) =>
+                                              PlayingIndicator(
+                                                  isPlaying: playing,
+                                                  color: Theme.of(context)
+                                                      .colorScheme
+                                                      .primary),
+                                        )
                                       : Text('${i + 1}', style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)),
                                   title: Text(song.title, maxLines: 1, overflow: TextOverflow.ellipsis,
                                       style: TextStyle(fontWeight: isPlaying ? FontWeight.bold : FontWeight.normal)),
@@ -410,7 +423,25 @@ class _QueueScreenState extends State<QueueScreen> {
                                       Icon(Icons.drag_handle, color: Theme.of(context).colorScheme.onSurfaceVariant),
                                     ],
                                   ),
-                                  onTap: () => _player.playAtQueueIndex(i),
+                                  onTap: () async {
+                                    try {
+                                      await _player.playAtQueueIndex(i);
+                                    } catch (e) {
+                                      if (!context.mounted) return;
+                                      ScaffoldMessenger.of(context)
+                                        ..hideCurrentSnackBar()
+                                        ..showSnackBar(
+                                          SnackBar(
+                                              behavior:
+                                                  SnackBarBehavior.floating,
+                                              duration: const Duration(
+                                                  seconds: 2),
+                                              content: Text(AppLocalizations
+                                                      .of(context)!
+                                                  .libraryPlayFailed('$e'))),
+                                        );
+                                    }
+                                  },
                                 )),
                               ),
                             ),
