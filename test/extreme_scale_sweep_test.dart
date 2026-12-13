@@ -97,7 +97,7 @@ void main() {
   testWidgets('edit lyrics toolbar and title fit at 2.3x on 320dp',
       (tester) async {
     final lib = LibraryProvider();
-    final longTitle =
+    const longTitle =
         'A Very Long Song Title That Keeps Going And Going For Testing';
     await pumpScaled(
         tester,
