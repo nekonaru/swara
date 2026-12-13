@@ -31,6 +31,18 @@ class _MiniPlayerState extends State<MiniPlayer> {
     _positionStream = active.positionStream;
   }
 
+  // A failed transport tap (dead player, locked DB) must say so instead
+  // of looking ignored. The messenger and text are captured at tap time
+  // because the error lands after the tap handler returns.
+  void _transportFailed(Object error, String action,
+      ScaffoldMessengerState messenger, String failedText) {
+    debugPrint('Mini player $action failed: $error');
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(
+          duration: const Duration(seconds: 2), content: Text(failedText)));
+  }
+
   @override
   Widget build(BuildContext context) {
     final player = PlayerService.instance;
@@ -115,7 +127,13 @@ class _MiniPlayerState extends State<MiniPlayer> {
                   icon: const Icon(Icons.skip_previous),
                   tooltip: AppLocalizations.of(context)!.playerPrevious,
                   onPressed: () {
-                    player.previous().catchError((_) {});
+                    final messenger = ScaffoldMessenger.of(context);
+                    final failedText =
+                        AppLocalizations.of(context)!.dataFailedGeneric;
+                    player.previous().catchError((Object e) {
+                      _transportFailed(
+                          e, 'previous', messenger, failedText);
+                    });
                   },
                 ),
                 StreamBuilder(
@@ -146,7 +164,13 @@ class _MiniPlayerState extends State<MiniPlayer> {
                       tooltip: AppLocalizations.of(context)!.playerPlayPause,
                       onPressed: () {
                         HapticFeedback.lightImpact();
-                        player.togglePlayPause().catchError((_) {});
+                        final messenger = ScaffoldMessenger.of(context);
+                        final failedText =
+                            AppLocalizations.of(context)!.dataFailedGeneric;
+                        player.togglePlayPause().catchError((Object e) {
+                          _transportFailed(
+                              e, 'toggle', messenger, failedText);
+                        });
                       },
                     );
                   },
@@ -155,7 +179,12 @@ class _MiniPlayerState extends State<MiniPlayer> {
                   icon: const Icon(Icons.skip_next),
                   tooltip: AppLocalizations.of(context)!.playerNext,
                   onPressed: () {
-                    player.next().catchError((_) {});
+                    final messenger = ScaffoldMessenger.of(context);
+                    final failedText =
+                        AppLocalizations.of(context)!.dataFailedGeneric;
+                    player.next().catchError((Object e) {
+                      _transportFailed(e, 'next', messenger, failedText);
+                    });
                   },
                 ),
                 const SizedBox(width: 4),

@@ -1697,6 +1697,18 @@ class _PlayerScreenState extends State<PlayerScreen>
     );
   }
 
+  // A failed transport tap (dead player, locked DB) must say so instead
+  // of looking ignored. The messenger and text are captured at tap time
+  // because the error lands after the tap handler returns.
+  void _transportFailed(Object error, String action,
+      ScaffoldMessengerState messenger, String failedText) {
+    debugPrint('Player $action failed: $error');
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(
+          duration: const Duration(seconds: 2), content: Text(failedText)));
+  }
+
   /// Main transport: previous, a centered and deliberately larger
   /// play/pause, next. The 10 second skips live in the notification only.
   Widget _buildTransportRow(Song song) {
@@ -1737,12 +1749,17 @@ class _PlayerScreenState extends State<PlayerScreen>
                       key: ValueKey(playing),
                     ),
                   ),
-                  // Futures passed as onPressed must not surface as
-                  // unhandled async errors; a locked DB or dead player
-                  // must not crash the tap path.
+                  // A locked DB or dead player must not crash the tap
+                  // path or surface as an unhandled async error: log
+                  // the failure and tell the user, like the seek paths.
                   onPressed: () {
                     HapticFeedback.lightImpact();
-                    _player.togglePlayPause().catchError((_) {});
+                    final messenger = ScaffoldMessenger.of(context);
+                    final failedText = l.dataFailedGeneric;
+                    _player.togglePlayPause().catchError((Object e) {
+                      _transportFailed(
+                          e, 'toggle', messenger, failedText);
+                    });
                   },
                 ),
               );
@@ -1754,7 +1771,13 @@ class _PlayerScreenState extends State<PlayerScreen>
             constraints: const BoxConstraints.tightFor(width: 56, height: 56),
             icon: const Icon(Icons.skip_next),
             tooltip: l.playerNext,
-            onPressed: () => _player.next().catchError((_) {}),
+            onPressed: () {
+              final messenger = ScaffoldMessenger.of(context);
+              final failedText = l.dataFailedGeneric;
+              _player.next().catchError((Object e) {
+                _transportFailed(e, 'next', messenger, failedText);
+              });
+            },
           ),
         ],
       ),

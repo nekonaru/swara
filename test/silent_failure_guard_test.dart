@@ -74,4 +74,19 @@ void main() {
         reason: 'the final slider seek is the user-visible one');
     expect(dragEnd.contains('catch (_) {}'), isFalse);
   });
+
+  test('player and mini player transport failures are visible', () {
+    final player = read('lib/screens/player_screen.dart');
+    final transport =
+        region(player, 'void _transportFailed(', '_buildSecondaryRow');
+    expect(transport.contains('dataFailedGeneric'), isTrue,
+        reason: 'a dead player tap must say so, not look ignored');
+    expect(transport.contains('debugPrint'), isTrue);
+    expect(transport.contains('catchError((_) {})'), isFalse);
+
+    final mini = read('lib/widgets/mini_player.dart');
+    expect(mini.contains('dataFailedGeneric'), isTrue,
+        reason: 'mini player transport buttons share the same feedback');
+    expect(mini.contains('catchError((_) {})'), isFalse);
+  });
 }
