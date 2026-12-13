@@ -192,33 +192,46 @@ class _MissingArtScreenState extends State<MissingArtScreen> {
     return Consumer<LibraryProvider>(
       builder: (context, lib, _) {
         final missing = _missing(lib);
+        final l = AppLocalizations.of(context)!;
+        final fetchLabel =
+            _fetchingAll ? '$_done/$_total' : l.artFetchAll;
+        // At a large text scale the icon plus label button alone can
+        // outgrow a narrow toolbar and crush the title, so it becomes
+        // icon-only with the label as its tooltip, like the collections
+        // sort bar flow.
+        final largeText =
+            MediaQuery.textScalerOf(context).scale(1.0) > 1.25;
+        // While a fetch runs this button becomes the stop control: the
+        // count keeps showing progress, and pressing it ends the run
+        // without losing what was already fetched.
+        final fetchAction = TextButton.icon(
+          onPressed: missing.isEmpty
+              ? null
+              : _fetchingAll
+                  ? _cancelFetch
+                  : () => _fetchAll(missing),
+          icon: _fetchingAll
+              ? (_cancelRequested
+                  ? const SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.stop, size: 18))
+              : const Icon(Icons.cloud_download_outlined, size: 18),
+          label: largeText
+              ? const SizedBox.shrink()
+              : Text(fetchLabel,
+                  maxLines: 1, overflow: TextOverflow.ellipsis),
+        );
         return Scaffold(
           appBar: AppBar(
-            title: Text(AppLocalizations.of(context)!.artMissingTitle),
+            title: Text(l.artMissingTitle,
+                maxLines: 1, overflow: TextOverflow.ellipsis),
             actions: [
-              // While a fetch runs this button becomes the stop control: the
-              // count keeps showing progress, and pressing it ends the run
-              // without losing what was already fetched.
-              TextButton.icon(
-                onPressed: missing.isEmpty
-                    ? null
-                    : _fetchingAll
-                        ? _cancelFetch
-                        : () => _fetchAll(missing),
-                icon: _fetchingAll
-                    ? (_cancelRequested
-                        ? const SizedBox(
-                            width: 16,
-                            height: 16,
-                            child:
-                                CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : const Icon(Icons.stop, size: 18))
-                    : const Icon(Icons.cloud_download_outlined, size: 18),
-                label: Text(_fetchingAll
-                    ? '$_done/$_total'
-                    : AppLocalizations.of(context)!.artFetchAll),
-              ),
+              largeText
+                  ? Tooltip(message: fetchLabel, child: fetchAction)
+                  : fetchAction,
             ],
             bottom: _fetchingAll && _total > 0
                 ? PreferredSize(

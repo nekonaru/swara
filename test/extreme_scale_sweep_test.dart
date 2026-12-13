@@ -5,6 +5,8 @@ import 'package:swara/l10n/gen/app_localizations.dart';
 import 'package:swara/models/song.dart';
 import 'package:swara/providers/library_provider.dart';
 import 'package:swara/screens/albums_screen.dart';
+import 'package:swara/screens/missing_art_screen.dart';
+import 'package:swara/screens/missing_lyrics_screen.dart';
 
 // Extreme-scale sweep (320dp wide, 2.3x text). Screens whose data comes
 // from an in-memory provider are pumped directly; screens that need
@@ -61,5 +63,17 @@ void main() {
     await pumpScaled(tester, withLibrary(const AlbumsScreen(), lib));
     expect(tester.takeException(), isNull);
     expect(find.byType(GridView), findsOneWidget);
+  });
+
+  testWidgets('missing art and lyrics bars fit at 2.3x on 320dp',
+      (tester) async {
+    final lib = LibraryProvider()
+      ..songs = [song(1, 'One'), song(2, 'Two')];
+    await pumpScaled(tester, withLibrary(const MissingArtScreen(), lib));
+    expect(tester.takeException(), isNull,
+        reason: 'missing art toolbar overflowed at 2.3x');
+    await pumpScaled(tester, withLibrary(const MissingLyricsScreen(), lib));
+    expect(tester.takeException(), isNull,
+        reason: 'missing lyrics toolbar overflowed at 2.3x');
   });
 }
