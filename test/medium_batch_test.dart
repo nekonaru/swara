@@ -96,7 +96,7 @@ void main() {
     test('dashboard hides songs from hidden folders', () {
       final dash = read('lib/screens/dashboard_screen.dart');
       final start = dash.indexOf('Future<void> _load');
-      final body = dash.substring(start, start + 4000);
+      final body = dash.substring(start, start + 7000);
       expect(body.contains('getExcludedFolders'), isTrue);
     });
 

@@ -85,4 +85,29 @@ void main() {
     expect(after.contains('_multiSelectMode = false'), isTrue,
         reason: 'zero surviving selections must exit multi-select');
   });
+
+  test('refresh keeps loaded lists mounted instead of flashing skeleton',
+      () {
+    final extras = read('lib/screens/extra_screens.dart');
+    // Both full-list screens: the reload must only enter the loading
+    // state when there is nothing loaded to show yet. Setting it
+    // unconditionally swapped the RefreshIndicator subtree for the
+    // skeleton on the first frame of every pull-to-refresh.
+    for (final regionText in <String>[
+      region(extras, 'class _RecentlyAddedScreenState',
+          'class MostPlayedScreen'),
+      region(extras, 'class _MostPlayedScreenState', 'Widget build'),
+    ]) {
+      expect(regionText.contains('if (_songs.isEmpty) setState'), isTrue,
+          reason: 'first load only may show the skeleton');
+    }
+
+    final dashboard = read('lib/screens/dashboard_screen.dart');
+    final load = region(dashboard,
+        'Future<void> _load({bool forceRefresh = false})', 'bool _isSameDay(');
+    expect(load.contains('_loading = !_loadedOnce'), isTrue,
+        reason: 'a reload must keep the loaded dashboard mounted');
+    // Both success paths (cache and fresh) mark the first load done.
+    expect('_loadedOnce = true'.allMatches(dashboard).length, 2);
+  });
 }

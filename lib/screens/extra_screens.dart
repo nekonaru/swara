@@ -2249,7 +2249,10 @@ class _RecentlyAddedScreenState extends State<RecentlyAddedScreen> {
   }
 
   Future<void> _load() async {
-    setState(() => _loading = true);
+    // Only the first load swaps in the skeleton. A pull-to-refresh keeps
+    // the loaded list (and its RefreshIndicator) mounted instead of
+    // flashing the skeleton over it, like the history list does.
+    if (_songs.isEmpty) setState(() => _loading = true);
     final lib = context.read<LibraryProvider>();
     try {
       // Full list, no artificial cap: the sliver list builds rows lazily.
@@ -2352,7 +2355,10 @@ class _MostPlayedScreenState extends State<MostPlayedScreen> {
   }
 
   Future<void> _load() async {
-    setState(() => _loading = true);
+    // Only the first load swaps in the skeleton. A pull-to-refresh keeps
+    // the loaded list (and its RefreshIndicator) mounted instead of
+    // flashing the skeleton over it, like the history list does.
+    if (_songs.isEmpty) setState(() => _loading = true);
     final lib = context.read<LibraryProvider>();
     try {
       // Full list, no artificial cap: the sliver list builds rows lazily.

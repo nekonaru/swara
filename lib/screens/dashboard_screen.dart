@@ -44,6 +44,10 @@ class DashboardScreenState extends State<DashboardScreen> {
   bool _fromCache = false;
   List<Song> _neverPlayed = [];
   bool _loading = true;
+  // True after the first successful load (cache or fresh). Reloads after
+  // that keep the loaded dashboard mounted instead of flashing the
+  // skeleton over it on every tab switch and pull-to-refresh.
+  bool _loadedOnce = false;
   String? _error;
 
   // Key for capturing the Yearly Recap card as an image.
@@ -247,6 +251,7 @@ class DashboardScreenState extends State<DashboardScreen> {
       final genre = map['topGenre'];
       _topGenreMonth = genre is String && genre.isNotEmpty ? genre : null;
       _fromCache = true;
+      _loadedOnce = true;
       _loading = false;
     });
   }
@@ -254,7 +259,10 @@ class DashboardScreenState extends State<DashboardScreen> {
   Future<void> _load({bool forceRefresh = false}) async {
     if (mounted) {
       setState(() {
-        _loading = true;
+        // Keep the loaded dashboard visible during a reload: swapping in
+        // the skeleton would drop the RefreshIndicator mid-spin and flash
+        // on every tab switch. Only the first load shows the skeleton.
+        _loading = !_loadedOnce;
         _error = null;
       });
     }
@@ -414,6 +422,7 @@ class DashboardScreenState extends State<DashboardScreen> {
         _hourly = hourly;
         _neverPlayed = neverPlayed;
         _fromCache = false;
+        _loadedOnce = true;
         _loading = false;
       });
     } catch (e) {
