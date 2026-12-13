@@ -73,6 +73,16 @@ void main() {
     expect(find.byType(Image), findsNothing);
   });
 
+  testWidgets('an emoji name shows the whole emoji, not a broken half',
+      (tester) async {
+    await pumpHeader(tester,
+        playlistId: 7104, name: '🎵Mix', songCount: 3);
+
+    expect(tester.takeException(), isNull);
+    expect(find.text('🎵'), findsOneWidget);
+    expect(find.byType(Image), findsNothing);
+  });
+
   testWidgets('an existing collage file is shown instead of the fallback',
       (tester) async {
     final artDir = Directory(p.join(tempDir.path, 'playlist_art'))

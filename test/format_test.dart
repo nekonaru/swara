@@ -70,6 +70,10 @@ void main() {
     test('returns CJK first char unchanged', () {
       expect(safeInitial('中文歌曲'), '中');
     });
+
+    test('returns a whole emoji, not a lone surrogate half', () {
+      expect(safeInitial('🎵song'), '🎵');
+    });
   });
 
   group('compareTitles sorts symbols before digits before latin before CJK', () {

@@ -64,7 +64,11 @@ bool isHiddenPath(String filePath, Set<String> excluded) {
 }
 
 /// First letter that is safe for avatar/A-Z - never throws RangeError.
-String safeInitial(String s) => s.isEmpty ? '#' : s[0].toUpperCase();
+/// Reads by rune, not by code unit: indexing [0] splits a surrogate
+/// pair, so a title starting with an emoji produced a lone surrogate
+/// that rendered as a replacement character.
+String safeInitial(String s) =>
+    s.isEmpty ? '#' : String.fromCharCode(s.runes.first).toUpperCase();
 String formatDuration(int ms) {
   final totalSeconds = (ms / 1000).round();
   final hours = totalSeconds ~/ 3600;

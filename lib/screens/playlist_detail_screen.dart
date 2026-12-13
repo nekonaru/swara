@@ -865,8 +865,11 @@ class _PlaylistHeaderArtState extends State<PlaylistHeaderArt> {
       cs.tertiaryContainer,
     ];
     final trimmed = widget.playlistName.trim();
-    final initial =
-        trimmed.isEmpty ? '?' : trimmed[0].toUpperCase();
+    // By rune, not code unit: a name starting with an emoji must not
+    // split its surrogate pair into a replacement character.
+    final initial = trimmed.isEmpty
+        ? '?'
+        : String.fromCharCode(trimmed.runes.first).toUpperCase();
     final fallback = Semantics(
       container: true,
       label: '${widget.playlistName} ${widget.songCount}',
