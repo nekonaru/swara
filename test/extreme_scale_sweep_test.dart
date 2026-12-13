@@ -9,6 +9,7 @@ import 'package:swara/models/song.dart';
 import 'package:swara/providers/library_provider.dart';
 import 'package:swara/screens/albums_screen.dart';
 import 'package:swara/screens/missing_art_screen.dart';
+import 'package:swara/screens/edit_lyrics_screen.dart';
 import 'package:swara/screens/history_screen.dart';
 import 'package:swara/screens/missing_lyrics_screen.dart';
 import 'package:swara/screens/spotify_export_screen.dart';
@@ -20,7 +21,8 @@ import 'package:swara/screens/spotify_export_screen.dart';
 // sqflite in initState or on load are pinned by source guards instead.
 void main() {
   Song song(int id, String title,
-          {String album = 'A Very Long Album Name For Testing'}) =>
+          {String album = 'A Very Long Album Name For Testing',
+          String? lyrics}) =>
       Song(
         id: id,
         filePath: '/music/$id.mp3',
@@ -28,6 +30,7 @@ void main() {
         artist: 'A Very Long Artist Name For Testing',
         album: album,
         durationMs: 213000,
+        lyrics: lyrics,
       );
 
   Future<void> pumpScaled(
@@ -89,6 +92,20 @@ void main() {
     await pumpScaled(tester, withLibrary(const MissingLyricsScreen(), lib));
     expect(tester.takeException(), isNull,
         reason: 'missing lyrics toolbar overflowed at 2.3x');
+  });
+
+  testWidgets('edit lyrics toolbar and title fit at 2.3x on 320dp',
+      (tester) async {
+    final lib = LibraryProvider();
+    final longTitle =
+        'A Very Long Song Title That Keeps Going And Going For Testing';
+    await pumpScaled(
+        tester,
+        withLibrary(
+            EditLyricsScreen(
+                song: song(1, longTitle, lyrics: 'line one\nline two')),
+            lib));
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('history error branch fits at 2.3x on a 320dp width',

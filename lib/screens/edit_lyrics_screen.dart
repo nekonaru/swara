@@ -299,7 +299,11 @@ class _EditLyricsScreenState extends State<EditLyricsScreen> {
     final l = AppLocalizations.of(context)!;
     return Scaffold(
       appBar: AppBar(
-        title: Text(l.editLyricsTitle(widget.song.title)),
+        // The song title is unbounded user data: at a large text scale
+        // it wrapped past the toolbar height and clipped, so it stays
+        // on one ellipsized line like the other detail screens.
+        title: Text(l.editLyricsTitle(widget.song.title),
+            maxLines: 1, overflow: TextOverflow.ellipsis),
         actions: [
           IconButton(icon: const Icon(Icons.check), tooltip: AppLocalizations.of(context)!.save, onPressed: _save),
         ],
@@ -308,6 +312,8 @@ class _EditLyricsScreenState extends State<EditLyricsScreen> {
         children: [
           Padding(
             padding: const EdgeInsets.all(12),
+            // Labels stay on one line: a wrapped two-line button at a
+            // large text scale would squeeze the editor below it.
             child: Wrap(
               spacing: 8,
               runSpacing: 8,
@@ -315,32 +321,32 @@ class _EditLyricsScreenState extends State<EditLyricsScreen> {
                 OutlinedButton.icon(
                   onPressed: _paste,
                   icon: const Icon(Icons.content_paste),
-                  label: Text(l.editLyricsPasteButton),
+                  label: Text(l.editLyricsPasteButton, maxLines: 1, overflow: TextOverflow.ellipsis),
                 ),
                 OutlinedButton.icon(
                   onPressed: _searchOnWeb,
                   icon: const Icon(Icons.search),
-                  label: Text(l.editLyricsSearchWeb),
+                  label: Text(l.editLyricsSearchWeb, maxLines: 1, overflow: TextOverflow.ellipsis),
                 ),
                 OutlinedButton.icon(
                   onPressed: _importLrc,
                   icon: const Icon(Icons.file_open_outlined),
-                  label: Text(l.editLyricsImportLrc),
+                  label: Text(l.editLyricsImportLrc, maxLines: 1, overflow: TextOverflow.ellipsis),
                 ),
                 OutlinedButton.icon(
                   onPressed: _shareLrc,
                   icon: const Icon(Icons.ios_share),
-                  label: Text(l.editLyricsShareLrc),
+                  label: Text(l.editLyricsShareLrc, maxLines: 1, overflow: TextOverflow.ellipsis),
                 ),
                 OutlinedButton.icon(
                   onPressed: _openTimelineEditor,
                   icon: const Icon(Icons.timeline),
-                  label: Text(V5.lrcTimeline),
+                  label: Text(V5.lrcTimeline, maxLines: 1, overflow: TextOverflow.ellipsis),
                 ),
                 OutlinedButton.icon(
                   onPressed: _clear,
                   icon: const Icon(Icons.close),
-                  label: Text(l.delete),
+                  label: Text(l.delete, maxLines: 1, overflow: TextOverflow.ellipsis),
                   style: OutlinedButton.styleFrom(foregroundColor: Theme.of(context).colorScheme.error),
                 ),
               ],
