@@ -564,9 +564,14 @@ Future<bool> _bootApp({
       // Load the saved loudness preference before the player attaches its
       // DSP effects to the first audio session.
       try {
-        await LoudnessService.instance.load();
-        await AudioEnhancementsService.instance.load();
-        await ReplayGainService.instance.load();
+        // Three independent preference reads: run them together instead
+        // of serializing one behind the next. Each load() already
+        // swallows its own failure, so none can cancel the others.
+        await Future.wait<void>([
+          LoudnessService.instance.load(),
+          AudioEnhancementsService.instance.load(),
+          ReplayGainService.instance.load(),
+        ]);
       } catch (e) {
         debugPrint('Loudness load failed: $e');
       }

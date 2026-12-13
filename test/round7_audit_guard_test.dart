@@ -133,4 +133,22 @@ void main() {
     expect(dispose, greaterThan(encode),
         reason: 'the GPU image must be freed once the PNG bytes exist');
   });
+
+  test('boot loads the three audio preferences in parallel', () {
+    final main = read('lib/main.dart');
+    final boot = region(main, 'Load the saved loudness preference',
+        'Folder and genre EQ profiles');
+    // The three loads are independent preference reads (each already
+    // swallows its own failure), so awaiting them one after another
+    // only serialized work the boot Future.wait was meant to overlap.
+    final wait = boot.indexOf('Future.wait<void>');
+    expect(wait, greaterThanOrEqualTo(0));
+    for (final load in const <String>[
+      'LoudnessService.instance.load()',
+      'AudioEnhancementsService.instance.load()',
+      'ReplayGainService.instance.load()',
+    ]) {
+      expect(boot.indexOf(load), greaterThan(wait), reason: load);
+    }
+  });
 }
