@@ -1106,46 +1106,15 @@ class DashboardScreenState extends State<DashboardScreen> {
         Text(l.dashboardActiveDays(activeDays),
             style: TextStyle(fontSize: 13, color: Theme.of(context).colorScheme.onSurfaceVariant)),
         const SizedBox(height: 12),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: days.map((d) {
-            final ms = _daily[d] ?? 0;
-            final isToday = _isSameDay(d, now);
-            final hasData = ms > 0;
-            return Column(
-              children: [
-                Container(
-                  width: 32,
-                  height: 32,
-                  decoration: BoxDecoration(
-                    color: hasData
-                        ? Theme.of(context).colorScheme.primary
-                        : Theme.of(context).colorScheme.surfaceContainerHigh,
-                    shape: BoxShape.circle,
-                    border: isToday
-                        ? Border.all(
-                            color: Theme.of(context).colorScheme.primary,
-                            width: 2)
-                        : null,
-                  ),
-                  child: Center(
-                    child: hasData
-                        ? Icon(Icons.headphones,
-                            size: 14,
-                            color: Theme.of(context).colorScheme.onPrimary)
-                        : null,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(dayNames[d.weekday % 7],
-                    style: TextStyle(
-                        fontSize: 10,
-                        color: isToday
-                            ? Theme.of(context).colorScheme.primary
-                            : Theme.of(context).colorScheme.onSurfaceVariant)),
-              ],
-            );
-          }).toList(),
+        WeekActivityRow(
+          days: [
+            for (final d in days)
+              (
+                label: dayNames[d.weekday % 7],
+                hasData: (_daily[d] ?? 0) > 0,
+                isToday: _isSameDay(d, now),
+              ),
+          ],
         ),
       ],
     );
@@ -1303,6 +1272,66 @@ class DashboardScreenState extends State<DashboardScreen> {
               ),
           ],
         ),
+      ],
+    );
+  }
+}
+
+/// One day in the week activity row. Extracted from the dashboard state so
+/// the row layout can be pumped in a widget test without a database.
+typedef WeekActivityDay = ({String label, bool hasData, bool isToday});
+
+/// Seven day columns, each with an equal share of the width. Labels
+/// ellipsize inside their column, so the row cannot overflow at any text
+/// scale, matching the bar chart labels above it.
+class WeekActivityRow extends StatelessWidget {
+  final List<WeekActivityDay> days;
+  const WeekActivityRow({super.key, required this.days});
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return Row(
+      children: [
+        for (final day in days)
+          Expanded(
+            child: Column(
+              children: [
+                Container(
+                  width: 32,
+                  height: 32,
+                  decoration: BoxDecoration(
+                    color: day.hasData
+                        ? cs.primary
+                        : cs.surfaceContainerHigh,
+                    shape: BoxShape.circle,
+                    border: day.isToday
+                        ? Border.all(color: cs.primary, width: 2)
+                        : null,
+                  ),
+                  child: Center(
+                    child: day.hasData
+                        ? Icon(Icons.headphones,
+                            size: 14, color: cs.onPrimary)
+                        : null,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  day.label,
+                  textAlign: TextAlign.center,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 10,
+                    color: day.isToday
+                        ? cs.primary
+                        : cs.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+          ),
       ],
     );
   }
