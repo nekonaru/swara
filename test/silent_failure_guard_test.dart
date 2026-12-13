@@ -89,4 +89,13 @@ void main() {
         reason: 'mini player transport buttons share the same feedback');
     expect(mini.contains('catchError((_) {})'), isFalse);
   });
+
+  test('tab config save failure is visible', () {
+    final home = read('lib/screens/home_screen.dart');
+    final apply = region(home, 'void _showTabSettings()', 'void _openSearch()');
+    expect(apply.contains('dataFailedGeneric'), isTrue,
+        reason: 'tabs must not silently revert on the next launch');
+    expect(apply.contains('debugPrint'), isTrue);
+    expect(apply.contains('catchError((Object _) {})'), isFalse);
+  });
 }

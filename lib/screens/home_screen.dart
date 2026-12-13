@@ -348,7 +348,19 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
         initialDefs: _allTabDefs.map((t) => t.copy()).toList(),
         onApply: (newDefs) {
           _rebuildTabController(newDefs);
-          _saveTabConfig().catchError((Object _) {});
+          // The sheet closes on apply, so a failed save must say so
+          // here instead of letting the tabs silently revert on the
+          // next launch.
+          _saveTabConfig().catchError((Object e) {
+            debugPrint('Tab config save failed: $e');
+            if (!mounted) return;
+            ScaffoldMessenger.of(context)
+              ..hideCurrentSnackBar()
+              ..showSnackBar(SnackBar(
+                  duration: const Duration(seconds: 2),
+                  content: Text(
+                      AppLocalizations.of(context)!.dataFailedGeneric)));
+          });
         },
       ),
     );
