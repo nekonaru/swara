@@ -65,11 +65,19 @@ class _CollectionsScreenState extends State<CollectionsScreen> {
   int _dupCountVersion = -1;
   bool _dupCountLoading = false;
 
-  // Bumped when a collage build finishes, or when the user returns from
-  // the detail screen where the cover may have changed, so each tile
-  // re-resolves its art instead of keeping the lookup captured before
-  // the art existed.
-  int _artRevision = 0;
+  // Per-playlist art revision, bumped when that playlist's collage build
+  // finishes, or when the user returns from its detail screen where the
+  // cover may have changed, so its tile re-resolves its art instead of
+  // keeping the lookup captured before the art existed. A single shared
+  // counter made every finished build (and every detail visit) force a
+  // disk re-resolve on every tile on screen.
+  final Map<int, int> _artRevisions = <int, int>{};
+
+  void _bumpArtRevision(int playlistId) {
+    if (!mounted) return;
+    setState(() =>
+        _artRevisions[playlistId] = (_artRevisions[playlistId] ?? 0) + 1);
+  }
 
   int _duplicateCountFor(LibraryProvider lib) {
     if (_dupCountVersion != lib.songsVersion && !_dupCountLoading) {
@@ -231,9 +239,10 @@ class _CollectionsScreenState extends State<CollectionsScreen> {
       try {
         final songs = await prov.songsIn(playlistId);
         await PlaylistArtService.buildPlaylistArt(playlistId, songs);
-        // Bump the revision so tiles re-resolve their art instead of
-        // keeping the future captured before the collage existed.
-        if (mounted) setState(() => _artRevision++);
+        // Bump this playlist's revision so its tile re-resolves its art
+        // instead of keeping the future captured before the collage
+        // existed.
+        _bumpArtRevision(playlistId);
       } catch (_) {
         // Keep the fallback icon on any failure.
       }
@@ -801,7 +810,7 @@ class _CollectionsScreenState extends State<CollectionsScreen> {
         leading: PlaylistTileArt(
           playlistId: p['id'] as int,
           isAuto: isAuto,
-          revision: _artRevision,
+          revision: _artRevisions[p['id'] as int] ?? 0,
         ),
         title: Text(name,
             maxLines: 1,
@@ -888,10 +897,11 @@ class _CollectionsScreenState extends State<CollectionsScreen> {
             PlaylistDetailScreen(playlistId: p['id'], playlistName: name),
           );
           // The cover may have changed in the detail screen, which
-          // resolves its art independently of these tiles. Bump the
-          // revision so tiles re-resolve on return; PlaylistArtService
-          // still decides, so a chosen cover keeps winning.
-          if (mounted) setState(() => _artRevision++);
+          // resolves its art independently of this tile. Bump this
+          // playlist's revision so its tile re-resolves on return;
+          // PlaylistArtService still decides, so a chosen cover keeps
+          // winning.
+          _bumpArtRevision(p['id'] as int);
         },
       ),
     );

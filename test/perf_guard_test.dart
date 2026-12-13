@@ -192,6 +192,19 @@ void main() {
       expect(state.contains('if (mounted) setState(() {});'), isFalse);
     });
 
+    test('collection tile art revisions are scoped per playlist', () {
+      final collections = read('lib/screens/collections_screen.dart');
+      expect(collections.contains('Map<int, int> _artRevisions'), isTrue,
+          reason: 'one shared art revision forced every tile to '
+              're-resolve art from disk whenever any single build '
+              'finished');
+      expect(collections.contains('_artRevisions[playlistId]'), isTrue);
+      expect(collections.contains('revision: _artRevisions['), isTrue,
+          reason: 'each tile must read only its own playlist revision');
+      expect(collections.contains('_artRevision++'), isFalse);
+      expect(collections.contains('int _artRevision = 0'), isFalse);
+    });
+
     test('a single row patch keeps the id index valid', () {
       final provider = read('lib/providers/library_provider.dart');
       final helper = provider.substring(
