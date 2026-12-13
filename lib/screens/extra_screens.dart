@@ -1033,7 +1033,20 @@ class _FolderSongsScreenState extends State<_FolderSongsScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(widget.folderName),
+        // Expanded (a Flexible) with a one-line ellipsized title: a long
+        // folder name shrinks instead of pushing the sort and scan actions
+        // out at large text scales.
+        title: Row(
+          children: [
+            Expanded(
+              child: Text(
+                widget.folderName,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ],
+        ),
         actions: [
           PopupMenuButton<_SongSortOption>(
             icon: Row(
