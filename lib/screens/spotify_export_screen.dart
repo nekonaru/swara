@@ -212,15 +212,9 @@ class _SpotifyExportScreenState extends State<SpotifyExportScreen> {
                     ),
                   ),
                   const SizedBox(height: 8),
-                  Row(
-                    children: [
-                      const Text('Redirect URI: '),
-                      const Expanded(
-                        child: Text(SpotifyService.redirectUri,
-                            style: TextStyle(
-                                fontFamily: 'monospace', fontSize: 12)),
-                      ),
-                      IconButton(
+                  LayoutBuilder(
+                    builder: (context, constraints) {
+                      final copyButton = IconButton(
                         icon: const Icon(Icons.copy, size: 18),
                         tooltip: V8.spotifyCopyRedirect,
                         onPressed: () async {
@@ -232,8 +226,35 @@ class _SpotifyExportScreenState extends State<SpotifyExportScreen> {
                             ..hideCurrentSnackBar()
                             ..showSnackBar(SnackBar(content: Text(V8.spotifyCopied)));
                         },
-                      ),
-                    ],
+                      );
+                      const uriText = Text(SpotifyService.redirectUri,
+                          style: TextStyle(
+                              fontFamily: 'monospace', fontSize: 12));
+                      // At a large text scale the label, the unbreakable
+                      // URI token and the copy button outgrow the card:
+                      // flow them onto stacked rows instead (same idiom
+                      // as the collections sort bar).
+                      if (MediaQuery.textScalerOf(context).scale(1.0) >
+                          1.25) {
+                        return Wrap(
+                          spacing: 4,
+                          runSpacing: 4,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            const Text('Redirect URI: '),
+                            uriText,
+                            copyButton,
+                          ],
+                        );
+                      }
+                      return Row(
+                        children: [
+                          const Text('Redirect URI: '),
+                          const Expanded(child: uriText),
+                          copyButton,
+                        ],
+                      );
+                    },
                   ),
                   Text(V8.spotifyRedirectHint,
                       style: Theme.of(context).textTheme.bodySmall),
@@ -241,33 +262,47 @@ class _SpotifyExportScreenState extends State<SpotifyExportScreen> {
                   Text(V8.spotifyDevHint,
                       style: Theme.of(context).textTheme.bodySmall),
                   const SizedBox(height: 8),
-                  Row(
-                    children: [
-                      if (_spotify.isLoggedIn)
-                        OutlinedButton.icon(
-                          onPressed: () {
-                            _spotify.logout();
-                            setState(() {});
-                          },
-                          icon: const Icon(Icons.logout),
-                          label: Text(V8.spotifyLogout),
-                        )
-                      else
-                        FilledButton.icon(
-                          onPressed: _login,
-                          icon: const Icon(Icons.login),
-                          label: Text(V8.spotifyLogin),
-                        ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Text(
-                          _spotify.isLoggedIn
-                              ? V8.spotifyLoggedIn
-                              : V8.spotifyNotLoggedIn,
-                          style: Theme.of(context).textTheme.bodySmall,
-                        ),
-                      ),
-                    ],
+                  LayoutBuilder(
+                    builder: (context, constraints) {
+                      final loginButton = _spotify.isLoggedIn
+                          ? OutlinedButton.icon(
+                              onPressed: () {
+                                _spotify.logout();
+                                setState(() {});
+                              },
+                              icon: const Icon(Icons.logout),
+                              label: Text(V8.spotifyLogout),
+                            )
+                          : FilledButton.icon(
+                              onPressed: _login,
+                              icon: const Icon(Icons.login),
+                              label: Text(V8.spotifyLogin),
+                            );
+                      final statusText = Text(
+                        _spotify.isLoggedIn
+                            ? V8.spotifyLoggedIn
+                            : V8.spotifyNotLoggedIn,
+                        style: Theme.of(context).textTheme.bodySmall,
+                      );
+                      // Same large-text flow as the redirect row above:
+                      // the button plus status no longer fit one row.
+                      if (MediaQuery.textScalerOf(context).scale(1.0) >
+                          1.25) {
+                        return Wrap(
+                          spacing: 12,
+                          runSpacing: 8,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [loginButton, statusText],
+                        );
+                      }
+                      return Row(
+                        children: [
+                          loginButton,
+                          const SizedBox(width: 12),
+                          Expanded(child: statusText),
+                        ],
+                      );
+                    },
                   ),
                 ],
               ),

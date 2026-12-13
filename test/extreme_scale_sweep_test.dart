@@ -3,12 +3,14 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:swara/l10n/gen/app_localizations.dart';
 import 'package:swara/models/song.dart';
 import 'package:swara/providers/library_provider.dart';
 import 'package:swara/screens/albums_screen.dart';
 import 'package:swara/screens/missing_art_screen.dart';
 import 'package:swara/screens/missing_lyrics_screen.dart';
+import 'package:swara/screens/spotify_export_screen.dart';
 // LabelManagerScreen loads labels from sqflite in initState, so it
 // cannot be pumped in a widget test. Its title guard is source based.
 
@@ -79,6 +81,14 @@ void main() {
     await pumpScaled(tester, withLibrary(const MissingLyricsScreen(), lib));
     expect(tester.takeException(), isNull,
         reason: 'missing lyrics toolbar overflowed at 2.3x');
+  });
+
+  testWidgets('spotify export rows fit at 2.3x on a 320dp width',
+      (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    await pumpScaled(
+        tester, SpotifyExportScreen(songs: [song(1, 'One'), song(2, 'Two')]));
+    expect(tester.takeException(), isNull);
   });
 
   test('label manager rows ellipsize the label beside four buttons', () {
