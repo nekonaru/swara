@@ -1,0 +1,65 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:provider/provider.dart';
+import 'package:swara/l10n/gen/app_localizations.dart';
+import 'package:swara/models/song.dart';
+import 'package:swara/providers/library_provider.dart';
+import 'package:swara/screens/albums_screen.dart';
+
+// Extreme-scale sweep (320dp wide, 2.3x text). Screens whose data comes
+// from an in-memory provider are pumped directly; screens that need
+// sqflite in initState or on load are pinned by source guards instead.
+void main() {
+  Song song(int id, String title,
+          {String album = 'A Very Long Album Name For Testing'}) =>
+      Song(
+        id: id,
+        filePath: '/music/$id.mp3',
+        title: title,
+        artist: 'A Very Long Artist Name For Testing',
+        album: album,
+        durationMs: 213000,
+      );
+
+  Future<void> pumpScaled(
+    WidgetTester tester,
+    Widget home, {
+    Size size = const Size(320, 640),
+  }) async {
+    tester.view.physicalSize = size;
+    tester.view.devicePixelRatio = 1;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+    await tester.pumpWidget(
+      MaterialApp(
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context)
+              .copyWith(textScaler: const TextScaler.linear(2.3)),
+          child: child!,
+        ),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: home,
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+  }
+
+  Widget withLibrary(Widget home, LibraryProvider lib) =>
+      ChangeNotifierProvider<LibraryProvider>.value(value: lib, child: home);
+
+  testWidgets('albums header fits at 2.3x on a 320dp width', (tester) async {
+    final lib = LibraryProvider()
+      ..songs = [
+        song(1, 'One'),
+        song(2, 'Two'),
+        song(3, 'Three', album: 'Second Album With A Rather Long Name'),
+      ];
+    await pumpScaled(tester, withLibrary(const AlbumsScreen(), lib));
+    expect(tester.takeException(), isNull);
+    expect(find.byType(GridView), findsOneWidget);
+  });
+}

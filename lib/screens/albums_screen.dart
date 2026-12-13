@@ -189,22 +189,39 @@ class _AlbumsScreenState extends State<AlbumsScreen> {
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 10, 8, 6),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(l.albumsCount(albums.length),
-                      style:
-                          TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurfaceVariant)),
-                ),
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final countText = Text(l.albumsCount(albums.length),
+                    style: TextStyle(
+                        fontSize: 12,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant));
                 // Play all and shuffle the whole album list.
-                buildGroupPlayActions(context, _queue),
-                const SizedBox(width: 4),
+                final playActions = buildGroupPlayActions(context, _queue);
                 // Shared ripple chip, same label as before.
-                SortChip(
+                final sortChip = SortChip(
                   label: _sortChipLabel(l),
                   onTap: _showSortMenu,
-                ),
-              ],
+                );
+                // At a large text scale the count, the two play buttons
+                // and the chip no longer fit one row on a narrow phone:
+                // flow them onto stacked rows instead of overflowing.
+                if (MediaQuery.textScalerOf(context).scale(1.0) > 1.25) {
+                  return Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [countText, playActions, sortChip],
+                  );
+                }
+                return Row(
+                  children: [
+                    Expanded(child: countText),
+                    playActions,
+                    const SizedBox(width: 4),
+                    sortChip,
+                  ],
+                );
+              },
             ),
           ),
           const Divider(height: 1),
