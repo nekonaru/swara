@@ -110,4 +110,27 @@ void main() {
     // Both success paths (cache and fresh) mark the first load done.
     expect('_loadedOnce = true'.allMatches(dashboard).length, 2);
   });
+
+  test('dashboard genre legend grows with text instead of overflowing', () {
+    final dashboard = read('lib/screens/dashboard_screen.dart');
+    final genre = region(dashboard, 'Widget _buildGenreList()',
+        'Widget _buildWeekActivity()');
+    // Six legend rows inside a fixed 128 dp box overflow as soon as the
+    // text scale passes about 1.3x. The box must be a minimum height so
+    // the row grows with its legend.
+    expect(genre.contains('minHeight: 128'), isTrue);
+    expect(genre.contains('height: 128,'), isFalse,
+        reason: 'a fixed height clips the legend at large text scales');
+  });
+
+  test('yearly recap capture releases its image', () {
+    final dashboard = read('lib/screens/dashboard_screen.dart');
+    final share = region(dashboard, 'Future<void> _shareRecapAsImage()',
+        'bool get _hasAnyData');
+    final encode = share.indexOf('toByteData');
+    final dispose = share.indexOf('image.dispose()');
+    expect(encode, greaterThanOrEqualTo(0));
+    expect(dispose, greaterThan(encode),
+        reason: 'the GPU image must be freed once the PNG bytes exist');
+  });
 }

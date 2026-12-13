@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 import '../utils/row_layout.dart';
 import 'dart:io';
 import 'dart:math' as math;
@@ -444,8 +445,14 @@ class DashboardScreenState extends State<DashboardScreen> {
       final object = _recapKey.currentContext?.findRenderObject();
       if (object == null || object is! RenderRepaintBoundary) return;
       final image = await object.toImage(pixelRatio: 3);
-      final byteData =
-          await image.toByteData(format: ui.ImageByteFormat.png);
+      ByteData? byteData;
+      try {
+        byteData = await image.toByteData(format: ui.ImageByteFormat.png);
+      } finally {
+        // The encoded bytes are an independent copy, so the GPU image
+        // is released as soon as they exist.
+        image.dispose();
+      }
       if (byteData == null) return;
       final dir = await getTemporaryDirectory();
       final file = File('${dir.path}/yearly_recap.png');
@@ -986,8 +993,10 @@ class DashboardScreenState extends State<DashboardScreen> {
     return Column(
       children: [
         RepaintBoundary(
-          child: SizedBox(
-            height: 128,
+          // Minimum height, not fixed: six legend rows at a large text
+          // scale outgrow 128 dp and a fixed height overflows them.
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 128),
             child: Row(
               children: [
                 CustomPaint(
