@@ -41,7 +41,27 @@ class PlaylistArtService {
     _docsPath = path;
     _builtFingerprints.clear();
     _existingArtCache.clear();
+    _inFlightBuilds.clear();
+    _inFlightByPlaylist.clear();
+    debugComposeCount = 0;
   }
+
+  /// Test hook: how many collages actually reached the compose isolate
+  /// since the last [debugSetDocsPath] reset. Two concurrent builds for
+  /// the same playlist and songs must compose once, not twice.
+  @visibleForTesting
+  static int debugComposeCount = 0;
+
+  // Builds currently running, by playlist and content fingerprint, and
+  // the latest build per playlist. The collections screen schedules a
+  // rebuild for every smart playlist on a library change while the
+  // detail screen schedules the same playlist again when it opens, and
+  // without this both compose the same collage in two isolates and
+  // rename over each other.
+  static final Map<String, Future<File?>> _inFlightBuilds =
+      <String, Future<File?>>{};
+  static final Map<int, Future<File?>> _inFlightByPlaylist =
+      <int, Future<File?>>{};
 
   /// Stable fingerprint of the songs and the covers they contribute.
   static String fingerprintOf(List<Song> songs) {
@@ -94,6 +114,21 @@ class PlaylistArtService {
       return _existingArtCache[playlistId];
     }
     try {
+      // A forced re-resolve is usually the caller reacting to a finished
+      // build. If that build is still running (the user backed out of the
+      // detail screen before its collage compose finished), wait for it
+      // instead of caching the stale pre-build answer: nothing would
+      // bump the caller again when the build lands.
+      if (forceRefresh) {
+        final running = _inFlightByPlaylist[playlistId];
+        if (running != null) {
+          try {
+            await running;
+          } catch (_) {
+            // Builds never throw; resolve from disk either way.
+          }
+        }
+      }
       final dir = await _artDir();
       if (dir == null) return null;
       // A chosen cover always wins over the generated collage.
@@ -115,7 +150,28 @@ class PlaylistArtService {
   // Build (or reuse) the collage for [playlistId] from [songs].
   // Returns the art file, or null when there is nothing to show
   // or any step fails. Never throws.
+  //
+  // Concurrent calls for the same playlist and the same songs share one
+  // build: the collections auto-sync and an opened detail screen used
+  // to compose the identical collage twice in parallel isolates.
   static Future<File?> buildPlaylistArt(
+      int playlistId, List<Song> songs) {
+    final key = '$playlistId:${fingerprintOf(songs)}';
+    final running = _inFlightBuilds[key];
+    if (running != null) return running;
+    late final Future<File?> future;
+    future = _buildPlaylistArt(playlistId, songs).whenComplete(() {
+      _inFlightBuilds.remove(key);
+      if (identical(_inFlightByPlaylist[playlistId], future)) {
+        _inFlightByPlaylist.remove(playlistId);
+      }
+    });
+    _inFlightBuilds[key] = future;
+    _inFlightByPlaylist[playlistId] = future;
+    return future;
+  }
+
+  static Future<File?> _buildPlaylistArt(
       int playlistId, List<Song> songs) async {
     try {
       final dir = await _artDir();
@@ -185,6 +241,7 @@ class PlaylistArtService {
       // Compose off the UI isolate: decoding a full resolution cover is the
       // expensive part and it must never block a frame.
       final sourcePaths = sourceFiles.take(maxSources).toList();
+      debugComposeCount++;
       final Uint8List? jpg = await Isolate.run(() => _compose(sourcePaths));
       if (jpg == null || jpg.isEmpty) return null;
       // Write through a temp file and rename, so a kill in the middle of the
