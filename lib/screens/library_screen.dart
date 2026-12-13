@@ -828,14 +828,19 @@ class _LibraryScreenState extends State<LibraryScreen> {
                 label: _sortLabel(context, lib.sortOption),
                 onTap: () => _showSortMenu(context, lib),
               ),
-              const Spacer(),
-              Text(
-                l.librarySongCountDuration(
-                    lib.totalCount,
-                    formatDurationLong(lib.totalDurationMs,
-                        indonesian:
-                            LanguageProvider.instance.isIndonesian)),
-                style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurfaceVariant),
+              // Expanded, not Spacer + Text: at large text scales the
+              // count must be able to wrap inside the space the sort
+              // chip and scan button leave, instead of overflowing.
+              Expanded(
+                child: Text(
+                  l.librarySongCountDuration(
+                      lib.totalCount,
+                      formatDurationLong(lib.totalDurationMs,
+                          indonesian:
+                              LanguageProvider.instance.isIndonesian)),
+                  textAlign: TextAlign.end,
+                  style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurfaceVariant),
+                ),
               ),
               // While a metadata scan runs the refresh icon turns into a stop
               // button, so the scan started here can also be ended here.

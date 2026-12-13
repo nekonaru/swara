@@ -1812,13 +1812,18 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                     label: _sortLabel(_sortOption),
                     onTap: () => _showSortMenu(context),
                   ),
-                  const Spacer(),
-                  Text(AppLocalizations.of(context)!
-                      .librarySongCountDuration(
-                          favs.length, formatDurationLong(totalMs,
-                            indonesian:
-                                LanguageProvider.instance.isIndonesian)),
-                      style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurfaceVariant)),
+                  // Expanded, not Spacer + Text: at large text scales
+                  // the count wraps in the leftover space instead of
+                  // overflowing the row (albums header does the same).
+                  Expanded(
+                    child: Text(AppLocalizations.of(context)!
+                        .librarySongCountDuration(
+                            favs.length, formatDurationLong(totalMs,
+                              indonesian:
+                                  LanguageProvider.instance.isIndonesian)),
+                        textAlign: TextAlign.end,
+                        style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurfaceVariant)),
+                  ),
                 ],
               ),
             ),

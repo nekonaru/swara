@@ -223,6 +223,23 @@ void main() {
       }
     });
 
+    test('library sort headers let the count wrap at large text', () {
+      // Chip + count + scan button in one Row overflowed at 2x text on
+      // a 320dp phone while the albums header already used Expanded for
+      // its count. The count takes the leftover space and wraps.
+      final library = read('lib/screens/library_screen.dart');
+      final header = library.substring(
+          library.indexOf('Widget _buildSortHeader('),
+          library.indexOf('// Play buttons'));
+      expect(header.contains('Expanded('), isTrue);
+      expect(header.contains('textAlign: TextAlign.end'), isTrue);
+      final extra = read('lib/screens/extra_screens.dart');
+      final favHeader = extra.substring(
+          extra.indexOf('// Sort + total row'),
+          extra.indexOf('// Sort + total row') + 1200);
+      expect(favHeader.contains('textAlign: TextAlign.end'), isTrue);
+    });
+
     test('collections header and sort bar survive 2x text at 320dp', () {
       final collections = read('lib/screens/collections_screen.dart');
       // The quick cards fixed their cell height from the width alone,
