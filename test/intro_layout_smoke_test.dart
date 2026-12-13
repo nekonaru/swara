@@ -36,6 +36,37 @@ void main() {
     }
   });
 
+  testWidgets('splash loader stays below the wordmark at 2.3x',
+      (tester) async {
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+    // Animations disabled so the rects measure layout, not the entrance
+    // slide transform. The static loader branch is the same widget tree
+    // position as the animated one.
+    await tester.pumpWidget(MaterialApp(
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(context).copyWith(
+          textScaler: const TextScaler.linear(2.3),
+          disableAnimations: true,
+        ),
+        child: child!,
+      ),
+      home: const SplashScreen(),
+    ));
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+    final wordRect = tester.getRect(find.text('Swara'));
+    final loaderRect =
+        tester.getRect(find.byKey(const ValueKey('splash_loader_static')));
+    expect(loaderRect.top, greaterThanOrEqualTo(wordRect.bottom),
+        reason: 'loader at ${loaderRect.top} overlaps wordmark '
+            'ending at ${wordRect.bottom}');
+  });
+
   testWidgets('onboarding pages do not overflow on a small screen',
       (tester) async {
     await pumpAt(tester, textScale: 2.0, size: const Size(320, 480));

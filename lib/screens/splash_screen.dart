@@ -83,7 +83,6 @@ class _SplashScreenState extends State<SplashScreen>
             final mid = constraints.maxHeight / 2;
             final markTop = mid - _markSide / 2;
             final wordTop = mid + _markSide / 2 + 20;
-            final loaderTop = wordTop + 38 + 30;
             return Stack(
               fit: StackFit.expand,
               children: [
@@ -112,52 +111,53 @@ class _SplashScreenState extends State<SplashScreen>
                     ),
                   ),
                 ),
+                // Wordmark and loader sit in normal flow: the loader follows
+                // the measured wordmark instead of a fixed offset from it,
+                // so a large text scale cannot push the wordmark into the
+                // loader.
                 Positioned(
                   top: wordTop,
                   left: 0,
                   right: 0,
-                  child: Center(
-                    child: FadeTransition(
-                      opacity: _wordFade,
-                      child: SlideTransition(
-                        position: reduceMotion
-                            ? const AlwaysStoppedAnimation(Offset.zero)
-                            : Tween<Offset>(
-                                begin: const Offset(0, 10),
-                                end: Offset.zero,
-                              ).animate(_wordRise),
-                        child: const Text(
-                          'Swara',
-                          style: TextStyle(
-                            fontSize: 30,
-                            fontWeight: FontWeight.bold,
-                            color: _kOffWhite,
-                            letterSpacing: 0.4,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      FadeTransition(
+                        opacity: _wordFade,
+                        child: SlideTransition(
+                          position: reduceMotion
+                              ? const AlwaysStoppedAnimation(Offset.zero)
+                              : Tween<Offset>(
+                                  begin: const Offset(0, 10),
+                                  end: Offset.zero,
+                                ).animate(_wordRise),
+                          child: const Text(
+                            'Swara',
+                            style: TextStyle(
+                              fontSize: 30,
+                              fontWeight: FontWeight.bold,
+                              color: _kOffWhite,
+                              letterSpacing: 0.4,
+                            ),
                           ),
                         ),
                       ),
-                    ),
-                  ),
-                ),
-                Positioned(
-                  top: loaderTop,
-                  left: 0,
-                  right: 0,
-                  child: Center(
-                    child: FadeTransition(
-                      opacity: _loaderFade,
-                      child: reduceMotion
-                          ? Container(
-                              key: const ValueKey('splash_loader_static'),
-                              width: 72,
-                              height: 3,
-                              decoration: BoxDecoration(
-                                color: _kAccent,
-                                borderRadius: BorderRadius.circular(2),
-                              ),
-                            )
-                          : const _EqualizerLoader(),
-                    ),
+                      const SizedBox(height: 30),
+                      FadeTransition(
+                        opacity: _loaderFade,
+                        child: reduceMotion
+                            ? Container(
+                                key: const ValueKey('splash_loader_static'),
+                                width: 72,
+                                height: 3,
+                                decoration: BoxDecoration(
+                                  color: _kAccent,
+                                  borderRadius: BorderRadius.circular(2),
+                                ),
+                              )
+                            : const _EqualizerLoader(),
+                      ),
+                    ],
                   ),
                 ),
               ],
