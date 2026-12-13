@@ -7,11 +7,18 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:swara/l10n/gen/app_localizations.dart';
 import 'package:swara/models/song.dart';
 import 'package:swara/providers/library_provider.dart';
+import 'package:swara/providers/language_provider.dart';
+import 'package:swara/providers/playlist_provider.dart';
+import 'package:swara/providers/theme_provider.dart';
 import 'package:swara/screens/albums_screen.dart';
+import 'package:swara/screens/bulk_edit_screen.dart';
+import 'package:swara/screens/edit_metadata_screen.dart';
 import 'package:swara/screens/missing_art_screen.dart';
 import 'package:swara/screens/edit_lyrics_screen.dart';
 import 'package:swara/screens/history_screen.dart';
 import 'package:swara/screens/missing_lyrics_screen.dart';
+import 'package:swara/screens/onboarding_screen.dart';
+import 'package:swara/screens/settings_screen.dart';
 import 'package:swara/screens/spotify_export_screen.dart';
 // LabelManagerScreen loads labels from sqflite in initState, so it
 // cannot be pumped in a widget test. Its title guard is source based.
@@ -135,5 +142,64 @@ void main() {
     final window = source.substring(at, at + 160);
     expect(window.contains('maxLines: 1'), isTrue);
     expect(window.contains('TextOverflow.ellipsis'), isTrue);
+  });
+
+  // The screens below already fit at 2.3x (verified by pumping during
+  // the sweep); these guards keep them that way.
+
+  testWidgets('bulk edit and metadata forms fit at 2.3x on 320dp',
+      (tester) async {
+    final lib = LibraryProvider();
+    await pumpScaled(
+        tester,
+        withLibrary(
+            BulkEditScreen(songs: [song(1, 'One'), song(2, 'Two')]), lib));
+    expect(tester.takeException(), isNull, reason: 'bulk edit overflowed');
+    await pumpScaled(
+        tester, withLibrary(EditMetadataScreen(song: song(1, 'One')), lib));
+    expect(tester.takeException(), isNull, reason: 'metadata overflowed');
+    await tester.drag(find.byType(ListView), const Offset(0, -600));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(tester.takeException(), isNull,
+        reason: 'metadata form bottom overflowed');
+  });
+
+  testWidgets('onboarding pages fit at 2.3x on 320x480', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    await pumpScaled(tester, const OnboardingScreen(),
+        size: const Size(320, 480));
+    expect(tester.takeException(), isNull, reason: 'page 1 overflowed');
+    await tester.tap(find.byType(FilledButton).first);
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(tester.takeException(), isNull, reason: 'page 2 overflowed');
+    await tester.tap(find.byType(FilledButton).first);
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(tester.takeException(), isNull, reason: 'page 3 overflowed');
+  });
+
+  testWidgets('settings fits at 2.3x on 320dp while scrolling',
+      (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final lib = LibraryProvider();
+    await pumpScaled(
+      tester,
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider<LibraryProvider>.value(value: lib),
+          ChangeNotifierProvider(create: (_) => ThemeProvider()),
+          ChangeNotifierProvider.value(value: LanguageProvider.instance),
+          ChangeNotifierProvider(create: (_) => PlaylistProvider()),
+        ],
+        child: const SettingsScreen(),
+      ),
+      size: const Size(320, 480),
+    );
+    expect(tester.takeException(), isNull, reason: 'settings top overflowed');
+    final list = find.byType(ListView).first;
+    for (var i = 0; i < 12; i++) {
+      await tester.drag(list, const Offset(0, -500));
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(tester.takeException(), isNull, reason: 'settings scroll $i');
+    }
   });
 }
