@@ -1,5 +1,16 @@
 # Changelog
 
+## v8.8.5
+
+Rilis patch dengan pengerasan tata letak teks besar.
+
+## Perbaikan bug
+
+- **Aktivitas mingguan muat di ukuran teks apa pun.** Ketujuh kolom hari kini berbagi lebar sama rata, bukan overflow pada skala besar.
+- **Loader splash mengikuti wordmark.** Loader berada di bawah logo terukur pada setiap ukuran teks, bukan offset tetap.
+- **Nama folder panjang menyusut.** Judul FolderSongs dielipsis di samping aksi sortir, bukan mendesaknya keluar.
+- **Sapuan teks besar.** Label visualizer EQ, fallback header playlist, pesan dan roda lembar tidur, baris lirik sinkron, serta judul data pengguna yang panjang (playlist, album, artis, genre) kini muat pada skala teks terbesar.
+
 ## v8.8.4
 
 Rilis patch dengan perbaikan audit layar besar.

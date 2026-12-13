@@ -1,5 +1,16 @@
 # Changelog
 
+## v8.8.5
+
+Patch release with large-text layout hardening.
+
+## Bug fixes
+
+- **Week activity fits any text size.** The seven day columns now share the width equally instead of overflowing at large scales.
+- **Splash loader follows the wordmark.** The loader sits below the measured logo at every text size instead of a fixed offset.
+- **Long folder names shrink.** The FolderSongs title ellipsizes beside the sort actions instead of squeezing them out.
+- **Large-text sweep.** The EQ visualizer labels, playlist header fallback, sleep sheet messages and wheel, synced lyrics rows, and long user-data titles (playlist, album, artist, genre) all fit at the largest text scales now.
+
 ## v8.8.4
 
 Patch release with the big-screen audit fixes.
