@@ -72,12 +72,12 @@ class ReplayGainService {
         _cache[song.id] = (song.filePath, stored);
         return stored.hasTag ? stored.gainDb : null;
       }
-      final bytes = <int>[];
-      await for (final chunk
-          in File(song.filePath).openRead(0, tagScanBytes)) {
-        bytes.addAll(chunk);
-      }
-      final gain = findReplayGainInBytes(bytes);
+      // Disk read, string conversion and regex over 256 KB: off the UI
+      // thread, because this runs on the first play of every song and
+      // during crossfade setup.
+      final scan = await compute(_scanReplayGain, song.filePath);
+      if (!scan.ok) return null; // transient: never cache it
+      final gain = scan.gain;
       final entry =
           ReplayGainEntry(hasTag: gain != null, gainDb: gain ?? 0);
       await DBHelper.instance.saveReplayGain(song.id, gain);
@@ -88,5 +88,23 @@ class ReplayGainService {
       debugPrint('ReplayGain scan failed: $e');
       return null;
     }
+  }
+}
+
+/// Top-level entry for compute(): read the head of [filePath] and find the
+/// ReplayGain track gain. `ok` is false on a read error, so the caller does
+/// not cache "no tag" for an unreadable file.
+({bool ok, double? gain}) _scanReplayGain(String filePath) {
+  try {
+    final bytes = <int>[];
+    final handle = File(filePath).openSync();
+    try {
+      bytes.addAll(handle.readSync(ReplayGainService.tagScanBytes));
+    } finally {
+      handle.closeSync();
+    }
+    return (ok: true, gain: findReplayGainInBytes(bytes));
+  } catch (_) {
+    return (ok: false, gain: null);
   }
 }
