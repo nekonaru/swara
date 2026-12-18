@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:swara/utils/backup_crypto.dart';
 
@@ -9,7 +11,7 @@ void main() {
     test('round trips a payload with the right password', () {
       const plain = '{"version":1,"playlists":[{"name":"Mix"}]}';
       final encrypted = encryptBackup(plain, 'hunter2', iterations: iterations);
-      expect(encrypted, startsWith(kEncryptedBackupPrefix));
+      expect(encrypted, startsWith(kEncryptedBackupPrefixV2));
       expect(encrypted.contains('playlists'), isFalse);
       expect(
           decryptBackup(encrypted, 'hunter2', iterations: iterations), plain);
@@ -62,6 +64,39 @@ void main() {
       final a = encryptBackup('same', 'pw', iterations: iterations);
       final b = encryptBackup('same', 'pw', iterations: iterations);
       expect(a, isNot(b));
+    });
+
+    test('a legacy v1 envelope still decrypts', () {
+      // v1 is the same salt | nonce | ciphertext | tag layout without the
+      // stored iteration count, so stripping those four bytes from a v2
+      // envelope built with the legacy cost yields a real v1 envelope.
+      const plain = '{"version":1}';
+      final v2 = encryptBackup(plain, 'pw',
+          iterations: kLegacyBackupKdfIterations);
+      final payload = base64Decode(
+          v2.substring(kEncryptedBackupPrefixV2.length));
+      final v1Bytes = <int>[
+        ...payload.sublist(0, 28),
+        ...payload.sublist(32),
+      ];
+      final v1 = '$kEncryptedBackupPrefix${base64Encode(v1Bytes)}';
+      expect(decryptBackup(v1, 'pw'), plain);
+    });
+
+    test('the stored KDF cost is bounded', () {
+      final encrypted = encryptBackup('data', 'pw', iterations: 1000);
+      final payload = base64Decode(
+          encrypted.substring(kEncryptedBackupPrefixV2.length));
+      // Rewrite the cost to an absurd value: rejected before running it.
+      final bytes = [...payload];
+      bytes[28] = 0x7F;
+      bytes[29] = 0xFF;
+      bytes[30] = 0xFF;
+      bytes[31] = 0xFF;
+      final crafted =
+          '$kEncryptedBackupPrefixV2${base64Encode(bytes)}';
+      expect(() => decryptBackup(crafted, 'pw'),
+          throwsA(isA<BackupPasswordWrong>()));
     });
 
     test('detects the envelope', () {

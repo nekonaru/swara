@@ -1,5 +1,17 @@
 # Changelog
 
+## v8.9.0
+
+Backup encryption hardening, and a verify tool that works on encrypted backups.
+
+## New features
+
+- **Encrypted backups can be verified.** The verify tool detects an encrypted envelope, asks for its password once and reports the song, playlist and lyric counts, instead of calling a valid backup invalid JSON.
+
+## Improvements
+
+- **The KDF cost travels with the backup.** New envelopes store their PBKDF2 iteration count, raised to 600000, so the cost can be tuned later without making older backups unreadable. The first envelope format still opens with its original cost, and a crafted file cannot demand an absurd number of iterations.
+
 ## v8.8.8
 
 Follow-up fixes from the same audit: playback smoothness and honest tool results.

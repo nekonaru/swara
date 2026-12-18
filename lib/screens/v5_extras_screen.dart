@@ -1,4 +1,6 @@
 
+import 'dart:convert';
+
 import 'package:file_picker/file_picker.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:flutter/material.dart';
@@ -17,6 +19,7 @@ import '../services/db_helper.dart';
 import '../services/extra_features_service.dart';
 import '../services/m3u_service.dart';
 import '../services/player_service.dart';
+import '../utils/backup_crypto.dart';
 import '../widgets/swara_empty_state.dart';
 import 'label_manager_screen.dart';
 import 'v8_tools_screen.dart';
@@ -661,7 +664,34 @@ class _V5ExtrasScreenState extends State<V5ExtrasScreen> {
           ));
         return;
       }
-      final result = await BackupService.verifyBackupBytes(bytes);
+      ({int songs, int playlists, int lyrics}) result;
+      final text = utf8.decode(bytes, allowMalformed: true);
+      if (isEncryptedBackup(text)) {
+        // An encrypted backup cannot be checked without its password.
+        final password = await _askBackupPassword();
+        if (!mounted) return;
+        if (password == null || password.isEmpty) {
+          ScaffoldMessenger.of(context)
+            ..hideCurrentSnackBar()
+            ..showSnackBar(SnackBar(
+              content: Text(V8.backupPasswordRequired),
+            ));
+          return;
+        }
+        try {
+          result = await BackupService.verifyEncryptedBackup(text, password);
+        } on BackupPasswordWrong {
+          if (!mounted) return;
+          ScaffoldMessenger.of(context)
+            ..hideCurrentSnackBar()
+            ..showSnackBar(SnackBar(
+              content: Text(V8.backupPasswordWrong),
+            ));
+          return;
+        }
+      } else {
+        result = await BackupService.verifyBackupBytes(bytes);
+      }
       if (!mounted) return;
       ScaffoldMessenger.of(context)
           ..hideCurrentSnackBar()
@@ -684,6 +714,34 @@ class _V5ExtrasScreenState extends State<V5ExtrasScreen> {
     }
   }
 
+  // One obscured field for the verify path; the export dialog already asks
+  // twice because there the password is being chosen, not typed.
+  Future<String?> _askBackupPassword() async {
+    final controller = TextEditingController();
+    final result = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(V8.backupPassword),
+        content: TextField(
+          controller: controller,
+          obscureText: true,
+          autofocus: true,
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: Text(AppLocalizations.of(ctx)!.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, controller.text),
+            child: Text(AppLocalizations.of(ctx)!.dataImportAction),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    return result;
+  }
   Future<void> _exportM3u(List<Song> songs) async {
     final l = AppLocalizations.of(context)!;
     if (songs.isEmpty) return;

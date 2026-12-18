@@ -554,6 +554,20 @@ class BackupService {
     return compute(_verifyBackupBytes, bytes);
   }
 
+  /// Verify an encrypted backup without importing it. Throws
+  /// [BackupPasswordRequired] or [BackupPasswordWrong] so the caller can
+  /// prompt again instead of showing a generic invalid-JSON error.
+  static Future<({int songs, int playlists, int lyrics})> verifyEncryptedBackup(
+      String raw, String password) async {
+    final decrypted = await compute(_decryptBackupEntry, (raw, password));
+    final text = decrypted.text;
+    if (text == null) {
+      if (decrypted.error == 'required') throw const BackupPasswordRequired();
+      throw const BackupPasswordWrong();
+    }
+    return compute(_verifyBackupBytes, Uint8List.fromList(utf8.encode(text)));
+  }
+
   // Imports write overlapping tables (playlist names are UNIQUE), so only one
   // may run at a time. A second call waits for the first instead of racing it.
   static Future<void> _importChain = Future<void>.value();

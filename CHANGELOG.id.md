@@ -1,5 +1,17 @@
 # Changelog
 
+## v8.9.0
+
+Penguatan enkripsi backup, dan alat verifikasi yang bekerja pada backup terenkripsi.
+
+## Fitur baru
+
+- **Backup terenkripsi bisa diverifikasi.** Alat verifikasi mendeteksi envelope terenkripsi, meminta kata sandinya sekali, dan melaporkan jumlah lagu, playlist, serta lirik, alih-alih menyebut backup yang valid sebagai JSON tidak valid.
+
+## Peningkatan
+
+- **Biaya KDF ikut tersimpan di backup.** Envelope baru menyimpan jumlah iterasi PBKDF2-nya, dinaikkan ke 600000, sehingga biayanya bisa disesuaikan nanti tanpa membuat backup lama tidak terbaca. Format envelope pertama tetap terbuka dengan biaya aslinya, dan berkas yang dibuat jahat tidak bisa menuntut jumlah iterasi yang absurd.
+
 ## v8.8.8
 
 Perbaikan lanjutan dari audit yang sama: kelancaran pemutaran dan hasil alat yang jujur.
