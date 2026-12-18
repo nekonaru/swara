@@ -1,5 +1,16 @@
 # Changelog
 
+## v8.8.8
+
+Follow-up fixes from the same audit: playback smoothness and honest tool results.
+
+## Bug fixes
+
+- **ReplayGain no longer stalls playback.** The tag scan of the first play runs in a background isolate instead of blocking the UI thread before the song starts, or during a crossfade. A read error is never cached as "no tag".
+- **The newest widget push wins.** Overlapping pushes can no longer finish out of order and leave the home widget showing an older song or queue.
+- **Tools report failures.** Batch rename and organize now resync the library even when a write fails halfway, and say so instead of claiming every row was written.
+- **Relocate checks its result.** A path collision or a cache-only file is reported instead of silently leaving the song missing.
+
 ## v8.8.7
 
 Fixes from a fresh audit of the features added after v8.6: backup safety and one editor crash.

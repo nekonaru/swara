@@ -1,5 +1,16 @@
 # Changelog
 
+## v8.8.8
+
+Perbaikan lanjutan dari audit yang sama: kelancaran pemutaran dan hasil alat yang jujur.
+
+## Perbaikan bug
+
+- **ReplayGain tidak lagi menahan pemutaran.** Pemindaian tag pada putaran pertama berjalan di isolate latar, bukan memblokir UI thread sebelum lagu berbunyi atau saat crossfade. Error baca tidak pernah di-cache sebagai "tanpa tag".
+- **Push widget terbaru yang menang.** Push yang tumpang tindih tidak bisa lagi selesai tidak berurutan dan meninggalkan widget menampilkan lagu atau antrean lama.
+- **Tools melaporkan kegagalan.** Batch rename dan organize kini menyinkronkan ulang pustaka walau tulisan gagal di tengah, dan melaporkannya alih-alih mengklaim semua baris tertulis.
+- **Relocate memeriksa hasilnya.** Tabrakan path atau berkas yang hanya ada di cache dilaporkan, tidak lagi diam-diam meninggalkan lagu hilang.
+
 ## v8.8.7
 
 Perbaikan dari audit baru atas fitur yang ditambahkan setelah v8.6: keamanan backup dan satu crash editor.
