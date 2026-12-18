@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
+import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -139,14 +140,30 @@ class _V8ToolsScreenState extends State<V8ToolsScreen> {
       ),
     );
     if (confirmed != true) return;
-    for (final p in previews) {
-      await DBHelper.instance.recordMetadataChange(
-          p.$1.id, 'title', p.$1.title, p.$2);
-      p.$1.title = p.$2;
-      if (p.$3.isNotEmpty) p.$1.artist = p.$3;
-      await DBHelper.instance.updateSongMetadata(p.$1);
+    var failed = false;
+    try {
+      for (final p in previews) {
+        await DBHelper.instance.recordMetadataChange(
+            p.$1.id, 'title', p.$1.title, p.$2);
+        p.$1.title = p.$2;
+        if (p.$3.isNotEmpty) p.$1.artist = p.$3;
+        await DBHelper.instance.updateSongMetadata(p.$1);
+      }
+    } catch (e) {
+      failed = true;
+      debugPrint('Batch rename failed: $e');
+    } finally {
+      // The loop mutates Song objects in place: always resync with the DB,
+      // even when it stopped halfway.
+      await lib.loadFromDb();
     }
-    await lib.loadFromDb();
+    if (failed && mounted) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(
+            duration: const Duration(seconds: 2),
+            content: Text(AppLocalizations.of(context)!.dataFailedGeneric)));
+    }
   }
 
   Future<void> _batchOrganize() async {
@@ -192,34 +209,44 @@ class _V8ToolsScreenState extends State<V8ToolsScreen> {
       ),
     );
     if (confirmed != true) return;
-    for (final entry in plan) {
-      final song = entry.song;
-      // Every field change is recorded first, so the metadata history can
-      // explain (and the user can see) what the organizer did.
-      if (entry.title != song.title) {
-        await DBHelper.instance
-            .recordMetadataChange(song.id, 'title', song.title, entry.title);
-        song.title = entry.title;
+    var failed = false;
+    try {
+      for (final entry in plan) {
+        final song = entry.song;
+        // Every field change is recorded first, so the metadata history can
+        // explain (and the user can see) what the organizer did.
+        if (entry.title != song.title) {
+          await DBHelper.instance
+              .recordMetadataChange(song.id, 'title', song.title, entry.title);
+          song.title = entry.title;
+        }
+        if (entry.artist != song.artist) {
+          await DBHelper.instance.recordMetadataChange(
+              song.id, 'artist', song.artist, entry.artist);
+          song.artist = entry.artist;
+        }
+        if (entry.album != song.album) {
+          await DBHelper.instance
+              .recordMetadataChange(song.id, 'album', song.album, entry.album);
+          song.album = entry.album;
+        }
+        await DBHelper.instance.updateSongMetadata(song);
       }
-      if (entry.artist != song.artist) {
-        await DBHelper.instance.recordMetadataChange(
-            song.id, 'artist', song.artist, entry.artist);
-        song.artist = entry.artist;
-      }
-      if (entry.album != song.album) {
-        await DBHelper.instance
-            .recordMetadataChange(song.id, 'album', song.album, entry.album);
-        song.album = entry.album;
-      }
-      await DBHelper.instance.updateSongMetadata(song);
+    } catch (e) {
+      failed = true;
+      debugPrint('Batch organize failed: $e');
+    } finally {
+      // In-place song mutations may have stopped halfway: resync always.
+      await lib.loadFromDb();
     }
-    await lib.loadFromDb();
     if (!mounted) return;
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(
           duration: const Duration(seconds: 2),
-          content: Text(V8.batchOrganizeDone(plan.length))));
+          content: Text(failed
+              ? AppLocalizations.of(context)!.dataFailedGeneric
+              : V8.batchOrganizeDone(plan.length))));
   }
 
   Future<void> _relocate(Song song) async {
@@ -227,9 +254,31 @@ class _V8ToolsScreenState extends State<V8ToolsScreen> {
     if (picked.isEmpty) return;
     final path = picked.first.path;
     if (path == null || !File(path).existsSync()) return;
-    await DBHelper.instance.updateSongFilePath(song.id,
+    // The picker may hand back a cache copy for a SAF URI, and that file is
+    // deleted later: relinking to it would leave the song unplayable.
+    final temp = await getTemporaryDirectory();
+    if (p.isWithin(temp.path, path)) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(
+            duration: const Duration(seconds: 2),
+            content: Text(AppLocalizations.of(context)!.dataFailedGeneric)));
+      return;
+    }
+    final ok = await DBHelper.instance.updateSongFilePath(song.id,
         oldPath: song.filePath, newPath: path, newTitle: song.title);
     if (!mounted) return;
+    if (!ok) {
+      // A path collision or a stale old path: say so instead of reloading
+      // and leaving the song missing.
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(
+            duration: const Duration(seconds: 2),
+            content: Text(AppLocalizations.of(context)!.dataFailedGeneric)));
+      return;
+    }
     await context.read<LibraryProvider>().loadFromDb();
     await _load();
   }
