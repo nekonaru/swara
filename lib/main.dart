@@ -373,6 +373,8 @@ void _startWidgetStatePush() {
   var lastQueueJson = '';
   var lastQueueFingerprint = '';
   var hasPushed = false;
+  // Newest widget push wins: an older one stops at its next await.
+  var pushGeneration = 0;
   // Track the previous tick, not the last pushed value. Comparing against the
   // last push makes every 1.5 s of normal playback look like a seek and
   // rebuilds the widget about 40 times a minute.
@@ -390,6 +392,9 @@ void _startWidgetStatePush() {
   const jumpThresholdMs = 1500;
 
   Future<void> push({bool force = false}) async {
+    // Overlapping pushes can finish out of order: the newest one owns the
+    // widget state, so an older one stops at the next await boundary.
+    final generation = ++pushGeneration;
     final service = PlayerService.instance;
     final song = service.currentSong;
     final title = song?.title ?? 'Swara';
@@ -423,6 +428,7 @@ void _startWidgetStatePush() {
     final queueJson = queueChanged || lastQueueJson.isEmpty
         ? await _widgetQueueJson(service)
         : lastQueueJson;
+    if (generation != pushGeneration) return;
     lastQueueFingerprint = fingerprint;
     lastTitle = title;
     lastArtist = artist;
