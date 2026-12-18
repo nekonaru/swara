@@ -1,5 +1,19 @@
 # Changelog
 
+## v8.8.7
+
+Fixes from a fresh audit of the features added after v8.6: backup safety and one editor crash.
+
+## Bug fixes
+
+- **A mistyped backup password is caught.** The export dialog asks for the password twice and refuses a mismatch, so a typo cannot replace the last good backup with one nobody can decrypt.
+- **Smart collections survive a restore.** They are exported with the other v8 data and re-inserted by name on import, so a restore no longer loses every saved rule.
+- **A malformed backup cannot abort the v3 restore.** Untrusted values are type-checked instead of cast, and a failed batch commit no longer reports the planned rows as restored.
+- **The rule editor cannot assert on an imported rule.** An operator that does not fit its field is clamped to a supported one when the editor opens.
+- **Deleting a smart collection asks first.**
+- **Wrapped opens on the newest year with data**, not an empty current year in January.
+- **Tools and smart collection screens show an error** instead of a stuck spinner when a load fails.
+
 ## v8.8.6
 
 Patch release with failure surfacing and extreme text scale fixes.

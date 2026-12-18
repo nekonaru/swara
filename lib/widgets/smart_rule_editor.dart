@@ -148,10 +148,16 @@ class _CriterionRow {
 
   _CriterionRow();
 
-  factory _CriterionRow.from(SmartCriterion c) => _CriterionRow()
-    ..field = c.field
-    ..op = c.op
-    ..value = c.value?.toString() ?? '';
+  factory _CriterionRow.from(SmartCriterion c) {
+    final row = _CriterionRow()
+      ..field = c.field
+      ..value = c.value?.toString() ?? '';
+    // A stored or imported rule can pair a field with an operator the editor
+    // does not offer; the dropdown would assert on it.
+    final allowed = supportedOps(c.field);
+    row.op = allowed.contains(c.op) ? c.op : allowed.first;
+    return row;
+  }
 
   static const Set<SmartOp> _textOps = <SmartOp>{
     SmartOp.contains,

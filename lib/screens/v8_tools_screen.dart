@@ -40,30 +40,42 @@ class _V8ToolsScreenState extends State<V8ToolsScreen> {
   final _noteController = TextEditingController();
 
   Future<void> _load() async {
-    final lib = context.read<LibraryProvider>();
-    final missing = <(String, int, String)>[];
-    final songs = List<Song>.from(lib.songs);
-    final indices = await compute(
-      _missingSongIndices,
-      [for (final song in songs) song.filePath],
-    );
-    for (final index in indices) {
-      final song = songs[index];
-      missing.add((song.title, song.id, song.filePath));
+    try {
+      final lib = context.read<LibraryProvider>();
+      final missing = <(String, int, String)>[];
+      final songs = List<Song>.from(lib.songs);
+      final indices = await compute(
+        _missingSongIndices,
+        [for (final song in songs) song.filePath],
+      );
+      for (final index in indices) {
+        final song = songs[index];
+        missing.add((song.title, song.id, song.filePath));
+      }
+      final rows = await DBHelper.instance.db.then((db) => db.query(
+            'metadata_history', orderBy: 'changedAt DESC', limit: 100));
+      _missing = missing;
+      _history = [
+        for (final row in rows)
+          (
+            (row['field'] as String?) ?? '',
+            (row['oldValue'] as String?) ?? '',
+            (row['newValue'] as String?) ?? '',
+            (row['changedAt'] as String?) ?? '',
+          ),
+      ];
+      if (mounted) setState(() {});
+    } catch (e) {
+      // Surfaced instead of an unhandled async error and a stuck spinner.
+      debugPrint('Tools load failed: $e');
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(
+            duration: const Duration(seconds: 2),
+            content: Text(AppLocalizations.of(context)!.dataFailedGeneric)));
+      setState(() {});
     }
-    final rows = await DBHelper.instance.db.then((db) => db.query(
-          'metadata_history', orderBy: 'changedAt DESC', limit: 100));
-    _missing = missing;
-    _history = [
-      for (final row in rows)
-        (
-          (row['field'] as String?) ?? '',
-          (row['oldValue'] as String?) ?? '',
-          (row['newValue'] as String?) ?? '',
-          (row['changedAt'] as String?) ?? '',
-        ),
-    ];
-    if (mounted) setState(() {});
   }
 
   Future<void> _searchNotes(String query) async {

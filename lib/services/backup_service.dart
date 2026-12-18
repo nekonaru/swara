@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite/sqflite.dart';
 
 import '../models/song.dart';
+import '../models/smart_rule.dart';
 import '../utils/backup_paths.dart';
 import '../utils/backup_crypto.dart';
 import '../widgets/song_art_image.dart';
@@ -338,6 +339,7 @@ class BackupService {
     final labelColorRows = await v8db.query('label_colors');
     final metadataRows = await v8db.query('metadata_history', limit: 500);
     final eqProfileRows = await v8db.query('eq_profiles');
+    final smartCollectionRows = await v8db.query('smart_collections');
     final v8 = {
       'notes': [
         for (final row in noteRows)
@@ -388,6 +390,16 @@ class BackupService {
             'scope': row['scope'] ?? '',
             'key': row['profileKey'] ?? '',
             'preset': row['preset'] ?? '',
+          },
+      ],
+      // User-built smart collections are pure local data: without them a
+      // restore silently loses every saved rule.
+      'smartCollections': [
+        for (final row in smartCollectionRows)
+          {
+            'name': row['name'] ?? '',
+            'rule': row['rule'] ?? '',
+            'createdAt': row['createdAt'] ?? '',
           },
       ],
     };
@@ -1266,6 +1278,9 @@ class BackupService {
       }
 
       final batch = database.batch();
+      // Snapshot of the v3 counters, rolled back if the batch never commits.
+      final beforeV3 = (metadataRestored, lyricsRestored, syncedLyricsRestored,
+          lyricOffsetsRestored, bookmarksRestored);
       for (final (localId, raw) in resolvedV3Songs) {
           final localRows = localRowsById[localId];
           if (localRows == null) {
@@ -1284,24 +1299,26 @@ class BackupService {
             }.contains(value.trim());
           }
 
-          final title = raw['title'] as String?;
-          final artist = raw['artist'] as String?;
-          final album = raw['album'] as String?;
-          final genre = raw['genre'] as String?;
-          final region = raw['region'] as String?;
+          String? str(dynamic value) => value is String ? value : null;
+          final title = str(raw['title']);
+          final artist = str(raw['artist']);
+          final album = str(raw['album']);
+          final genre = str(raw['genre']);
+          final region = str(raw['region']);
           String? localLyrics = localRows['lyrics'] as String?;
           if (localLyrics != null && localLyrics.startsWith('gz:')) {
             localLyrics = decodeLyricsFromDb(localLyrics);
           }
-          String? lyrics = raw['lyrics'] as String?;
+          String? lyrics = str(raw['lyrics']);
           // Stored lyrics from an older export may still be gzipped. Keep the
           // value when it merely starts with the marker but is plaintext:
           // losing real lyrics is worse than an odd prefix.
           if (lyrics != null && lyrics.startsWith('gz:')) {
             lyrics = decodeLyricsFromDb(lyrics) ?? lyrics;
           }
-          final lrc = raw['syncedLyrics'] as String?;
-          final offset = (raw['lyricOffsetMs'] as num?)?.toInt() ?? 0;
+          final lrc = str(raw['syncedLyrics']);
+          final rawOffset = raw['lyricOffsetMs'];
+          final offset = rawOffset is num ? rawOffset.toInt() : 0;
 
           final newTitle = isEmptyText(localRows['title'] as String?) &&
                   !isEmptyText(title)
@@ -1376,18 +1393,19 @@ class BackupService {
             batch.update('songs', {'isFavorite': 1},
                 where: 'id = ?', whereArgs: [localId]);
           }
-          final backedLabel = raw['label'] as String?;
-          if ((localLabels[localId] ?? '').isEmpty &&
-              backedLabel != null &&
-              backedLabel.isNotEmpty) {
+          final backedLabel = raw['label'] is String
+              ? (raw['label'] as String).trim()
+              : '';
+          if ((localLabels[localId] ?? '').isEmpty && backedLabel.isNotEmpty) {
             batch.insert(
               'song_labels',
-              {'songId': localId, 'label': backedLabel.trim()},
+              {'songId': localId, 'label': backedLabel},
               conflictAlgorithm: ConflictAlgorithm.replace,
             );
             localLabels[localId] = backedLabel;
           }
-          final backedRating = (raw['rating'] as num?)?.toInt() ?? 0;
+          final rawRating = raw['rating'];
+          final backedRating = rawRating is num ? rawRating.toInt() : 0;
           if (backedRating > 0 &&
               (localRatings[localId] ?? 0) == 0) {
             batch.update('songs', {'rating': backedRating.clamp(0, 5)},
@@ -1396,7 +1414,7 @@ class BackupService {
           }
           // Recency drives Recently Played and the unplayed smart rules.
           // Same conditional SQL as restoreLastPlayedAt.
-          final lastPlayed = raw['lastPlayedAt'] as String?;
+          final lastPlayed = str(raw['lastPlayedAt']);
           if (lastPlayed != null && lastPlayed.isNotEmpty) {
             batch.rawUpdate(
               'UPDATE songs SET lastPlayedAt = ? '
@@ -1413,13 +1431,17 @@ class BackupService {
             );
           }
 
-          for (final item in (raw['bookmarks'] as List? ?? [])) {
+          final rawBookmarks = raw['bookmarks'];
+          for (final item
+              in (rawBookmarks is List ? rawBookmarks : const [])) {
             if (item is! Map) continue;
-            final position = (item['positionMs'] as num?)?.toInt();
+            final rawPosition = item['positionMs'];
+            final position = rawPosition is num ? rawPosition.toInt() : null;
             if (position == null || position < 0) continue;
-            final label = (item['label'] as String?) ?? '';
-            final createdAt = (item['createdAt'] as String?) ??
-                DateTime.now().toIso8601String();
+            final label = item['label'] is String ? item['label'] as String : '';
+            final createdAt = item['createdAt'] is String
+                ? item['createdAt'] as String
+                : DateTime.now().toIso8601String();
             // Same dedupe and cap as insertBookmarkWithDate, against the
             // preloaded rows plus the ones already queued in this batch.
             if (!bookmarkKeys.add('$localId|$position|$label')) {
@@ -1446,7 +1468,11 @@ class BackupService {
         // restore, matching the old per-song catch.
         await batch.commit(continueOnError: true, noResult: true);
       } catch (e) {
+        // A transaction-level failure wrote nothing: never report the
+        // planned rows as restored.
         debugPrint('Backup v3 batch failed: $e');
+        (metadataRestored, lyricsRestored, syncedLyricsRestored,
+            lyricOffsetsRestored, bookmarksRestored) = beforeV3;
       }
     }
 
@@ -1538,6 +1564,31 @@ class BackupService {
           await v8db.insert(
             'eq_profiles',
             {'scope': scope, 'profileKey': key, 'preset': preset},
+            conflictAlgorithm: ConflictAlgorithm.ignore,
+          );
+        }
+
+        // Saved smart collections: additive by name, the local one wins.
+        final existingCollections = <String>{
+          for (final row in await DBHelper.instance.getSmartCollections())
+            ((row['name'] as String?) ?? '').toLowerCase(),
+        };
+        for (final item in (v8Raw['smartCollections'] as List? ?? const [])) {
+          if (item is! Map) continue;
+          final name = (item['name'] as String?)?.trim() ?? '';
+          final rule = (item['rule'] as String?)?.trim() ?? '';
+          if (name.isEmpty || rule.isEmpty) continue;
+          // An unreadable rule would create a collection that cannot open.
+          if (SmartRule.tryParse(rule) == null) continue;
+          if (!existingCollections.add(name.toLowerCase())) continue;
+          await v8db.insert(
+            'smart_collections',
+            {
+              'name': name,
+              'rule': rule,
+              'createdAt':
+                  item['createdAt'] ?? DateTime.now().toIso8601String(),
+            },
             conflictAlgorithm: ConflictAlgorithm.ignore,
           );
         }

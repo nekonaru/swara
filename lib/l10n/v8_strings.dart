@@ -100,6 +100,10 @@ class V8 {
   static String get backupPasswordHint => id
       ? 'Opsional: mengenkripsi cadangan dengan kata sandi'
       : 'Optional: encrypt the backup with a password';
+  static String get backupPasswordConfirm =>
+      id ? 'Ulangi kata sandi' : 'Repeat password';
+  static String get backupPasswordMismatch =>
+      id ? 'Kata sandi tidak sama' : 'Passwords do not match';
   static String get backupPasswordOptional =>
       id ? 'Isi hanya untuk cadangan terenkripsi' : 'Fill only for an encrypted backup';
   static String get backupPasswordRequired => id

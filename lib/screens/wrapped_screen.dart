@@ -30,11 +30,14 @@ class _WrappedScreenState extends State<WrappedScreen> {
   Future<void> _loadYears() async {
     final years = await DBHelper.instance.getListeningYears();
     final now = DateTime.now().year;
-    final all = years.contains(now) ? years : <int>[now, ...years];
+    // getListeningYears is newest first. Always offer the current year as a
+    // chip, but open on the newest year that actually has plays: in January
+    // the current year is empty while last year's recap is the interesting one.
+    final all = years.contains(now) ? years : <int>[...years, now];
     if (!mounted) return;
     setState(() {
       _years = all;
-      _selected = all.isEmpty ? now : all.first;
+      _selected = years.isNotEmpty ? years.first : now;
     });
     await _loadSummary();
   }

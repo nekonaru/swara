@@ -1,5 +1,19 @@
 # Changelog
 
+## v8.8.7
+
+Perbaikan dari audit baru atas fitur yang ditambahkan setelah v8.6: keamanan backup dan satu crash editor.
+
+## Perbaikan bug
+
+- **Kata sandi backup yang salah ketik tertangkap.** Dialog ekspor meminta kata sandi dua kali dan menolak jika tidak sama, sehingga salah ketik tidak bisa mengganti backup terakhir yang baik dengan berkas yang tidak bisa dibuka siapa pun.
+- **Smart collection selamat dari restore.** Kini diekspor bersama data v8 lain dan disisipkan kembali berdasarkan nama saat impor, jadi restore tidak lagi kehilangan semua aturan tersimpan.
+- **Backup rusak tidak bisa membatalkan restore v3.** Nilai tak tepercaya diperiksa tipenya alih-alih di-cast, dan commit batch yang gagal tidak lagi melaporkan baris yang direncanakan sebagai berhasil.
+- **Editor aturan tidak bisa assert pada aturan hasil impor.** Operator yang tidak cocok dengan field-nya diganti ke yang didukung saat editor dibuka.
+- **Hapus smart collection kini meminta konfirmasi.**
+- **Wrapped terbuka pada tahun terbaru yang punya data**, bukan tahun berjalan yang kosong di bulan Januari.
+- **Layar Tools dan smart collection menampilkan error** alih-alih spinner yang macet saat pemuatan gagal.
+
 ## v8.8.6
 
 Rilis patch dengan permukaan kegagalan dan perbaikan skala teks ekstrem.

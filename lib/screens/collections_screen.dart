@@ -167,6 +167,27 @@ class _CollectionsScreenState extends State<CollectionsScreen> {
   Future<void> _deleteSmartCollection(Map<String, dynamic> row) async {
     final id = (row['id'] as num?)?.toInt();
     if (id == null) return;
+    // A smart collection is a hand-built rule: confirm before losing it.
+    final l = AppLocalizations.of(context)!;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(l.destructiveConfirmTitle),
+        content: Text(l.destructiveConfirmMessage(
+            (row['name'] as String?) ?? '')),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(l.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(l.delete),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
     await DBHelper.instance.deleteSmartCollection(id);
     await _loadSmartCollections();
   }

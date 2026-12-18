@@ -543,6 +543,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     try {
       final nameController = TextEditingController();
       final passwordController = TextEditingController();
+      final confirmController = TextEditingController();
       final l10nBefore = AppLocalizations.of(context)!;
       final named = await showDialog<bool>(
         context: context,
@@ -564,6 +565,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   helperText: V8.backupPasswordHint,
                 ),
               ),
+              const SizedBox(height: 8),
+              // Typing the password twice is the only way to catch a typo
+              // before it produces a backup nobody can decrypt.
+              TextField(
+                controller: confirmController,
+                obscureText: true,
+                decoration:
+                    InputDecoration(labelText: V8.backupPasswordConfirm),
+              ),
             ],
           ),
           actions: [
@@ -578,16 +588,26 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ],
         ),
       );
+      final password = passwordController.text;
+      final confirm = confirmController.text;
       if (named != true || !mounted) {
         nameController.dispose();
         passwordController.dispose();
+        confirmController.dispose();
+        return;
+      }
+      if (password.isNotEmpty && password != confirm) {
+        nameController.dispose();
+        passwordController.dispose();
+        confirmController.dispose();
+        _showSnack(V8.backupPasswordMismatch);
         return;
       }
       setState(() => _busyData = true);
       final backupName = nameController.text.trim();
-      final password = passwordController.text;
       nameController.dispose();
       passwordController.dispose();
+      confirmController.dispose();
       final json = await BackupService.exportLibrary(
           backupName: backupName, password: password);
       if (!mounted) return;

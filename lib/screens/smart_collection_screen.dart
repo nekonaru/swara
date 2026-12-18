@@ -32,20 +32,27 @@ class _SmartCollectionScreenState extends State<SmartCollectionScreen> {
   }
 
   Future<void> _load() async {
-    final ids = await SmartPlaylistService.instance.evaluate(widget.rule);
-    List<Song> songs = const [];
-    if (ids != null && ids.isNotEmpty) {
-      final rows = await DBHelper.instance.getSongsByIds(ids);
-      // getSongsByIds does not promise the input order, but the collection
-      // order (title, date, shuffle) is the whole point, so restore it.
-      final byId = {for (final song in rows) song.id: song};
-      songs = [
-        for (final id in ids)
-          if (byId[id] != null) byId[id]!,
-      ];
+    try {
+      final ids = await SmartPlaylistService.instance.evaluate(widget.rule);
+      List<Song> songs = const [];
+      if (ids != null && ids.isNotEmpty) {
+        final rows = await DBHelper.instance.getSongsByIds(ids);
+        // getSongsByIds does not promise the input order, but the collection
+        // order (title, date, shuffle) is the whole point, so restore it.
+        final byId = {for (final song in rows) song.id: song};
+        songs = [
+          for (final id in ids)
+            if (byId[id] != null) byId[id]!,
+        ];
+      }
+      if (!mounted) return;
+      setState(() => _songs = songs);
+    } catch (e) {
+      // A DB failure must not leave the spinner forever with no message.
+      debugPrint('Smart collection load failed: $e');
+      if (!mounted) return;
+      setState(() => _songs = const []);
     }
-    if (!mounted) return;
-    setState(() => _songs = songs);
   }
 
   Future<void> _play(int index) async {
