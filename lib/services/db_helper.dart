@@ -554,9 +554,10 @@ class DBHelper {
           await db.execute('CREATE TABLE IF NOT EXISTS eq_profiles('
               'scope TEXT, profileKey TEXT, preset TEXT, '
               'PRIMARY KEY(scope, profileKey))');
-          // Cached ReplayGain tag scans, one row per song.
+          // Cached ReplayGain tag scans, one row per song. The path is stored
+          // because a MediaStore id can be reused by a different file.
           await db.execute('CREATE TABLE IF NOT EXISTS replay_gain('
-              'songId INTEGER PRIMARY KEY, gainDb REAL, '
+              'songId INTEGER PRIMARY KEY, filePath TEXT, gainDb REAL, '
               'hasTag INTEGER DEFAULT 0, scannedAt TEXT)');
           // Saved rule-based collections, evaluated on demand.
           await db.execute('CREATE TABLE IF NOT EXISTS smart_collections('
@@ -740,7 +741,7 @@ class DBHelper {
           'scope TEXT, profileKey TEXT, preset TEXT, '
           'PRIMARY KEY(scope, profileKey))',
       'CREATE TABLE IF NOT EXISTS replay_gain('
-          'songId INTEGER PRIMARY KEY, gainDb REAL, '
+          'songId INTEGER PRIMARY KEY, filePath TEXT, gainDb REAL, '
           'hasTag INTEGER DEFAULT 0, scannedAt TEXT)',
       'CREATE TABLE IF NOT EXISTS smart_collections('
           'id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT, rule TEXT, '
@@ -764,6 +765,10 @@ class DBHelper {
       // every lyric offset read/write then threw "no such column".
       ('synced_lyrics', 'offsetMs',
           'ALTER TABLE synced_lyrics ADD COLUMN offsetMs INTEGER DEFAULT 0'),
+      // The ReplayGain cache must know which file it scanned, or a reused
+      // MediaStore id keeps serving the old file's gain.
+      ('replay_gain', 'filePath',
+          'ALTER TABLE replay_gain ADD COLUMN filePath TEXT'),
     ]) {
       if (!await _hasColumn(db, entry.$1, entry.$2)) {
         try {
@@ -1544,14 +1549,18 @@ class DBHelper {
     }
   }
 
-  /// Cached ReplayGain scan for [songId], or null when never scanned.
-  Future<ReplayGainEntry?> getReplayGain(int songId) async {
+  /// Cached ReplayGain scan for [songId], or null when never scanned or when
+  /// the cached row belongs to a different file at that id.
+  Future<ReplayGainEntry?> getReplayGain(int songId, String filePath) async {
     try {
       final database = await db;
       final rows = await database.query('replay_gain',
           where: 'songId = ?', whereArgs: [songId], limit: 1);
       if (rows.isEmpty) return null;
       final row = rows.first;
+      // A row written before the path column has no identity: treat it as a
+      // miss so it is rescanned once with the path.
+      if ((row['filePath'] as String?) != filePath) return null;
       return ReplayGainEntry(
         hasTag: (row['hasTag'] as num?)?.toInt() == 1,
         gainDb: (row['gainDb'] as num?)?.toDouble() ?? 0,
@@ -1563,7 +1572,8 @@ class DBHelper {
   }
 
   /// Cache a scan result. [gainDb] null records "scanned, no tag".
-  Future<void> saveReplayGain(int songId, double? gainDb) async {
+  Future<void> saveReplayGain(
+      int songId, String filePath, double? gainDb) async {
     if (songId <= 0) return;
     try {
       final database = await db;
@@ -1571,6 +1581,7 @@ class DBHelper {
         'replay_gain',
         {
           'songId': songId,
+          'filePath': filePath,
           'gainDb': gainDb,
           'hasTag': gainDb == null ? 0 : 1,
           'scannedAt': DateTime.now().toIso8601String(),
@@ -3413,6 +3424,10 @@ class DBHelper {
     }, conflictAlgorithm: ConflictAlgorithm.replace);
   }
 
+  // Per-song cap for the metadata history. Every batch organize or rename
+  // adds rows that nothing ever removed, and the backup only exports 500.
+  static const int maxMetadataHistoryPerSong = 100;
+
   Future<void> recordMetadataChange(
     int songId,
     String field,
@@ -3427,6 +3442,13 @@ class DBHelper {
       'newValue': newValue ?? '',
       'changedAt': DateTime.now().toIso8601String(),
     });
+    // Trim the oldest rows of this song, served by idx_metadata_history_song.
+    await database.rawDelete(
+      'DELETE FROM metadata_history WHERE songId = ? AND id NOT IN ('
+      'SELECT id FROM metadata_history WHERE songId = ? '
+      'ORDER BY changedAt DESC, id DESC LIMIT ?)',
+      [songId, songId, maxMetadataHistoryPerSong],
+    );
   }
 
   Future<List<Map<String, Object?>>> getMetadataHistory(int songId) async {

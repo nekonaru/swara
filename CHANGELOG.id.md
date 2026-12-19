@@ -1,5 +1,14 @@
 # Changelog
 
+## v8.9.1
+
+Dua perbaikan kebersihan data dari audit yang sama.
+
+## Perbaikan bug
+
+- **ReplayGain tidak pernah menyajikan gain milik berkas lain.** Cache pemindaian kini dikunci id lagu sekaligus path, jadi id MediaStore yang dipakai ulang atau berkas yang diganti dipindai ulang alih-alih mewarisi nilai lama.
+- **Riwayat metadata tetap terbatas.** Maksimal 100 baris per lagu disimpan, jadi batch organize dan rename tidak lagi menumbuhkan database selamanya.
+
 ## v8.9.0
 
 Penguatan enkripsi backup, dan alat verifikasi yang bekerja pada backup terenkripsi.

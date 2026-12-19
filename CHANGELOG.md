@@ -1,5 +1,14 @@
 # Changelog
 
+## v8.9.1
+
+Two data-hygiene fixes from the same audit.
+
+## Bug fixes
+
+- **ReplayGain never serves another file's gain.** The cached scan is keyed by song id and path now, so a reused MediaStore id or a replaced file is rescanned instead of inheriting the old value.
+- **The metadata history stays bounded.** At most 100 rows per song are kept, so batch organize and rename no longer grow the database forever.
+
 ## v8.9.0
 
 Backup encryption hardening, and a verify tool that works on encrypted backups.

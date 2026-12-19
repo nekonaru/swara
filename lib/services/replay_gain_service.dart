@@ -67,7 +67,7 @@ class ReplayGainService {
     }
     await _ensureLoaded();
     try {
-      final stored = await DBHelper.instance.getReplayGain(song.id);
+      final stored = await DBHelper.instance.getReplayGain(song.id, song.filePath);
       if (stored != null) {
         _cache[song.id] = (song.filePath, stored);
         return stored.hasTag ? stored.gainDb : null;
@@ -80,7 +80,7 @@ class ReplayGainService {
       final gain = scan.gain;
       final entry =
           ReplayGainEntry(hasTag: gain != null, gainDb: gain ?? 0);
-      await DBHelper.instance.saveReplayGain(song.id, gain);
+      await DBHelper.instance.saveReplayGain(song.id, song.filePath, gain);
       _cache[song.id] = (song.filePath, entry);
       return gain;
     } catch (e) {
