@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../l10n/v8_strings.dart';
+import '../l10n/gen/app_localizations.dart';
+import '../providers/language_provider.dart';
 import '../models/wrapped_summary.dart';
 import '../services/db_helper.dart';
 import '../utils/format.dart';
@@ -74,7 +75,7 @@ class _WrappedScreenState extends State<WrappedScreen> {
     final theme = Theme.of(context);
     final summary = _summary;
     return Scaffold(
-      appBar: AppBar(title: Text(V8.wrappedTitle)),
+      appBar: AppBar(title: Text(AppLocalizations.of(context)!.wrappedTitle)),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
         children: [
@@ -109,18 +110,18 @@ class _WrappedScreenState extends State<WrappedScreen> {
                   Icon(Icons.auto_awesome,
                       size: 48, color: theme.colorScheme.outline),
                   const SizedBox(height: 12),
-                  Text(V8.wrappedEmpty, textAlign: TextAlign.center),
+                  Text(AppLocalizations.of(context)!.wrappedEmpty, textAlign: TextAlign.center),
                 ],
               ),
             )
           else ...[
             _hero(theme, summary),
             const SizedBox(height: 12),
-            _topCard(theme, V8.wrappedTopSongs, Icons.music_note,
+            _topCard(theme, AppLocalizations.of(context)!.wrappedTopSongs, Icons.music_note,
                 summary.topSongs),
-            _topCard(theme, V8.wrappedTopArtists, Icons.person_outline,
+            _topCard(theme, AppLocalizations.of(context)!.wrappedTopArtists, Icons.person_outline,
                 summary.topArtists),
-            _topCard(theme, V8.wrappedTopGenres, Icons.category_outlined,
+            _topCard(theme, AppLocalizations.of(context)!.wrappedTopGenres, Icons.category_outlined,
                 summary.topGenres),
             if (summary.busiestDay != null || summary.topHour != null)
               Card(
@@ -129,16 +130,16 @@ class _WrappedScreenState extends State<WrappedScreen> {
                     if (summary.busiestDay != null)
                       ListTile(
                         leading: const Icon(Icons.calendar_today_outlined),
-                        title: Text(V8.wrappedBusiestDay),
+                        title: Text(AppLocalizations.of(context)!.wrappedBusiestDay),
                         subtitle: Text(summary.busiestDay!),
                         trailing: Text(formatDurationLong(
                             summary.busiestDayMs,
-                            indonesian: V8.id)),
+                            indonesian: LanguageProvider.instance.isIndonesian)),
                       ),
                     if (summary.topHour != null)
                       ListTile(
                         leading: const Icon(Icons.schedule_outlined),
-                        title: Text(V8.wrappedTopHour),
+                        title: Text(AppLocalizations.of(context)!.wrappedTopHour),
                         trailing: Text(
                             '${summary.topHour!.toString().padLeft(2, '0')}:00'),
                       ),
@@ -173,12 +174,12 @@ class _WrappedScreenState extends State<WrappedScreen> {
                   ?.copyWith(fontWeight: FontWeight.w700)),
           const SizedBox(height: 4),
           Text(
-            formatDurationLong(summary.totalMs, indonesian: V8.id),
+            formatDurationLong(summary.totalMs, indonesian: LanguageProvider.instance.isIndonesian),
             style: theme.textTheme.headlineSmall,
           ),
           const SizedBox(height: 8),
-          Text(V8.wrappedSongs(summary.uniqueSongs)),
-          Text(V8.wrappedEntries(summary.entries)),
+          Text(AppLocalizations.of(context)!.wrappedSongs(summary.uniqueSongs)),
+          Text(AppLocalizations.of(context)!.wrappedEntries(summary.entries)),
         ],
       ),
     );
@@ -230,7 +231,7 @@ class _WrappedScreenState extends State<WrappedScreen> {
                       ),
                     ),
                     const SizedBox(width: 8),
-                    Text(formatDurationLong(rows[i].ms, indonesian: V8.id),
+                    Text(formatDurationLong(rows[i].ms, indonesian: LanguageProvider.instance.isIndonesian),
                         style: theme.textTheme.bodySmall),
                   ],
                 ),

@@ -5,8 +5,8 @@ import 'package:flutter/material.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:path_provider/path_provider.dart';
 
+import '../l10n/gen/app_localizations.dart';
 import '../l10n/v6_strings.dart';
-import '../l10n/v8_strings.dart';
 import '../models/song.dart';
 import '../services/db_helper.dart';
 import '../services/badges_service.dart';
@@ -96,7 +96,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
     for (final row in window) {
       ms += (row['ms'] as num?)?.toInt() ?? 0;
     }
-    return V8.minutesLabel(ms ~/ 60000);
+    return AppLocalizations.of(context)!.minutesLabel(ms ~/ 60000);
   }
 
   Future<void> _exportJson() async {
@@ -123,10 +123,10 @@ class _InsightsScreenState extends State<InsightsScreen> {
   }
 
   String _badgeTitle(String key) => switch (key) {
-        'first100' => V8.badgeFirst100,
-        'streak7' => V8.badgeStreak7,
-        'genres5' => V8.badgeGenres5,
-        _ => V8.badgeGoal30,
+        'first100' => AppLocalizations.of(context)!.badgeFirst100,
+        'streak7' => AppLocalizations.of(context)!.badgeStreak7,
+        'genres5' => AppLocalizations.of(context)!.badgeGenres5,
+        _ => AppLocalizations.of(context)!.badgeGoal30,
       };
 
   @override
@@ -141,7 +141,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
         actions: [
           IconButton(
             icon: const Icon(Icons.auto_awesome),
-            tooltip: V8.wrappedTitle,
+            tooltip: AppLocalizations.of(context)!.wrappedTitle,
             onPressed: () => Navigator.push(
               context,
               MaterialPageRoute(builder: (_) => const WrappedScreen()),
@@ -149,7 +149,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
           ),
           IconButton(
             icon: const Icon(Icons.data_object),
-            tooltip: V8.exportJson,
+            tooltip: AppLocalizations.of(context)!.exportJson,
             onPressed: _exportJson,
           ),
           IconButton(
@@ -186,7 +186,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(V8.achievements,
+                  Text(AppLocalizations.of(context)!.achievements,
                       style: Theme.of(context).textTheme.titleMedium),
                   for (final badge in _badges)
                     ListTile(
@@ -202,7 +202,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
                       title: Text(_badgeTitle(badge.key)),
                       subtitle: Text(
                           '${badge.progress.clamp(0, badge.target)} / ${badge.target}'),
-                      trailing: Text(badge.unlocked ? V8.unlocked : V8.locked),
+                      trailing: Text(badge.unlocked ? AppLocalizations.of(context)!.unlocked : AppLocalizations.of(context)!.locked),
                     ),
                 ],
               ),
@@ -215,15 +215,15 @@ class _InsightsScreenState extends State<InsightsScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(V8.weeklyReview,
+                  Text(AppLocalizations.of(context)!.weeklyReview,
                       style: Theme.of(context).textTheme.titleMedium),
                   Text(_periodSummary(7)),
                   const SizedBox(height: 8),
-                  Text(V8.monthlyReview,
+                  Text(AppLocalizations.of(context)!.monthlyReview,
                       style: Theme.of(context).textTheme.titleMedium),
                   Text(_periodSummary(30)),
                   const SizedBox(height: 12),
-                  Text(V8.heatmapCalendar,
+                  Text(AppLocalizations.of(context)!.heatmapCalendar,
                       style: Theme.of(context).textTheme.titleMedium),
                   const SizedBox(height: 8),
                   SizedBox(

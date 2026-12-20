@@ -2782,4 +2782,78 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get voiceFolder => 'play folder ';
+
+  @override
+  String get achievements => 'Achievements';
+
+  @override
+  String get badgeFirst100 => 'First 100 songs';
+
+  @override
+  String get badgeStreak7 => '7 day streak';
+
+  @override
+  String get badgeGenres5 => '5 genres explored';
+
+  @override
+  String get badgeGoal30 => '30 day goal';
+
+  @override
+  String get unlocked => 'Unlocked';
+
+  @override
+  String get locked => 'Locked';
+
+  @override
+  String get wrappedTitle => 'Swara Wrapped';
+
+  @override
+  String get wrappedEmpty => 'No listening history yet this year';
+
+  @override
+  String wrappedSongs(int n) {
+    return '$n unique songs';
+  }
+
+  @override
+  String wrappedEntries(int n) {
+    return '$n listening sessions';
+  }
+
+  @override
+  String get wrappedTopSongs => 'Top songs';
+
+  @override
+  String get wrappedTopArtists => 'Top artists';
+
+  @override
+  String get wrappedTopGenres => 'Top genres';
+
+  @override
+  String get wrappedBusiestDay => 'Busiest day';
+
+  @override
+  String get wrappedTopHour => 'Favorite hour';
+
+  @override
+  String get weeklyReview => 'Weekly review';
+
+  @override
+  String get monthlyReview => 'Monthly review';
+
+  @override
+  String get heatmapCalendar => 'Calendar heatmap';
+
+  @override
+  String get exportJson => 'Export JSON';
+
+  @override
+  String songCount(int n) {
+    return '$n songs';
+  }
+
+  @override
+  String minutesLabel(int n) {
+    return '$n minutes';
+  }
 }

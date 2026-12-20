@@ -4929,6 +4929,138 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'play folder '**
   String get voiceFolder;
+
+  /// Insights and wrapped: achievements
+  ///
+  /// In en, this message translates to:
+  /// **'Achievements'**
+  String get achievements;
+
+  /// Insights and wrapped: badgeFirst100
+  ///
+  /// In en, this message translates to:
+  /// **'First 100 songs'**
+  String get badgeFirst100;
+
+  /// Insights and wrapped: badgeStreak7
+  ///
+  /// In en, this message translates to:
+  /// **'7 day streak'**
+  String get badgeStreak7;
+
+  /// Insights and wrapped: badgeGenres5
+  ///
+  /// In en, this message translates to:
+  /// **'5 genres explored'**
+  String get badgeGenres5;
+
+  /// Insights and wrapped: badgeGoal30
+  ///
+  /// In en, this message translates to:
+  /// **'30 day goal'**
+  String get badgeGoal30;
+
+  /// Insights and wrapped: unlocked
+  ///
+  /// In en, this message translates to:
+  /// **'Unlocked'**
+  String get unlocked;
+
+  /// Insights and wrapped: locked
+  ///
+  /// In en, this message translates to:
+  /// **'Locked'**
+  String get locked;
+
+  /// Insights and wrapped: wrappedTitle
+  ///
+  /// In en, this message translates to:
+  /// **'Swara Wrapped'**
+  String get wrappedTitle;
+
+  /// Insights and wrapped: wrappedEmpty
+  ///
+  /// In en, this message translates to:
+  /// **'No listening history yet this year'**
+  String get wrappedEmpty;
+
+  /// Insights and wrapped: wrappedSongs
+  ///
+  /// In en, this message translates to:
+  /// **'{n} unique songs'**
+  String wrappedSongs(int n);
+
+  /// Insights and wrapped: wrappedEntries
+  ///
+  /// In en, this message translates to:
+  /// **'{n} listening sessions'**
+  String wrappedEntries(int n);
+
+  /// Insights and wrapped: wrappedTopSongs
+  ///
+  /// In en, this message translates to:
+  /// **'Top songs'**
+  String get wrappedTopSongs;
+
+  /// Insights and wrapped: wrappedTopArtists
+  ///
+  /// In en, this message translates to:
+  /// **'Top artists'**
+  String get wrappedTopArtists;
+
+  /// Insights and wrapped: wrappedTopGenres
+  ///
+  /// In en, this message translates to:
+  /// **'Top genres'**
+  String get wrappedTopGenres;
+
+  /// Insights and wrapped: wrappedBusiestDay
+  ///
+  /// In en, this message translates to:
+  /// **'Busiest day'**
+  String get wrappedBusiestDay;
+
+  /// Insights and wrapped: wrappedTopHour
+  ///
+  /// In en, this message translates to:
+  /// **'Favorite hour'**
+  String get wrappedTopHour;
+
+  /// Insights and wrapped: weeklyReview
+  ///
+  /// In en, this message translates to:
+  /// **'Weekly review'**
+  String get weeklyReview;
+
+  /// Insights and wrapped: monthlyReview
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly review'**
+  String get monthlyReview;
+
+  /// Insights and wrapped: heatmapCalendar
+  ///
+  /// In en, this message translates to:
+  /// **'Calendar heatmap'**
+  String get heatmapCalendar;
+
+  /// Insights and wrapped: exportJson
+  ///
+  /// In en, this message translates to:
+  /// **'Export JSON'**
+  String get exportJson;
+
+  /// Insights and wrapped: songCount
+  ///
+  /// In en, this message translates to:
+  /// **'{n} songs'**
+  String songCount(int n);
+
+  /// Insights and wrapped: minutesLabel
+  ///
+  /// In en, this message translates to:
+  /// **'{n} minutes'**
+  String minutesLabel(int n);
 }
 
 class _AppLocalizationsDelegate

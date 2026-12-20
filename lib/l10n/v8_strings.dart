@@ -6,26 +6,6 @@ class V8 {
 
   static bool get id => LanguageProvider.instance.isIndonesian;
 
-  static String get achievements => id ? 'Pencapaian' : 'Achievements';
-  static String get badgeFirst100 => id ? '100 lagu pertama' : 'First 100 songs';
-  static String get badgeStreak7 => id ? 'Rentetan 7 hari' : '7 day streak';
-  static String get badgeGenres5 => id ? '5 genre dijelajahi' : '5 genres explored';
-  static String get badgeGoal30 => id ? 'Target 30 hari' : '30 day goal';
-  static String get unlocked => id ? 'Terbuka' : 'Unlocked';
-  static String get locked => id ? 'Terkunci' : 'Locked';
-  static String get wrappedTitle => 'Swara Wrapped';
-  static String get wrappedEmpty => id
-      ? 'Belum ada riwayat dengar di tahun ini'
-      : 'No listening history yet this year';
-  static String wrappedSongs(int n) =>
-      id ? '$n lagu unik' : '$n unique songs';
-  static String wrappedEntries(int n) =>
-      id ? '$n sesi dengar' : '$n listening sessions';
-  static String get wrappedTopSongs => id ? 'Lagu teratas' : 'Top songs';
-  static String get wrappedTopArtists => id ? 'Artis teratas' : 'Top artists';
-  static String get wrappedTopGenres => id ? 'Genre teratas' : 'Top genres';
-  static String get wrappedBusiestDay => id ? 'Hari tersibuk' : 'Busiest day';
-  static String get wrappedTopHour => id ? 'Jam favorit' : 'Favorite hour';
   static String get backupPassword =>
       id ? 'Kata sandi cadangan' : 'Backup password';
   static String get backupPasswordHint => id
@@ -45,15 +25,6 @@ class V8 {
       : 'This backup is encrypted, enter its password';
   static String get backupPasswordWrong =>
       id ? 'Kata sandi salah' : 'Wrong password';
-  static String get weeklyReview =>
-      id ? 'Tinjauan mingguan' : 'Weekly review';
-  static String get monthlyReview =>
-      id ? 'Tinjauan bulanan' : 'Monthly review';
-  static String get heatmapCalendar =>
-      id ? 'Peta panas kalender' : 'Calendar heatmap';
-  static String get exportJson => id ? 'Ekspor JSON' : 'Export JSON';
-  static String songCount(int n) => id ? '$n lagu' : '$n songs';
-  static String minutesLabel(int n) => id ? '$n menit' : '$n minutes';
 
   // Spotify export
   static String get spotify => 'Spotify';

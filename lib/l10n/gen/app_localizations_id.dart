@@ -2781,4 +2781,78 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get voiceFolder => 'putar folder ';
+
+  @override
+  String get achievements => 'Pencapaian';
+
+  @override
+  String get badgeFirst100 => '100 lagu pertama';
+
+  @override
+  String get badgeStreak7 => 'Rentetan 7 hari';
+
+  @override
+  String get badgeGenres5 => '5 genre dijelajahi';
+
+  @override
+  String get badgeGoal30 => 'Target 30 hari';
+
+  @override
+  String get unlocked => 'Terbuka';
+
+  @override
+  String get locked => 'Terkunci';
+
+  @override
+  String get wrappedTitle => 'Swara Wrapped';
+
+  @override
+  String get wrappedEmpty => 'Belum ada riwayat dengar di tahun ini';
+
+  @override
+  String wrappedSongs(int n) {
+    return '$n lagu unik';
+  }
+
+  @override
+  String wrappedEntries(int n) {
+    return '$n sesi dengar';
+  }
+
+  @override
+  String get wrappedTopSongs => 'Lagu teratas';
+
+  @override
+  String get wrappedTopArtists => 'Artis teratas';
+
+  @override
+  String get wrappedTopGenres => 'Genre teratas';
+
+  @override
+  String get wrappedBusiestDay => 'Hari tersibuk';
+
+  @override
+  String get wrappedTopHour => 'Jam favorit';
+
+  @override
+  String get weeklyReview => 'Tinjauan mingguan';
+
+  @override
+  String get monthlyReview => 'Tinjauan bulanan';
+
+  @override
+  String get heatmapCalendar => 'Peta panas kalender';
+
+  @override
+  String get exportJson => 'Ekspor JSON';
+
+  @override
+  String songCount(int n) {
+    return '$n lagu';
+  }
+
+  @override
+  String minutesLabel(int n) {
+    return '$n menit';
+  }
 }
