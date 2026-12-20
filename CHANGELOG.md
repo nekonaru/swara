@@ -1,5 +1,23 @@
 # Changelog
 
+## v8.9.2
+
+A hardening pass from a fresh audit: widget push ordering, database safety, verified updates and a bounded error log.
+
+## Bug fixes
+
+- **The newest widget push wins, again.** A no-op tick no longer cancels an in-flight force push, and a push that was overtaken can no longer overwrite the state recorded by the one that followed it.
+- **Wrapped year chips stay newest first** even when the current year has no plays yet.
+- **A database from a newer build is refused, not relabeled.** Opening it fails with a clear message instead of silently lowering its version (which corrupted every later migration) or deleting the library.
+- **Migration blocks run in version order.** v19 no longer runs before v17 and v18, and a v2 to v20 upgrade is now covered by a test.
+
+## Improvements
+
+- **Uncaught errors are logged locally.** Framework, platform and zone errors go to a size-capped log (256 KB), and Settings can share it when reporting a problem.
+- **Updates require a verified digest and a GitHub host.** An APK without a published SHA-256, or from a foreign host, is never offered or downloaded.
+- **The export dialog warns about an empty backup password**: without one, the backup is readable plain text.
+- **A privacy policy is included** (PRIVACY.md and PRIVACY.id.md), linked from the README and the About section.
+
 ## v8.9.1
 
 Two data-hygiene fixes from the same audit.

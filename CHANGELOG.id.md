@@ -1,5 +1,23 @@
 # Changelog
 
+## v8.9.2
+
+Lapisan penguatan dari audit baru: urutan push widget, keamanan database, pembaruan terverifikasi dan log error yang terbatas.
+
+## Perbaikan bug
+
+- **Push widget terbaru menang, lagi.** Tik tanpa perubahan tidak lagi membatalkan force push yang berjalan, dan push yang didahului tidak bisa menimpa state yang dicatat oleh push sesudahnya.
+- **Chip tahun Wrapped tetap terbaru dulu** walau tahun berjalan belum punya pemutaran.
+- **Database dari versi lebih baru ditolak, bukan diberi label ulang.** Membukanya gagal dengan pesan jelas, bukan diam-diam menurunkan versinya (yang merusak migrasi berikutnya) atau menghapus pustaka.
+- **Blok migrasi berjalan berurutan versi.** v19 tidak lagi sebelum v17 dan v18, dan upgrade v2 ke v20 kini diuji.
+
+## Peningkatan
+
+- **Error tak tertangani dicatat lokal.** Error framework, platform dan zone masuk ke log berbatas ukuran (256 KB), dan Settings bisa membagikannya saat melaporkan masalah.
+- **Pembaruan wajib punya digest terverifikasi dan host GitHub.** APK tanpa SHA-256 terbit, atau dari host asing, tidak pernah ditawarkan atau diunduh.
+- **Dialog ekspor memperingatkan kata sandi cadangan kosong**: tanpa kata sandi, cadangan berupa teks biasa yang bisa dibaca.
+- **Kebijakan privasi tersedia** (PRIVACY.md dan PRIVACY.id.md), ditautkan dari README dan bagian About.
+
 ## v8.9.1
 
 Dua perbaikan kebersihan data dari audit yang sama.
