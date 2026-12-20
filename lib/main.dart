@@ -392,9 +392,6 @@ void _startWidgetStatePush() {
   const jumpThresholdMs = 1500;
 
   Future<void> push({bool force = false}) async {
-    // Overlapping pushes can finish out of order: the newest one owns the
-    // widget state, so an older one stops at the next await boundary.
-    final generation = ++pushGeneration;
     final service = PlayerService.instance;
     final song = service.currentSong;
     final title = song?.title ?? 'Swara';
@@ -425,9 +422,22 @@ void _startWidgetStatePush() {
         nextTitle != lastNextTitle;
     final queueChanged = fingerprint != lastQueueFingerprint;
     if (!force && !stateChanged && !queueChanged) return;
+    // Overlapping pushes can finish out of order: the newest one owns the
+    // widget state, so an older one stops at the next await boundary. A
+    // generation is claimed only after the dedupe gate, because a no-op tick
+    // must never cancel an in-flight force push.
+    final generation = ++pushGeneration;
     final queueJson = queueChanged || lastQueueJson.isEmpty
         ? await _widgetQueueJson(service)
         : lastQueueJson;
+    if (generation != pushGeneration) return;
+    await _WidgetBridge.pushState(
+        title, artist, playing, art.isEmpty ? null : art, positionMs,
+        durationMs, favorite, nextTitle, queueJson);
+    // The channel call is the last await, so check the generation once more:
+    // only the newest push may commit the dedupe baseline. An overtaken push
+    // that lands late must not overwrite the state recorded by the push that
+    // followed it.
     if (generation != pushGeneration) return;
     lastQueueFingerprint = fingerprint;
     lastTitle = title;
@@ -441,9 +451,6 @@ void _startWidgetStatePush() {
     lastProgressPushAt = DateTime.now();
     hasTick = true;
     hasPushed = true;
-    await _WidgetBridge.pushState(
-        title, artist, playing, art.isEmpty ? null : art, positionMs,
-        durationMs, favorite, nextTitle, queueJson);
   }
 
   // Republish the widget whenever the position stream shows a discontinuity
