@@ -432,10 +432,10 @@ class _V5ExtrasScreenState extends State<V5ExtrasScreen> {
               },
             ),
           ]),
-          _section(V6.manageLabels, [
+          _section(AppLocalizations.of(context)!.manageLabels, [
             ListTile(
               leading: const Icon(Icons.label_outline),
-              title: Text(V6.manageLabels),
+              title: Text(AppLocalizations.of(context)!.manageLabels),
               onTap: () => Navigator.of(context).push(
                 MaterialPageRoute(builder: (_) => const LabelManagerScreen()),
               ),

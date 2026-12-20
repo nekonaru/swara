@@ -341,14 +341,14 @@ Future<void> showSongOptions(
           ),
           ListTile(
             leading: const Icon(Icons.star_outline),
-            title: Text(V6.rate),
+            title: Text(AppLocalizations.of(context)!.rate),
             onTap: () async {
               Navigator.pop(ctx);
               final current = song.rating;
               final picked = await showDialog<int>(
                 context: context,
                 builder: (c) => AlertDialog(
-                  title: Text(V6.rate),
+                  title: Text(AppLocalizations.of(context)!.rate),
                   content: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
@@ -362,8 +362,8 @@ Future<void> showSongOptions(
                                 : Theme.of(context).colorScheme.primary,
                           ),
                           title: Text(n == 0
-                              ? V6.clearRating
-                              : V6.ratePrompt(n)),
+                              ? AppLocalizations.of(context)!.clearRating
+                              : AppLocalizations.of(context)!.ratePrompt(n)),
                           selected: current == n,
                           onTap: () => Navigator.pop(c, n),
                         ),

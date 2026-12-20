@@ -7,16 +7,6 @@ class V6 {
 
   static bool get id => LanguageProvider.instance.isIndonesian;
 
-  static String get rate => id ? 'Beri rating' : 'Rate';
-  static String get rating => id ? 'Rating' : 'Rating';
-  static String get clearRating => id ? 'Hapus rating' : 'Clear rating';
-  static String get manageLabels => id ? 'Kelola label' : 'Manage labels';
-  static String get renameLabel => id ? 'Ganti nama label' : 'Rename label';
-  static String get mergeLabel => id ? 'Gabungkan label' : 'Merge label';
-  static String mergeInto(String label) =>
-      id ? 'Gabungkan ke $label?' : 'Merge into $label?';
-  static String get removeLabel => id ? 'Hapus label' : 'Remove label';
-  static String get labelName => id ? 'Nama label' : 'Label name';
   static String get playlistFolders =>
       id ? 'Folder playlist' : 'Playlist folders';
   static String get moveToFolder =>
@@ -66,7 +56,6 @@ class V6 {
       id ? 'Ringkas' : 'Compact';
   static String get notificationsFull => id ? 'Penuh' : 'Full';
   static String songsCount(int n) => id ? '$n lagu' : '$n songs';
-  static String get noItems => id ? 'Tidak ada entri' : 'No entries';
   static String labelsMerged(int n) =>
       id ? '$n label digabungkan' : '$n labels merged';
   static String ratingSet(int n) =>
@@ -76,6 +65,4 @@ class V6 {
   static String get csvSaved => id ? 'CSV tersimpan' : 'CSV saved';
   static String get csvFailed => id ? 'Gagal mengekspor CSV' : 'CSV export failed';
   static String get folderCreated => id ? 'Folder dibuat' : 'Folder created';
-  static String ratePrompt(int n) =>
-      id ? 'Beri rating $n bintang?' : 'Rate $n stars?';
 }

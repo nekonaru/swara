@@ -2985,4 +2985,41 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get spotifyLowConfidence => 'Cocok lemah, tidak dipilih';
+
+  @override
+  String get rate => 'Beri rating';
+
+  @override
+  String get rating => 'Rating';
+
+  @override
+  String get clearRating => 'Hapus rating';
+
+  @override
+  String ratePrompt(int n) {
+    return 'Beri rating $n bintang?';
+  }
+
+  @override
+  String get manageLabels => 'Kelola label';
+
+  @override
+  String get renameLabel => 'Ganti nama label';
+
+  @override
+  String get mergeLabel => 'Gabungkan label';
+
+  @override
+  String mergeInto(String label) {
+    return 'Gabungkan ke $label?';
+  }
+
+  @override
+  String get removeLabel => 'Hapus label';
+
+  @override
+  String get labelName => 'Nama label';
+
+  @override
+  String get noItems => 'Tidak ada entri';
 }

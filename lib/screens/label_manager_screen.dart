@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../l10n/gen/app_localizations.dart';
-import '../l10n/v6_strings.dart';
 import '../providers/library_provider.dart';
 import '../services/db_helper.dart';
 
@@ -69,9 +68,9 @@ class _LabelManagerScreenState extends State<LabelManagerScreen> {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context)!;
     return Scaffold(
-      appBar: AppBar(title: Text(V6.manageLabels)),
+      appBar: AppBar(title: Text(l.manageLabels)),
       body: _labels.isEmpty
-          ? Center(child: Text(V6.noItems))
+          ? Center(child: Text(l.noItems))
           : ListView.builder(
               itemCount: _labels.length,
               itemBuilder: (context, i) {
@@ -99,17 +98,17 @@ class _LabelManagerScreenState extends State<LabelManagerScreen> {
                       ),
                       IconButton(
                         icon: const Icon(Icons.edit_outlined),
-                        tooltip: V6.renameLabel,
+                        tooltip: l.renameLabel,
                         onPressed: () async {
                           final controller = TextEditingController(text: label);
                           final ok = await showDialog<bool>(
                             context: context,
                             builder: (ctx) => AlertDialog(
-                              title: Text(V6.renameLabel),
+                              title: Text(l.renameLabel),
                               content: TextField(
                                 controller: controller,
                                 decoration: InputDecoration(
-                                    labelText: V6.labelName),
+                                    labelText: l.labelName),
                               ),
                               actions: [
                                 TextButton(
@@ -132,7 +131,7 @@ class _LabelManagerScreenState extends State<LabelManagerScreen> {
                       ),
                       IconButton(
                         icon: const Icon(Icons.merge_type),
-                        tooltip: V6.mergeLabel,
+                        tooltip: l.mergeLabel,
                         onPressed: () async {
                           final targets = _labels
                               .where((item) => item != label)
@@ -141,7 +140,7 @@ class _LabelManagerScreenState extends State<LabelManagerScreen> {
                           final target = await showDialog<String>(
                             context: context,
                             builder: (ctx) => SimpleDialog(
-                              title: Text('${V6.mergeInto} $label'),
+                              title: Text('${l.mergeInto} $label'),
                               children: [
                                 for (final item in targets)
                                   SimpleDialogOption(
@@ -156,8 +155,8 @@ class _LabelManagerScreenState extends State<LabelManagerScreen> {
                           final ok = await showDialog<bool>(
                             context: context,
                             builder: (ctx) => AlertDialog(
-                              title: Text(V6.mergeLabel),
-                              content: Text(V6.mergeInto(target)),
+                              title: Text(l.mergeLabel),
+                              content: Text(l.mergeInto(target)),
                               actions: [
                                 TextButton(
                                   onPressed: () => Navigator.pop(ctx, false),
@@ -177,12 +176,12 @@ class _LabelManagerScreenState extends State<LabelManagerScreen> {
                       ),
                       IconButton(
                         icon: const Icon(Icons.delete_outline),
-                        tooltip: V6.removeLabel,
+                        tooltip: l.removeLabel,
                         onPressed: () async {
                           final ok = await showDialog<bool>(
                             context: context,
                             builder: (ctx) => AlertDialog(
-                              title: Text(V6.removeLabel),
+                              title: Text(l.removeLabel),
                               content: Text(l.destructiveConfirmMessage(label)),
                               actions: [
                                 TextButton(

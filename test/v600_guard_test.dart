@@ -35,7 +35,7 @@ void main() {
       expect(read(file).contains('rating: s.rating'), isTrue, reason: file);
     }
     final options = read('lib/utils/song_options.dart');
-    expect(options.contains('V6.rate'), isTrue);
+    expect(options.contains('AppLocalizations.of(context)!.rate'), isTrue);
     expect(options.contains('V6.similarSongs'), isTrue);
     final manager = read('lib/screens/label_manager_screen.dart');
     expect(manager.contains('renameLabel(label,'), isTrue);
@@ -76,12 +76,10 @@ void main() {
   test('v6 strings exist in both languages', () {
     final en = read('lib/l10n/app_en.arb');
     final id = read('lib/l10n/app_id.arb');
-    // v6 strings live in one bilingual helper, selected from LanguageProvider.
-    final strings = read('lib/l10n/v6_strings.dart');
-    expect(strings.contains('static bool get id => LanguageProvider.instance.isIndonesian;'),
-        isTrue);
-    expect(strings.contains("static String get rate => id ? 'Beri rating' : 'Rate';"),
-        isTrue);
-    expect(en.isNotEmpty && id.isNotEmpty, isTrue);
+    // v6 strings now live in the ARB files, generated into AppLocalizations.
+    expect(en.contains('"rate": "Rate"'), isTrue);
+    expect(id.contains('"rate": "Beri rating"'), isTrue);
+    final options = read('lib/utils/song_options.dart');
+    expect(options.contains('AppLocalizations.of(context)!.rate'), isTrue);
   });
 }

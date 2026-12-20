@@ -2986,4 +2986,41 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get spotifyLowConfidence => 'Weak match, not selected';
+
+  @override
+  String get rate => 'Rate';
+
+  @override
+  String get rating => 'Rating';
+
+  @override
+  String get clearRating => 'Clear rating';
+
+  @override
+  String ratePrompt(int n) {
+    return 'Rate $n stars?';
+  }
+
+  @override
+  String get manageLabels => 'Manage labels';
+
+  @override
+  String get renameLabel => 'Rename label';
+
+  @override
+  String get mergeLabel => 'Merge label';
+
+  @override
+  String mergeInto(String label) {
+    return 'Merge into $label?';
+  }
+
+  @override
+  String get removeLabel => 'Remove label';
+
+  @override
+  String get labelName => 'Label name';
+
+  @override
+  String get noItems => 'No entries';
 }

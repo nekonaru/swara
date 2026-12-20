@@ -5301,6 +5301,72 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Weak match, not selected'**
   String get spotifyLowConfidence;
+
+  /// Rating and labels: rate
+  ///
+  /// In en, this message translates to:
+  /// **'Rate'**
+  String get rate;
+
+  /// Rating and labels: rating
+  ///
+  /// In en, this message translates to:
+  /// **'Rating'**
+  String get rating;
+
+  /// Rating and labels: clearRating
+  ///
+  /// In en, this message translates to:
+  /// **'Clear rating'**
+  String get clearRating;
+
+  /// Rating and labels: ratePrompt
+  ///
+  /// In en, this message translates to:
+  /// **'Rate {n} stars?'**
+  String ratePrompt(int n);
+
+  /// Rating and labels: manageLabels
+  ///
+  /// In en, this message translates to:
+  /// **'Manage labels'**
+  String get manageLabels;
+
+  /// Rating and labels: renameLabel
+  ///
+  /// In en, this message translates to:
+  /// **'Rename label'**
+  String get renameLabel;
+
+  /// Rating and labels: mergeLabel
+  ///
+  /// In en, this message translates to:
+  /// **'Merge label'**
+  String get mergeLabel;
+
+  /// Rating and labels: mergeInto
+  ///
+  /// In en, this message translates to:
+  /// **'Merge into {label}?'**
+  String mergeInto(String label);
+
+  /// Rating and labels: removeLabel
+  ///
+  /// In en, this message translates to:
+  /// **'Remove label'**
+  String get removeLabel;
+
+  /// Rating and labels: labelName
+  ///
+  /// In en, this message translates to:
+  /// **'Label name'**
+  String get labelName;
+
+  /// Rating and labels: noItems
+  ///
+  /// In en, this message translates to:
+  /// **'No entries'**
+  String get noItems;
 }
 
 class _AppLocalizationsDelegate
