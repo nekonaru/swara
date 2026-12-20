@@ -1,5 +1,14 @@
 # Changelog
 
+## v8.9.4
+
+Rilis pemeliharaan: kelas string lama terakhir pindah ke berkas ARB, dan helper database dipecah menjadi berkas yang lebih fokus.
+
+## Peningkatan
+
+- **Semua teks UI berasal dari satu tempat.** Kelas string v5, v6 dan v8 lama sudah tidak ada; teks Inggris dan Indonesianya tinggal di app_en.arb dan app_id.arb, jadi terjemahan yang hilang tertangkap tes paritas.
+- **Helper database dipecah lebih jauh** (riwayat mendengarkan dan agregat dasbor, pengaturan pemutaran dan posisi per lagu), dengan API publik yang sama.
+
 ## v8.9.3
 
 Mulai lebih cepat dan memori lebih kecil, dengan kontrol yang lebih jelas untuk pembaca layar.

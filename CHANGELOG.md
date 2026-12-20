@@ -1,5 +1,14 @@
 # Changelog
 
+## v8.9.4
+
+A maintenance release: the last legacy string classes moved into the ARB files, and the database helper is split into smaller focused files.
+
+## Improvements
+
+- **All UI strings come from one place.** The old v5, v6 and v8 string classes are gone; their English and Indonesian text lives in app_en.arb and app_id.arb, so a missing translation is caught by the parity test.
+- **The database helper is split further** (listening history and dashboard aggregates, playback settings and per-song positions), with the same public API.
+
 ## v8.9.3
 
 Faster startup and a smaller memory footprint, with clearer controls for screen readers.
