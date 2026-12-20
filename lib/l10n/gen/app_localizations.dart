@@ -4731,6 +4731,204 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Song notes'**
   String get songNotes;
+
+  /// Library and tools: addNote
+  ///
+  /// In en, this message translates to:
+  /// **'Write note'**
+  String get addNote;
+
+  /// Library and tools: appIcon
+  ///
+  /// In en, this message translates to:
+  /// **'App icon'**
+  String get appIcon;
+
+  /// Library and tools: iconDefault
+  ///
+  /// In en, this message translates to:
+  /// **'Default'**
+  String get iconDefault;
+
+  /// Library and tools: iconWave
+  ///
+  /// In en, this message translates to:
+  /// **'Wave'**
+  String get iconWave;
+
+  /// Library and tools: iconNote
+  ///
+  /// In en, this message translates to:
+  /// **'Note'**
+  String get iconNote;
+
+  /// Library and tools: widgetInstance
+  ///
+  /// In en, this message translates to:
+  /// **'Placed widgets'**
+  String get widgetInstance;
+
+  /// Library and tools: notificationStyle
+  ///
+  /// In en, this message translates to:
+  /// **'Notification style'**
+  String get notificationStyle;
+
+  /// Library and tools: compact
+  ///
+  /// In en, this message translates to:
+  /// **'Compact'**
+  String get compact;
+
+  /// Library and tools: full
+  ///
+  /// In en, this message translates to:
+  /// **'Full'**
+  String get full;
+
+  /// Library and tools: queuePresets
+  ///
+  /// In en, this message translates to:
+  /// **'Queue presets'**
+  String get queuePresets;
+
+  /// Library and tools: saveQueuePreset
+  ///
+  /// In en, this message translates to:
+  /// **'Save queue'**
+  String get saveQueuePreset;
+
+  /// Library and tools: loadQueuePreset
+  ///
+  /// In en, this message translates to:
+  /// **'Load queue'**
+  String get loadQueuePreset;
+
+  /// Library and tools: presetName
+  ///
+  /// In en, this message translates to:
+  /// **'Preset name'**
+  String get presetName;
+
+  /// Library and tools: batchRename
+  ///
+  /// In en, this message translates to:
+  /// **'Batch rename'**
+  String get batchRename;
+
+  /// Library and tools: batchOrganize
+  ///
+  /// In en, this message translates to:
+  /// **'Batch organize'**
+  String get batchOrganize;
+
+  /// Library and tools: batchOrganizeClean
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to clean'**
+  String get batchOrganizeClean;
+
+  /// Library and tools: batchOrganizeDone
+  ///
+  /// In en, this message translates to:
+  /// **'{n} songs organized'**
+  String batchOrganizeDone(int n);
+
+  /// Library and tools: smartCollectionHint
+  ///
+  /// In en, this message translates to:
+  /// **'No smart collections yet'**
+  String get smartCollectionHint;
+
+  /// Library and tools: smartCollectionEmpty
+  ///
+  /// In en, this message translates to:
+  /// **'No matching songs'**
+  String get smartCollectionEmpty;
+
+  /// Library and tools: missingFiles
+  ///
+  /// In en, this message translates to:
+  /// **'Missing files'**
+  String get missingFiles;
+
+  /// Library and tools: relocate
+  ///
+  /// In en, this message translates to:
+  /// **'Relocate'**
+  String get relocate;
+
+  /// Library and tools: labelColors
+  ///
+  /// In en, this message translates to:
+  /// **'Label colors'**
+  String get labelColors;
+
+  /// Library and tools: sizeCheck
+  ///
+  /// In en, this message translates to:
+  /// **'Compare size'**
+  String get sizeCheck;
+
+  /// Library and tools: swaraPackage
+  ///
+  /// In en, this message translates to:
+  /// **'Swara package'**
+  String get swaraPackage;
+
+  /// Library and tools: packageCreated
+  ///
+  /// In en, this message translates to:
+  /// **'Package created'**
+  String get packageCreated;
+
+  /// Library and tools: backupName
+  ///
+  /// In en, this message translates to:
+  /// **'Backup name'**
+  String get backupName;
+
+  /// Library and tools: importPreview
+  ///
+  /// In en, this message translates to:
+  /// **'Import preview'**
+  String get importPreview;
+
+  /// Library and tools: quickTileActions
+  ///
+  /// In en, this message translates to:
+  /// **'Quick tile actions'**
+  String get quickTileActions;
+
+  /// Library and tools: noPresets
+  ///
+  /// In en, this message translates to:
+  /// **'No presets'**
+  String get noPresets;
+
+  /// Library and tools: presetSaved
+  ///
+  /// In en, this message translates to:
+  /// **'Preset saved'**
+  String get presetSaved;
+
+  /// Library and tools: notFound
+  ///
+  /// In en, this message translates to:
+  /// **'Not found'**
+  String get notFound;
+
+  /// Library and tools: voicePlaylist
+  ///
+  /// In en, this message translates to:
+  /// **'play playlist '**
+  String get voicePlaylist;
+
+  /// Library and tools: voiceFolder
+  ///
+  /// In en, this message translates to:
+  /// **'play folder '**
+  String get voiceFolder;
 }
 
 class _AppLocalizationsDelegate

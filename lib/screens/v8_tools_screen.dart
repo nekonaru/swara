@@ -10,7 +10,6 @@ import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../l10n/gen/app_localizations.dart';
-import '../l10n/v8_strings.dart';
 import '../models/song.dart';
 import '../providers/library_provider.dart';
 import '../services/backup_service.dart';
@@ -112,7 +111,7 @@ class _V8ToolsScreenState extends State<V8ToolsScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text(V8.batchRename),
+        title: Text(AppLocalizations.of(context)!.batchRename),
         content: SizedBox(
           height: 300,
           width: 400,
@@ -175,13 +174,13 @@ class _V8ToolsScreenState extends State<V8ToolsScreen> {
         ..hideCurrentSnackBar()
         ..showSnackBar(SnackBar(
             duration: const Duration(seconds: 2),
-            content: Text(V8.batchOrganizeClean)));
+            content: Text(AppLocalizations.of(context)!.batchOrganizeClean)));
       return;
     }
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text(V8.batchOrganize),
+        title: Text(AppLocalizations.of(context)!.batchOrganize),
         content: SizedBox(
           height: 300,
           width: 400,
@@ -246,7 +245,7 @@ class _V8ToolsScreenState extends State<V8ToolsScreen> {
           duration: const Duration(seconds: 2),
           content: Text(failed
               ? AppLocalizations.of(context)!.dataFailedGeneric
-              : V8.batchOrganizeDone(plan.length))));
+              : AppLocalizations.of(context)!.batchOrganizeDone(plan.length))));
   }
 
   Future<void> _relocate(Song song) async {
@@ -324,17 +323,17 @@ class _V8ToolsScreenState extends State<V8ToolsScreen> {
                   ),
                 ListTile(
                   leading: const Icon(Icons.edit_note),
-                  title: Text(V8.batchRename),
+                  title: Text(AppLocalizations.of(context)!.batchRename),
                   onTap: _batchRename,
                 ),
                 ListTile(
                   leading: const Icon(Icons.cleaning_services_outlined),
-                  title: Text(V8.batchOrganize),
+                  title: Text(AppLocalizations.of(context)!.batchOrganize),
                   onTap: _batchOrganize,
                 ),
                 ListTile(
                   leading: const Icon(Icons.inventory_2_outlined),
-                  title: Text(V8.swaraPackage),
+                  title: Text(AppLocalizations.of(context)!.swaraPackage),
                   onTap: _makePackage,
                 ),
               ],
@@ -346,7 +345,7 @@ class _V8ToolsScreenState extends State<V8ToolsScreen> {
               children: [
                 Padding(
                   padding: const EdgeInsets.all(16),
-                  child: Text(V8.missingFiles,
+                  child: Text(AppLocalizations.of(context)!.missingFiles,
                       style: Theme.of(context).textTheme.titleMedium),
                 ),
                 for (final item in _missing)
@@ -359,13 +358,13 @@ class _V8ToolsScreenState extends State<V8ToolsScreen> {
                           title: item.$1,
                           artist: '',
                           album: '')),
-                      child: Text(V8.relocate),
+                      child: Text(AppLocalizations.of(context)!.relocate),
                     ),
                   ),
                 if (_missing.isEmpty)
                   Padding(
                     padding: const EdgeInsets.all(16),
-                    child: Text(V8.notFound),
+                    child: Text(AppLocalizations.of(context)!.notFound),
                   ),
               ],
             ),

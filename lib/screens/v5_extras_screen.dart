@@ -166,10 +166,10 @@ class _V5ExtrasScreenState extends State<V5ExtrasScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text(V8.saveQueuePreset),
+        title: Text(AppLocalizations.of(context)!.saveQueuePreset),
         content: TextField(
           controller: controller,
-          decoration: InputDecoration(labelText: V8.presetName),
+          decoration: InputDecoration(labelText: AppLocalizations.of(context)!.presetName),
         ),
         actions: [
           TextButton(
@@ -274,10 +274,10 @@ class _V5ExtrasScreenState extends State<V5ExtrasScreen> {
               ),
             ),
           ]),
-          _section(V8.queuePresets, [
+          _section(AppLocalizations.of(context)!.queuePresets, [
             ListTile(
               leading: const Icon(Icons.bookmark_add_outlined),
-              title: Text(V8.saveQueuePreset),
+              title: Text(AppLocalizations.of(context)!.saveQueuePreset),
               onTap: _saveQueuePreset,
             ),
             for (final preset in _presets)
@@ -294,26 +294,26 @@ class _V5ExtrasScreenState extends State<V5ExtrasScreen> {
                   },
                 ),
               ),
-            if (_presets.isEmpty) SwaraEmptyState(icon: Icons.queue_music, title: V8.noPresets),
+            if (_presets.isEmpty) SwaraEmptyState(icon: Icons.queue_music, title: AppLocalizations.of(context)!.noPresets),
           ]),
-          _section(V8.batchRename, [
+          _section(AppLocalizations.of(context)!.batchRename, [
             ListTile(
               leading: const Icon(Icons.construction),
-              title: Text(V8.batchRename),
+              title: Text(AppLocalizations.of(context)!.batchRename),
               subtitle: const Text('Rename, package, missing files, history'),
               onTap: () => Navigator.of(context).push(
                 MaterialPageRoute(builder: (_) => const V8ToolsScreen()),
               ),
             ),
           ]),
-          _section(V8.appIcon, [
+          _section(AppLocalizations.of(context)!.appIcon, [
             Wrap(
               spacing: 8,
               children: [
                 for (final option in [
-                  ('default', V8.iconDefault),
-                  ('wave', V8.iconWave),
-                  ('note', V8.iconNote),
+                  ('default', AppLocalizations.of(context)!.iconDefault),
+                  ('wave', AppLocalizations.of(context)!.iconWave),
+                  ('note', AppLocalizations.of(context)!.iconNote),
                 ])
                   FilterChip(
                     label: Text(option.$2),
@@ -340,7 +340,7 @@ class _V5ExtrasScreenState extends State<V5ExtrasScreen> {
               ],
             ),
           ]),
-          _section(V8.widgetInstance, [
+          _section(AppLocalizations.of(context)!.widgetInstance, [
             for (final id in _widgetIds)
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -377,7 +377,7 @@ class _V5ExtrasScreenState extends State<V5ExtrasScreen> {
                   ),
                   SwitchListTile(
                     dense: true,
-                    title: Text(V8.compact),
+                    title: Text(AppLocalizations.of(context)!.compact),
                     value: _widgetConfigs[id]?.$2 ?? false,
                     onChanged: (v) async {
                       final length = _widgetConfigs[id]?.$1 ?? 5;
@@ -396,10 +396,10 @@ class _V5ExtrasScreenState extends State<V5ExtrasScreen> {
             if (_widgetIds.isEmpty)
               Padding(
                 padding: const EdgeInsets.all(12),
-                child: Text(V8.notFound),
+                child: Text(AppLocalizations.of(context)!.notFound),
               ),
           ]),
-          _section(V8.quickTileActions, [
+          _section(AppLocalizations.of(context)!.quickTileActions, [
             Wrap(
               spacing: 8,
               children: [
@@ -422,9 +422,9 @@ class _V5ExtrasScreenState extends State<V5ExtrasScreen> {
               ],
             ),
           ]),
-          _section(V8.notificationStyle, [
+          _section(AppLocalizations.of(context)!.notificationStyle, [
             SwitchListTile(
-              title: Text(V8.compact),
+              title: Text(AppLocalizations.of(context)!.compact),
               value: NotificationStyleService.compactSync,
               onChanged: (v) async {
                 setState(() {});

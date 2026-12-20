@@ -528,13 +528,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
       final named = await showDialog<bool>(
         context: context,
         builder: (ctx) => AlertDialog(
-          title: Text(V8.backupName),
+          title: Text(AppLocalizations.of(context)!.backupName),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               TextField(
                 controller: nameController,
-                decoration: InputDecoration(labelText: V8.backupName),
+                decoration: InputDecoration(labelText: AppLocalizations.of(context)!.backupName),
               ),
               const SizedBox(height: 8),
               TextField(

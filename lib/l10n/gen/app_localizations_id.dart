@@ -2680,4 +2680,105 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get songNotes => 'Catatan lagu';
+
+  @override
+  String get addNote => 'Tulis catatan';
+
+  @override
+  String get appIcon => 'Ikon aplikasi';
+
+  @override
+  String get iconDefault => 'Bawaan';
+
+  @override
+  String get iconWave => 'Gelombang';
+
+  @override
+  String get iconNote => 'Notasi';
+
+  @override
+  String get widgetInstance => 'Widget terpasang';
+
+  @override
+  String get notificationStyle => 'Gaya notifikasi';
+
+  @override
+  String get compact => 'Ringkas';
+
+  @override
+  String get full => 'Penuh';
+
+  @override
+  String get queuePresets => 'Preset antrean';
+
+  @override
+  String get saveQueuePreset => 'Simpan antrean';
+
+  @override
+  String get loadQueuePreset => 'Muat antrean';
+
+  @override
+  String get presetName => 'Nama preset';
+
+  @override
+  String get batchRename => 'Ganti nama massal';
+
+  @override
+  String get batchOrganize => 'Rapikan massal';
+
+  @override
+  String get batchOrganizeClean => 'Tidak ada yang perlu dirapikan';
+
+  @override
+  String batchOrganizeDone(int n) {
+    return '$n lagu dirapikan';
+  }
+
+  @override
+  String get smartCollectionHint => 'Belum ada koleksi pintar';
+
+  @override
+  String get smartCollectionEmpty => 'Tidak ada lagu yang cocok';
+
+  @override
+  String get missingFiles => 'Berkas hilang';
+
+  @override
+  String get relocate => 'Cari lagi';
+
+  @override
+  String get labelColors => 'Warna label';
+
+  @override
+  String get sizeCheck => 'Bandingkan ukuran';
+
+  @override
+  String get swaraPackage => 'Paket Swara';
+
+  @override
+  String get packageCreated => 'Paket dibuat';
+
+  @override
+  String get backupName => 'Nama cadangan';
+
+  @override
+  String get importPreview => 'Pratinjau impor';
+
+  @override
+  String get quickTileActions => 'Aksi tile cepat';
+
+  @override
+  String get noPresets => 'Belum ada preset';
+
+  @override
+  String get presetSaved => 'Preset tersimpan';
+
+  @override
+  String get notFound => 'Tidak ditemukan';
+
+  @override
+  String get voicePlaylist => 'putar playlist ';
+
+  @override
+  String get voiceFolder => 'putar folder ';
 }

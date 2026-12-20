@@ -3,7 +3,6 @@ import 'package:provider/provider.dart';
 
 import '../l10n/gen/app_localizations.dart';
 import '../l10n/v6_strings.dart';
-import '../l10n/v8_strings.dart';
 import '../providers/library_provider.dart';
 import '../services/db_helper.dart';
 
@@ -39,7 +38,7 @@ class _LabelManagerScreenState extends State<LabelManagerScreen> {
     final picked = await showDialog<int>(
       context: context,
       builder: (ctx) => SimpleDialog(
-        title: Text(V8.labelColors),
+        title: Text(AppLocalizations.of(context)!.labelColors),
         children: [
           for (final value in colors)
             SimpleDialogOption(
@@ -95,7 +94,7 @@ class _LabelManagerScreenState extends State<LabelManagerScreen> {
                     children: [
                       IconButton(
                         icon: const Icon(Icons.palette_outlined),
-                        tooltip: V8.labelColors,
+                        tooltip: AppLocalizations.of(context)!.labelColors,
                         onPressed: () => _pickColor(label),
                       ),
                       IconButton(

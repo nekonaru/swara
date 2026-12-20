@@ -2681,4 +2681,105 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get songNotes => 'Song notes';
+
+  @override
+  String get addNote => 'Write note';
+
+  @override
+  String get appIcon => 'App icon';
+
+  @override
+  String get iconDefault => 'Default';
+
+  @override
+  String get iconWave => 'Wave';
+
+  @override
+  String get iconNote => 'Note';
+
+  @override
+  String get widgetInstance => 'Placed widgets';
+
+  @override
+  String get notificationStyle => 'Notification style';
+
+  @override
+  String get compact => 'Compact';
+
+  @override
+  String get full => 'Full';
+
+  @override
+  String get queuePresets => 'Queue presets';
+
+  @override
+  String get saveQueuePreset => 'Save queue';
+
+  @override
+  String get loadQueuePreset => 'Load queue';
+
+  @override
+  String get presetName => 'Preset name';
+
+  @override
+  String get batchRename => 'Batch rename';
+
+  @override
+  String get batchOrganize => 'Batch organize';
+
+  @override
+  String get batchOrganizeClean => 'Nothing to clean';
+
+  @override
+  String batchOrganizeDone(int n) {
+    return '$n songs organized';
+  }
+
+  @override
+  String get smartCollectionHint => 'No smart collections yet';
+
+  @override
+  String get smartCollectionEmpty => 'No matching songs';
+
+  @override
+  String get missingFiles => 'Missing files';
+
+  @override
+  String get relocate => 'Relocate';
+
+  @override
+  String get labelColors => 'Label colors';
+
+  @override
+  String get sizeCheck => 'Compare size';
+
+  @override
+  String get swaraPackage => 'Swara package';
+
+  @override
+  String get packageCreated => 'Package created';
+
+  @override
+  String get backupName => 'Backup name';
+
+  @override
+  String get importPreview => 'Import preview';
+
+  @override
+  String get quickTileActions => 'Quick tile actions';
+
+  @override
+  String get noPresets => 'No presets';
+
+  @override
+  String get presetSaved => 'Preset saved';
+
+  @override
+  String get notFound => 'Not found';
+
+  @override
+  String get voicePlaylist => 'play playlist ';
+
+  @override
+  String get voiceFolder => 'play folder ';
 }

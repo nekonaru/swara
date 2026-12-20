@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:swara/l10n/gen/app_localizations.dart';
 import '../l10n/v5_strings.dart';
-import '../l10n/v8_strings.dart';
 import '../providers/library_provider.dart';
 import '../providers/playlist_provider.dart';
 import '../models/smart_rule.dart';
@@ -1147,7 +1146,7 @@ class _CollectionsScreenState extends State<CollectionsScreen> {
                         ),
                         if (_smartCollections.isEmpty)
                           Text(
-                            V8.smartCollectionHint,
+                            AppLocalizations.of(context)!.smartCollectionHint,
                             style: TextStyle(
                                 fontSize: 12, color: cs.onSurfaceVariant),
                           )

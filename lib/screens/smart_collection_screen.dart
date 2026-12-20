@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../l10n/gen/app_localizations.dart';
-import '../l10n/v8_strings.dart';
 import '../models/smart_rule.dart';
 import '../models/song.dart';
 import '../services/db_helper.dart';
@@ -80,7 +79,7 @@ class _SmartCollectionScreenState extends State<SmartCollectionScreen> {
       body: songs == null
           ? const Center(child: CircularProgressIndicator())
           : songs.isEmpty
-              ? Center(child: Text(V8.smartCollectionEmpty))
+              ? Center(child: Text(AppLocalizations.of(context)!.smartCollectionEmpty))
               : ListView.builder(
                   itemCount: songs.length,
                   itemBuilder: (context, i) {
