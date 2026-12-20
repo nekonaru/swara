@@ -52,6 +52,10 @@ class DBHelper {
   // callers race here; without this they each run a full open and migration.
   Future<Database>? _dbFuture;
 
+  /// Test hook: forget the memoized open so a test can reopen a fresh file.
+  @visibleForTesting
+  void resetForTest() => _dbFuture = null;
+
   Future<Database> get db {
     final pending = _dbFuture;
     if (pending != null) return pending;
@@ -531,27 +535,6 @@ class DBHelper {
             }
           }
         }
-        if (oldVersion < 19) {
-          for (final sql in <String>[
-            'CREATE TABLE IF NOT EXISTS song_notes('
-                'songId INTEGER PRIMARY KEY, note TEXT DEFAULT \'\', '
-                'updatedAt TEXT)',
-            'CREATE TABLE IF NOT EXISTS queue_presets('
-                'id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT UNIQUE, '
-                'songIds TEXT, createdAt TEXT)',
-            'CREATE TABLE IF NOT EXISTS artist_profiles('
-                'artist TEXT PRIMARY KEY, gainDb REAL DEFAULT 0, '
-                'skipStartMs INTEGER DEFAULT 0, skipEndMs INTEGER DEFAULT 0, '
-                'speed REAL DEFAULT 1)',
-            'CREATE TABLE IF NOT EXISTS metadata_history('
-                'id INTEGER PRIMARY KEY AUTOINCREMENT, songId INTEGER, '
-                'field TEXT, oldValue TEXT, newValue TEXT, changedAt TEXT)',
-            'CREATE TABLE IF NOT EXISTS label_colors('
-                'label TEXT PRIMARY KEY, color INTEGER DEFAULT 0)',
-          ]) {
-            await db.execute(sql);
-          }
-        }
         if (oldVersion < 17) {
           for (final sql in <String>[
             '''CREATE TABLE IF NOT EXISTS song_labels(
@@ -573,6 +556,27 @@ class DBHelper {
             // the column would break every later rating read permanently.
             await db.execute(
                 'ALTER TABLE songs ADD COLUMN rating INTEGER DEFAULT 0');
+          }
+        }
+        if (oldVersion < 19) {
+          for (final sql in <String>[
+            'CREATE TABLE IF NOT EXISTS song_notes('
+                'songId INTEGER PRIMARY KEY, note TEXT DEFAULT \'\', '
+                'updatedAt TEXT)',
+            'CREATE TABLE IF NOT EXISTS queue_presets('
+                'id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT UNIQUE, '
+                'songIds TEXT, createdAt TEXT)',
+            'CREATE TABLE IF NOT EXISTS artist_profiles('
+                'artist TEXT PRIMARY KEY, gainDb REAL DEFAULT 0, '
+                'skipStartMs INTEGER DEFAULT 0, skipEndMs INTEGER DEFAULT 0, '
+                'speed REAL DEFAULT 1)',
+            'CREATE TABLE IF NOT EXISTS metadata_history('
+                'id INTEGER PRIMARY KEY AUTOINCREMENT, songId INTEGER, '
+                'field TEXT, oldValue TEXT, newValue TEXT, changedAt TEXT)',
+            'CREATE TABLE IF NOT EXISTS label_colors('
+                'label TEXT PRIMARY KEY, color INTEGER DEFAULT 0)',
+          ]) {
+            await db.execute(sql);
           }
         }
         if (oldVersion < 20) {
