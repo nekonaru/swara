@@ -101,7 +101,7 @@ void main() {
   });
 
   test('Swara Wrapped aggregates a year from the listening history', () {
-    final db = read('lib/services/db_helper.dart');
+    final db = read('lib/services/db_helper_history.dart');
     expect(db.contains('getWrappedSummary'), isTrue);
     expect(db.contains('getListeningYears'), isTrue);
     // Year bounds are bound parameters, never interpolated into the SQL.

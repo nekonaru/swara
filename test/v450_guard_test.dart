@@ -59,7 +59,7 @@ void main() {
   });
 
   test('dashboard has albums ranked by listening time', () {
-    final db = read('lib/services/db_helper.dart');
+    final db = read('lib/services/db_helper_history.dart');
     expect(db.contains('getTopAlbums({int limit = 5})'), isTrue);
     final dashboard = read('lib/screens/dashboard_screen.dart');
     expect(dashboard.contains('getTopAlbums(limit: 5)'), isTrue);

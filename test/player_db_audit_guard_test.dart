@@ -102,7 +102,7 @@ void main() {
   });
 
   test('daily listening buckets by the local day, not the parsed UTC day', () {
-    final db = read('lib/services/db_helper.dart');
+    final db = read('lib/services/db_helper_history.dart');
     final daily = db.substring(
         db.indexOf('Future<Map<DateTime, int>> getDailyListeningLast7Days('),
         db.indexOf('Future<List<MapEntry<int, int>>> getTopSongIds('));

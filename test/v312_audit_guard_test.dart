@@ -29,7 +29,7 @@ void main() {
       final db = read('lib/services/db_helper.dart');
       expect(db.contains('version: 20'), isTrue);
       expect(db.contains('ALTER TABLE playlists ADD COLUMN isAuto'), isTrue);
-      expect(db.contains('getForgottenFavorites'), isTrue);
+      expect(read('lib/services/db_helper_history.dart').contains('getForgottenFavorites'), isTrue);
     });
   });
 

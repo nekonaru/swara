@@ -25,7 +25,7 @@ void main() {
   test('bulk writes are batched', () {
     final lib = read('lib/providers/library_provider.dart');
     expect(lib.contains('Future<void> setLabels('), isTrue);
-    final db = read('lib/services/db_helper.dart');
+    final db = read('lib/services/db_helper_history.dart');
     expect(db.contains('Future<int> markPlayedBulk('), isTrue);
     final screen = read('lib/screens/library_screen.dart');
     expect(screen.contains('setLabels({'), isTrue);

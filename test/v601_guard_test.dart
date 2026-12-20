@@ -32,7 +32,8 @@ void main() {
     final db = read('lib/services/db_helper.dart');
     expect(db.contains('genre = ? COLLATE NOCASE'), isTrue);
     expect(db.contains('l.label = ? COLLATE NOCASE'), isTrue);
-    expect(db.contains('GROUP BY s.id ORDER BY julianday(lastTs) DESC'), isTrue);
+    expect(read('lib/services/db_helper_history.dart')
+        .contains('GROUP BY s.id ORDER BY julianday(lastTs) DESC'), isTrue);
     final backup = read('lib/services/backup_service.dart');
     expect(backup.contains('candidates.length == 1'), isTrue);
     expect(backup.contains('backupBasename('), isTrue);

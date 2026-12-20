@@ -51,7 +51,7 @@ void main() {
     expect(snapshot.contains('microsecondsSinceEpoch'), isTrue);
     final settings = read('lib/screens/settings_screen.dart');
     expect(settings.contains('handle.closed.then('), isTrue);
-    final db = read('lib/services/db_helper.dart');
+    final db = read('lib/services/db_helper_history.dart');
     final markPlayed = db.split('Future<void> markPlayed(int songId)')[1].split('Future<void>')[0];
     expect(markPlayed.indexOf('invalidateDashboardCache()') >
         markPlayed.indexOf('database.update('), isTrue);

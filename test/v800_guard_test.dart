@@ -19,7 +19,7 @@ void main() {
     ]) {
       expect(db.contains(table), isTrue, reason: table);
     }
-    expect(db.contains('getHourWeekdayMatrix('), isTrue);
+    expect(read('lib/services/db_helper_history.dart').contains('getHourWeekdayMatrix('), isTrue);
   });
 
   test('notes, artist profiles and shuffle tuning are reachable', () {
