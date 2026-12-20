@@ -5,7 +5,6 @@ import '../utils/motion.dart';
 import 'package:flutter/material.dart';
 import 'package:swara/l10n/gen/app_localizations.dart';
 import 'package:swara/l10n/v5_strings.dart';
-import 'package:swara/l10n/v8_strings.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:provider/provider.dart';
 import '../models/song.dart';
@@ -1191,7 +1190,7 @@ class _PlayerScreenState extends State<PlayerScreen>
         _buildLrcOffsetControl(),
         if (hasSynced && _syncedMode)
           FilterChip(
-            label: Text(V8.karaoke),
+            label: Text(AppLocalizations.of(context)!.karaoke),
             avatar: const Icon(Icons.text_fields, size: 14),
             selected: _karaokeMode,
             onSelected: (_) => setState(() => _karaokeMode = !_karaokeMode),

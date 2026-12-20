@@ -2978,5 +2978,15 @@
             "dbVersion": {"type": "String"},
             "appVersion": {"type": "String"}
         }
-    }
+    },
+    "karaoke": "Mode karaoke",
+    "@karaoke": {"description": "Player and sleep control: karaoke"},
+    "sleepAlbum": "Sampai album habis",
+    "@sleepAlbum": {"description": "Player and sleep control: sleepAlbum"},
+    "sleepPlaylist": "Sampai daftar putar habis",
+    "@sleepPlaylist": {"description": "Player and sleep control: sleepPlaylist"},
+    "notificationRewind": "Mundur 10 detik",
+    "@notificationRewind": {"description": "Player and sleep control: notificationRewind"},
+    "notificationForward": "Maju 10 detik",
+    "@notificationForward": {"description": "Player and sleep control: notificationForward"}
 }

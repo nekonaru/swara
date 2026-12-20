@@ -2568,4 +2568,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String dbNewerVersion(String dbVersion, String appVersion) {
     return 'This library was saved by a newer version of Swara (database v$dbVersion, this build supports v$appVersion). Update the app to open it.';
   }
+
+  @override
+  String get karaoke => 'Karaoke mode';
+
+  @override
+  String get sleepAlbum => 'Until album ends';
+
+  @override
+  String get sleepPlaylist => 'Until playlist ends';
+
+  @override
+  String get notificationRewind => 'Rewind 10 seconds';
+
+  @override
+  String get notificationForward => 'Forward 10 seconds';
 }

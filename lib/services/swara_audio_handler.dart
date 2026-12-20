@@ -3,7 +3,6 @@ import 'dart:io';
 import 'package:audio_service/audio_service.dart';
 import 'package:flutter/foundation.dart';
 import 'package:swara/l10n/gen/app_localizations.dart';
-import 'package:swara/l10n/v8_strings.dart';
 import 'package:swara/providers/language_provider.dart';
 import 'db_helper.dart';
 import 'extra_features_service.dart';
@@ -289,12 +288,12 @@ class SwaraAudioHandler extends BaseAudioHandler {
     // buttons and Android Auto through the rewind/fastForward overrides.
     final rewindControl = MediaControl(
       androidIcon: 'drawable/ic_widget_prev',
-      label: V8.notificationRewind,
+      label: l10n.notificationRewind,
       action: MediaAction.rewind,
     );
     final forwardControl = MediaControl(
       androidIcon: 'drawable/ic_widget_next',
-      label: V8.notificationForward,
+      label: l10n.notificationForward,
       action: MediaAction.fastForward,
     );
     playbackState.add(

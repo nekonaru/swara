@@ -2978,5 +2978,15 @@
             "dbVersion": {"type": "String"},
             "appVersion": {"type": "String"}
         }
-    }
+    },
+    "karaoke": "Karaoke mode",
+    "@karaoke": {"description": "Player and sleep control: karaoke"},
+    "sleepAlbum": "Until album ends",
+    "@sleepAlbum": {"description": "Player and sleep control: sleepAlbum"},
+    "sleepPlaylist": "Until playlist ends",
+    "@sleepPlaylist": {"description": "Player and sleep control: sleepPlaylist"},
+    "notificationRewind": "Rewind 10 seconds",
+    "@notificationRewind": {"description": "Player and sleep control: notificationRewind"},
+    "notificationForward": "Forward 10 seconds",
+    "@notificationForward": {"description": "Player and sleep control: notificationForward"}
 }

@@ -35,11 +35,6 @@ class V8 {
   static String get loadQueuePreset =>
       id ? 'Muat antrean' : 'Load queue';
   static String get presetName => id ? 'Nama preset' : 'Preset name';
-  static String get karaoke => id ? 'Mode karaoke' : 'Karaoke mode';
-  static String get sleepAlbum =>
-      id ? 'Sampai album habis' : 'Until album ends';
-  static String get sleepPlaylist =>
-      id ? 'Sampai daftar putar habis' : 'Until playlist ends';
   static String get syncThisLine =>
       id ? 'Sinkronkan baris ini' : 'Sync this line';
   static String get rememberPosition =>
@@ -47,10 +42,6 @@ class V8 {
   static String get rememberPositionSubtitle => id
       ? 'Lanjutkan tiap lagu dari posisi terakhirnya'
       : 'Continue each song from where it stopped';
-  static String get notificationRewind =>
-      id ? 'Mundur 10 detik' : 'Rewind 10 seconds';
-  static String get notificationForward =>
-      id ? 'Maju 10 detik' : 'Forward 10 seconds';
   static String get eqProfiles =>
       id ? 'Profil folder dan genre' : 'Folder and genre profiles';
   static String get eqProfilesSubtitle => id

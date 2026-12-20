@@ -4521,6 +4521,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This library was saved by a newer version of Swara (database v{dbVersion}, this build supports v{appVersion}). Update the app to open it.'**
   String dbNewerVersion(String dbVersion, String appVersion);
+
+  /// Player and sleep control: karaoke
+  ///
+  /// In en, this message translates to:
+  /// **'Karaoke mode'**
+  String get karaoke;
+
+  /// Player and sleep control: sleepAlbum
+  ///
+  /// In en, this message translates to:
+  /// **'Until album ends'**
+  String get sleepAlbum;
+
+  /// Player and sleep control: sleepPlaylist
+  ///
+  /// In en, this message translates to:
+  /// **'Until playlist ends'**
+  String get sleepPlaylist;
+
+  /// Player and sleep control: notificationRewind
+  ///
+  /// In en, this message translates to:
+  /// **'Rewind 10 seconds'**
+  String get notificationRewind;
+
+  /// Player and sleep control: notificationForward
+  ///
+  /// In en, this message translates to:
+  /// **'Forward 10 seconds'**
+  String get notificationForward;
 }
 
 class _AppLocalizationsDelegate

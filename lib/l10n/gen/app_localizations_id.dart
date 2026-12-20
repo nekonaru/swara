@@ -2567,4 +2567,19 @@ class AppLocalizationsId extends AppLocalizations {
   String dbNewerVersion(String dbVersion, String appVersion) {
     return 'Pustaka ini dibuat oleh versi Swara yang lebih baru (basis data v$dbVersion, versi ini mendukung v$appVersion). Perbarui aplikasi untuk membukanya.';
   }
+
+  @override
+  String get karaoke => 'Mode karaoke';
+
+  @override
+  String get sleepAlbum => 'Sampai album habis';
+
+  @override
+  String get sleepPlaylist => 'Sampai daftar putar habis';
+
+  @override
+  String get notificationRewind => 'Mundur 10 detik';
+
+  @override
+  String get notificationForward => 'Maju 10 detik';
 }

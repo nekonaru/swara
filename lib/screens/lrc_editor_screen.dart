@@ -190,7 +190,7 @@ class _LrcEditorScreenState extends State<LrcEditorScreen> {
               children: [
                 IconButton(
                   icon: const Icon(Icons.replay_10),
-                  tooltip: V8.notificationRewind,
+                  tooltip: AppLocalizations.of(context)!.notificationRewind,
                   onPressed: _isCurrentSong ? () => _seekBy(-5000) : null,
                 ),
                 AnimatedBuilder(
@@ -207,7 +207,7 @@ class _LrcEditorScreenState extends State<LrcEditorScreen> {
                 ),
                 IconButton(
                   icon: const Icon(Icons.forward_10),
-                  tooltip: V8.notificationForward,
+                  tooltip: AppLocalizations.of(context)!.notificationForward,
                   onPressed: _isCurrentSong ? () => _seekBy(5000) : null,
                 ),
                 const Spacer(),

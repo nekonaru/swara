@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:swara/l10n/gen/app_localizations.dart';
-import 'package:swara/l10n/v8_strings.dart';
 import '../services/player_service.dart';
 import '../utils/row_layout.dart';
 
@@ -454,8 +453,8 @@ class _SleepTimerSheetState extends State<SleepTimerSheet> {
               (_TimerMode.waktu, l.sleepTimeMode),
               (_TimerMode.lagu, l.sleepSongMode),
               (_TimerMode.bedtime, l.bedtimeMode),
-              (_TimerMode.album, V8.sleepAlbum),
-              (_TimerMode.playlist, V8.sleepPlaylist),
+              (_TimerMode.album, l.sleepAlbum),
+              (_TimerMode.playlist, l.sleepPlaylist),
             ])
               ChoiceChip(
                 label: Text(label),
@@ -499,8 +498,8 @@ class _SleepTimerSheetState extends State<SleepTimerSheet> {
                 padding: const EdgeInsets.all(16),
                 child: Text(
                   _mode == _TimerMode.album
-                      ? V8.sleepAlbum
-                      : V8.sleepPlaylist,
+                      ? l.sleepAlbum
+                      : l.sleepPlaylist,
                   textAlign: TextAlign.center,
                   style: textTheme.bodyMedium
                       ?.copyWith(color: cs.onSurfaceVariant),
