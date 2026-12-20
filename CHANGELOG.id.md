@@ -1,5 +1,20 @@
 # Changelog
 
+## v8.9.3
+
+Mulai lebih cepat dan memori lebih kecil, dengan kontrol yang lebih jelas untuk pembaca layar.
+
+## Peningkatan
+
+- **Lirik dimuat saat dibutuhkan, bukan saat mulai.** Pustaka terbuka tanpa mendekode lirik gzip setiap lagu; pemutar dan editor lirik membaca satu lagu saat perlu, dan pencarian lirik atau layar lirik hilang membacanya hanya saat dibuka.
+- **Kontrol ikon saja diberi label.** Setiap tombol ikon di aplikasi kini punya tooltip terlokalisasi, jadi TalkBack menyebut fungsinya.
+- **Pemeriksaan penting menjadi tes perilaku.** Logika state pemutaran, ekspor dan restore backup, serta evaluasi smart rule berjalan pada kode dan database sungguhan, bukan membaca teks sumber.
+- **Helper database dipecah menjadi berkas fokus** (ekstra v8 dan riwayat metadata), dengan API publik yang sama.
+
+## Perbaikan bug
+
+- **Mengedit lagu tidak pernah menghapus lirik tersimpan.** Baris yang dimuat tanpa lirik mempertahankan teks tersimpan saat metadata disimpan; menghapus lirik di editor tetap menghapusnya dengan sengaja.
+
 ## v8.9.2
 
 Lapisan penguatan dari audit baru: urutan push widget, keamanan database, pembaruan terverifikasi dan log error yang terbatas.

@@ -1,5 +1,20 @@
 # Changelog
 
+## v8.9.3
+
+Faster startup and a smaller memory footprint, with clearer controls for screen readers.
+
+## Improvements
+
+- **Lyrics load on demand, not at startup.** The library opens without decoding every song's gzipped lyrics; the player and the lyrics editor read one song when they need it, and lyrics search or the missing lyrics screen read them only when opened.
+- **Icon-only controls are labeled.** Every icon button in the app now carries a localized tooltip, so TalkBack announces what it does.
+- **Critical checks are behavior tests.** Playback state logic, backup export and restore, and smart rule evaluation run against real code and a real database instead of reading source text.
+- **The database helper is split into focused files** (v8 extras and metadata history), with the same public API.
+
+## Bug fixes
+
+- **Editing a song never erases stored lyrics.** A row loaded without lyrics keeps its stored text when metadata is saved; clearing lyrics in the editor still clears them on purpose.
+
 ## v8.9.2
 
 A hardening pass from a fresh audit: widget push ordering, database safety, verified updates and a bounded error log.
