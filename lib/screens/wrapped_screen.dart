@@ -16,6 +16,16 @@ class WrappedScreen extends StatefulWidget {
   State<WrappedScreen> createState() => _WrappedScreenState();
 }
 
+/// Year chips for the recap picker: the stored years plus [currentYear],
+/// deduplicated and sorted newest first. [stored] already comes newest first
+/// from the database, so appending the current year blindly would put it at
+/// the end whenever it has no plays yet.
+List<int> recapYearChips(List<int> stored, int currentYear) {
+  final all = <int>{...stored, currentYear}.toList();
+  all.sort((a, b) => b.compareTo(a));
+  return all;
+}
+
 class _WrappedScreenState extends State<WrappedScreen> {
   List<int> _years = const [];
   int _selected = DateTime.now().year;
@@ -33,7 +43,7 @@ class _WrappedScreenState extends State<WrappedScreen> {
     // getListeningYears is newest first. Always offer the current year as a
     // chip, but open on the newest year that actually has plays: in January
     // the current year is empty while last year's recap is the interesting one.
-    final all = years.contains(now) ? years : <int>[...years, now];
+    final all = recapYearChips(years, now);
     if (!mounted) return;
     setState(() {
       _years = all;
