@@ -2967,5 +2967,12 @@
     "playlistCoverMenu": "Ganti sampul",
     "playlistCoverResetMenu": "Atur ulang sampul",
     "playlistCoverUpdated": "Sampul diperbarui",
-    "playlistNoArt": "Tidak ada lagu di playlist ini yang punya sampul"
+    "playlistNoArt": "Tidak ada lagu di playlist ini yang punya sampul",
+    "dbNewerVersion": "Pustaka ini dibuat oleh versi Swara yang lebih baru (basis data v{dbVersion}, versi ini mendukung v{appVersion}). Perbarui aplikasi untuk membukanya.",
+    "@dbNewerVersion": {
+        "placeholders": {
+            "dbVersion": {"type": "String"},
+            "appVersion": {"type": "String"}
+        }
+    }
 }

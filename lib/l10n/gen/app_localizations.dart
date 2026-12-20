@@ -4509,6 +4509,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No song in this playlist has artwork'**
   String get playlistNoArt;
+
+  /// No description provided for @dbNewerVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'This library was saved by a newer version of Swara (database v{dbVersion}, this build supports v{appVersion}). Update the app to open it.'**
+  String dbNewerVersion(String dbVersion, String appVersion);
 }
 
 class _AppLocalizationsDelegate

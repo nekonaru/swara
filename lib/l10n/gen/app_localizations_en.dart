@@ -2560,4 +2560,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get playlistNoArt => 'No song in this playlist has artwork';
+
+  @override
+  String dbNewerVersion(String dbVersion, String appVersion) {
+    return 'This library was saved by a newer version of Swara (database v$dbVersion, this build supports v$appVersion). Update the app to open it.';
+  }
 }

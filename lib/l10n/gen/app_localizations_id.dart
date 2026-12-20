@@ -2559,4 +2559,9 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String get playlistNoArt =>
       'Tidak ada lagu di playlist ini yang punya sampul';
+
+  @override
+  String dbNewerVersion(String dbVersion, String appVersion) {
+    return 'Pustaka ini dibuat oleh versi Swara yang lebih baru (basis data v$dbVersion, versi ini mendukung v$appVersion). Perbarui aplikasi untuk membukanya.';
+  }
 }

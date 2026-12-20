@@ -2967,5 +2967,12 @@
     "playlistCoverMenu": "Change cover",
     "playlistCoverResetMenu": "Reset cover",
     "playlistCoverUpdated": "Cover updated",
-    "playlistNoArt": "No song in this playlist has artwork"
+    "playlistNoArt": "No song in this playlist has artwork",
+    "dbNewerVersion": "This library was saved by a newer version of Swara (database v{dbVersion}, this build supports v{appVersion}). Update the app to open it.",
+    "@dbNewerVersion": {
+        "placeholders": {
+            "dbVersion": {"type": "String"},
+            "appVersion": {"type": "String"}
+        }
+    }
 }

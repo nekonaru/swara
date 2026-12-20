@@ -13,6 +13,28 @@ import '../utils/replay_gain.dart';
 import '../utils/backup_paths.dart';
 import '../utils/format.dart';
 
+/// Thrown when this build opens a database written by a newer Swara.
+///
+/// The database file and its version are left untouched: the open fails, so
+/// nothing is migrated, relabeled or deleted. Installing the newer build (or a
+/// backup) recovers the data.
+class DatabaseDowngradeException implements Exception {
+  const DatabaseDowngradeException(this.databaseVersion, this.supportedVersion);
+
+  final int databaseVersion;
+  final int supportedVersion;
+
+  /// Localized text the UI can show instead of the raw exception.
+  String get userMessage => lookupAppLocalizations(
+          LanguageProvider.instance.locale)
+      .dbNewerVersion('$databaseVersion', '$supportedVersion');
+
+  @override
+  String toString() =>
+      'DatabaseDowngradeException: database is v$databaseVersion but this '
+      'build supports up to v$supportedVersion';
+}
+
 class DBHelper {
   // True when [table] already has [column]. Used by the migrations to
   // avoid relying on try/catch for idempotency: a swallowed ALTER inside
@@ -47,6 +69,15 @@ class DBHelper {
     return openDatabase(
       path,
       version: 20,
+      onDowngrade: (db, oldVersion, newVersion) async {
+        // An older build opened a database written by a newer one. sqflite's
+        // default does nothing here and then rewrites user_version down to
+        // newVersion, leaving a newer schema labeled as older, which corrupts
+        // every later migration. Deleting the file (onDatabaseDowngradeDelete)
+        // would lose the library. Refuse instead: the open fails, the file and
+        // its version stay exactly as they were.
+        throw DatabaseDowngradeException(oldVersion, newVersion);
+      },
       onConfigure: (db) async {
         // sqflite calls onConfigure before it opens the migration transaction,
         // which is the only window where the journal mode can still be
