@@ -77,4 +77,23 @@ void main() {
     final all = await helper.getAllArtistProfiles();
     expect(all['Ace']!['skipEndMs'], 2000);
   });
+
+  test('metadata history is capped per song and keeps the newest rows',
+      () async {
+    final helper = DBHelper.instance;
+    for (var i = 0; i < 105; i++) {
+      await helper.recordMetadataChange(1, 'title', 'old$i', 'new$i');
+    }
+    await helper.recordMetadataChange(2, 'album', 'a', 'b');
+    final stored = await db.query('metadata_history',
+        where: 'songId = 1', orderBy: 'id DESC');
+    expect(stored, hasLength(DBHelperMetadataHistory.maxMetadataHistoryPerSong));
+    expect(stored.first['newValue'], 'new104');
+    expect(await db.query('metadata_history', where: 'songId = 2'),
+        hasLength(1));
+    // The read path is capped too, newest first.
+    final recent = await helper.getMetadataHistory(1);
+    expect(recent, hasLength(50));
+    expect(recent.first['newValue'], 'new104');
+  });
 }
