@@ -199,6 +199,7 @@ class _LrcEditorScreenState extends State<LrcEditorScreen> {
                     icon: Icon(PlayerService.instance.player.playing
                         ? Icons.pause
                         : Icons.play_arrow),
+                    tooltip: AppLocalizations.of(context)!.playerPlayPause,
                     onPressed: _isCurrentSong
                         ? () => PlayerService.instance.togglePlayPause()
                         : null,

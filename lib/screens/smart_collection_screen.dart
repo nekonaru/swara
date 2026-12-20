@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/gen/app_localizations.dart';
 import '../l10n/v8_strings.dart';
 import '../models/smart_rule.dart';
 import '../models/song.dart';
@@ -70,6 +71,7 @@ class _SmartCollectionScreenState extends State<SmartCollectionScreen> {
         actions: [
           IconButton(
             icon: const Icon(Icons.play_arrow),
+            tooltip: AppLocalizations.of(context)!.playlistPlay,
             onPressed:
                 songs == null || songs.isEmpty ? null : () => _play(0),
           ),
