@@ -545,6 +545,35 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   helperText: V8.backupPasswordHint,
                 ),
               ),
+              // Empty password means the export is plain text. Say so in the
+              // dialog, not only in a helper line, so nobody assumes the
+              // backup is encrypted by default.
+              ValueListenableBuilder<TextEditingValue>(
+                valueListenable: passwordController,
+                builder: (_, value, __) => value.text.isEmpty
+                    ? Padding(
+                        padding: const EdgeInsets.only(top: 8),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Icon(Icons.warning_amber_rounded,
+                                size: 16,
+                                color: Theme.of(ctx).colorScheme.error),
+                            const SizedBox(width: 6),
+                            Expanded(
+                              child: Text(
+                                V8.backupPasswordEmptyWarning,
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: Theme.of(ctx).colorScheme.error,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      )
+                    : const SizedBox.shrink(),
+              ),
               const SizedBox(height: 8),
               // Typing the password twice is the only way to catch a typo
               // before it produces a backup nobody can decrypt.
