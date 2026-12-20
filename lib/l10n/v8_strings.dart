@@ -6,10 +6,7 @@ class V8 {
 
   static bool get id => LanguageProvider.instance.isIndonesian;
 
-  static String get songNotes => id ? 'Catatan lagu' : 'Song notes';
   static String get addNote => id ? 'Tulis catatan' : 'Write note';
-  static String get noteHint => id ? 'Catatan pribadi' : 'Private note';
-  static String get notesSaved => id ? 'Catatan tersimpan' : 'Note saved';
   static String get achievements => id ? 'Pencapaian' : 'Achievements';
   static String get badgeFirst100 => id ? '100 lagu pertama' : 'First 100 songs';
   static String get badgeStreak7 => id ? 'Rentetan 7 hari' : '7 day streak';
@@ -25,54 +22,12 @@ class V8 {
   static String get notificationStyle => id ? 'Gaya notifikasi' : 'Notification style';
   static String get compact => id ? 'Ringkas' : 'Compact';
   static String get full => id ? 'Penuh' : 'Full';
-  static String get shuffleTuning => id ? 'Bobot acakan' : 'Shuffle tuning';
-  static String get rarityWeight => id ? 'Bobot lagu jarang' : 'Rarity weight';
-  static String get freshnessWeight => id ? 'Bobot lagu baru' : 'Freshness weight';
-  static String get artistProfile => id ? 'Profil artis' : 'Artist profile';
   static String get queuePresets => id ? 'Preset antrean' : 'Queue presets';
   static String get saveQueuePreset =>
       id ? 'Simpan antrean' : 'Save queue';
   static String get loadQueuePreset =>
       id ? 'Muat antrean' : 'Load queue';
   static String get presetName => id ? 'Nama preset' : 'Preset name';
-  static String get syncThisLine =>
-      id ? 'Sinkronkan baris ini' : 'Sync this line';
-  static String get rememberPosition =>
-      id ? 'Ingat posisi tiap lagu' : 'Remember song position';
-  static String get rememberPositionSubtitle => id
-      ? 'Lanjutkan tiap lagu dari posisi terakhirnya'
-      : 'Continue each song from where it stopped';
-  static String get eqProfiles =>
-      id ? 'Profil folder dan genre' : 'Folder and genre profiles';
-  static String get eqProfilesSubtitle => id
-      ? 'Terapkan profil EQ otomatis saat lagu mulai diputar'
-      : 'Apply an EQ profile automatically when a song starts';
-  static String get eqProfileNoSong =>
-      id ? 'Putar lagu dulu untuk membuat profil' : 'Play a song first to create a profile';
-  static String eqProfileForFolder(String name) =>
-      id ? 'Pakai untuk folder $name' : 'Use for folder $name';
-  static String eqProfileForGenre(String name) =>
-      id ? 'Pakai untuk genre $name' : 'Use for genre $name';
-  static String get eqProfileSaved => id ? 'Profil tersimpan' : 'Profile saved';
-  static String get replayGain => 'ReplayGain';
-  static String get replayGainSubtitle => id
-      ? 'Redam lagu keras sesuai tag gain di berkas'
-      : 'Pull loud songs down to the tagged gain';
-  static String get lrcEditor => id ? 'Editor LRC' : 'LRC editor';
-  static String get lrcPlayToSync => id
-      ? 'Putar lagu ini untuk menyinkronkan baris'
-      : 'Play this song to sync its lines';
-  static String get lrcEditLine => id ? 'Edit baris' : 'Edit line';
-  static String get lrcTimeHint => 'mm:ss.cc';
-  static String get lrcTextHint => id ? 'Teks baris' : 'Line text';
-  static String get lrcTimeInvalid => id ? 'Pakai mm:ss.cc' : 'Use mm:ss.cc';
-  static String get lrcNudgeBack => id ? 'Mundur 0.1 dtk' : '0.1s earlier';
-  static String get lrcNudgeForward => id ? 'Maju 0.1 dtk' : '0.1s later';
-  static String get lrcShiftBack =>
-      id ? 'Geser semua -0.1 dtk' : 'Shift all -0.1s';
-  static String get lrcShiftForward =>
-      id ? 'Geser semua +0.1 dtk' : 'Shift all +0.1s';
-  static String get lrcEmpty => id ? 'Tidak ada baris' : 'No lines yet';
   static String get wrappedTitle => 'Swara Wrapped';
   static String get wrappedEmpty => id
       ? 'Belum ada riwayat dengar di tahun ini'
@@ -146,8 +101,6 @@ class V8 {
   static String get notFound => id ? 'Tidak ditemukan' : 'Not found';
   static String songCount(int n) => id ? '$n lagu' : '$n songs';
   static String minutesLabel(int n) => id ? '$n menit' : '$n minutes';
-  static String noteFor(String title) =>
-      id ? 'Catatan $title' : 'Note for $title';
 
   // Spotify export
   static String get spotify => 'Spotify';

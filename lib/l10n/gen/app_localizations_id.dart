@@ -2582,4 +2582,102 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get notificationForward => 'Maju 10 detik';
+
+  @override
+  String get artistProfile => 'Profil artis';
+
+  @override
+  String eqProfileForFolder(String name) {
+    return 'Pakai untuk folder $name';
+  }
+
+  @override
+  String eqProfileForGenre(String name) {
+    return 'Pakai untuk genre $name';
+  }
+
+  @override
+  String get eqProfileNoSong => 'Putar lagu dulu untuk membuat profil';
+
+  @override
+  String get eqProfileSaved => 'Profil tersimpan';
+
+  @override
+  String get eqProfiles => 'Profil folder dan genre';
+
+  @override
+  String get eqProfilesSubtitle =>
+      'Terapkan profil EQ otomatis saat lagu mulai diputar';
+
+  @override
+  String get freshnessWeight => 'Bobot lagu baru';
+
+  @override
+  String get lrcEditLine => 'Edit baris';
+
+  @override
+  String get lrcEditor => 'Editor LRC';
+
+  @override
+  String get lrcEmpty => 'Tidak ada baris';
+
+  @override
+  String get lrcNudgeBack => 'Mundur 0.1 dtk';
+
+  @override
+  String get lrcNudgeForward => 'Maju 0.1 dtk';
+
+  @override
+  String get lrcPlayToSync => 'Putar lagu ini untuk menyinkronkan baris';
+
+  @override
+  String get lrcShiftBack => 'Geser semua -0.1 dtk';
+
+  @override
+  String get lrcShiftForward => 'Geser semua +0.1 dtk';
+
+  @override
+  String get lrcTextHint => 'Teks baris';
+
+  @override
+  String get lrcTimeHint => 'mm:ss.cc';
+
+  @override
+  String get lrcTimeInvalid => 'Pakai mm:ss.cc';
+
+  @override
+  String get rarityWeight => 'Bobot lagu jarang';
+
+  @override
+  String get rememberPosition => 'Ingat posisi tiap lagu';
+
+  @override
+  String get rememberPositionSubtitle =>
+      'Lanjutkan tiap lagu dari posisi terakhirnya';
+
+  @override
+  String get replayGain => 'ReplayGain';
+
+  @override
+  String get replayGainSubtitle => 'Redam lagu keras sesuai tag gain di berkas';
+
+  @override
+  String get shuffleTuning => 'Bobot acakan';
+
+  @override
+  String get syncThisLine => 'Sinkronkan baris ini';
+
+  @override
+  String noteFor(String title) {
+    return 'Catatan $title';
+  }
+
+  @override
+  String get noteHint => 'Catatan pribadi';
+
+  @override
+  String get notesSaved => 'Catatan tersimpan';
+
+  @override
+  String get songNotes => 'Catatan lagu';
 }

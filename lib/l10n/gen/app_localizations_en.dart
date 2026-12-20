@@ -2583,4 +2583,102 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get notificationForward => 'Forward 10 seconds';
+
+  @override
+  String get artistProfile => 'Artist profile';
+
+  @override
+  String eqProfileForFolder(String name) {
+    return 'Use for folder $name';
+  }
+
+  @override
+  String eqProfileForGenre(String name) {
+    return 'Use for genre $name';
+  }
+
+  @override
+  String get eqProfileNoSong => 'Play a song first to create a profile';
+
+  @override
+  String get eqProfileSaved => 'Profile saved';
+
+  @override
+  String get eqProfiles => 'Folder and genre profiles';
+
+  @override
+  String get eqProfilesSubtitle =>
+      'Apply an EQ profile automatically when a song starts';
+
+  @override
+  String get freshnessWeight => 'Freshness weight';
+
+  @override
+  String get lrcEditLine => 'Edit line';
+
+  @override
+  String get lrcEditor => 'LRC editor';
+
+  @override
+  String get lrcEmpty => 'No lines yet';
+
+  @override
+  String get lrcNudgeBack => '0.1s earlier';
+
+  @override
+  String get lrcNudgeForward => '0.1s later';
+
+  @override
+  String get lrcPlayToSync => 'Play this song to sync its lines';
+
+  @override
+  String get lrcShiftBack => 'Shift all -0.1s';
+
+  @override
+  String get lrcShiftForward => 'Shift all +0.1s';
+
+  @override
+  String get lrcTextHint => 'Line text';
+
+  @override
+  String get lrcTimeHint => 'mm:ss.cc';
+
+  @override
+  String get lrcTimeInvalid => 'Use mm:ss.cc';
+
+  @override
+  String get rarityWeight => 'Rarity weight';
+
+  @override
+  String get rememberPosition => 'Remember song position';
+
+  @override
+  String get rememberPositionSubtitle =>
+      'Continue each song from where it stopped';
+
+  @override
+  String get replayGain => 'ReplayGain';
+
+  @override
+  String get replayGainSubtitle => 'Pull loud songs down to the tagged gain';
+
+  @override
+  String get shuffleTuning => 'Shuffle tuning';
+
+  @override
+  String get syncThisLine => 'Sync this line';
+
+  @override
+  String noteFor(String title) {
+    return 'Note for $title';
+  }
+
+  @override
+  String get noteHint => 'Private note';
+
+  @override
+  String get notesSaved => 'Note saved';
+
+  @override
+  String get songNotes => 'Song notes';
 }

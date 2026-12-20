@@ -35,8 +35,8 @@ void main() {
   test('the replay gain toggle reloads the playing trim at once', () {
     final settings = read('lib/screens/settings_screen.dart');
     final toggle = settings
-        .split('title: Text(V8.replayGain)')[1]
-        .split('title: Text(V8.eqProfiles)')[0];
+        .split('title: Text(l10n.replayGain)')[1]
+        .split('title: Text(l10n.eqProfiles)')[0];
     expect(toggle.contains('refreshPlaybackSettings()'), isTrue);
   });
 

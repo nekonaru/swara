@@ -4551,6 +4551,186 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Forward 10 seconds'**
   String get notificationForward;
+
+  /// Player editor and EQ: artistProfile
+  ///
+  /// In en, this message translates to:
+  /// **'Artist profile'**
+  String get artistProfile;
+
+  /// Player editor and EQ: eqProfileForFolder
+  ///
+  /// In en, this message translates to:
+  /// **'Use for folder {name}'**
+  String eqProfileForFolder(String name);
+
+  /// Player editor and EQ: eqProfileForGenre
+  ///
+  /// In en, this message translates to:
+  /// **'Use for genre {name}'**
+  String eqProfileForGenre(String name);
+
+  /// Player editor and EQ: eqProfileNoSong
+  ///
+  /// In en, this message translates to:
+  /// **'Play a song first to create a profile'**
+  String get eqProfileNoSong;
+
+  /// Player editor and EQ: eqProfileSaved
+  ///
+  /// In en, this message translates to:
+  /// **'Profile saved'**
+  String get eqProfileSaved;
+
+  /// Player editor and EQ: eqProfiles
+  ///
+  /// In en, this message translates to:
+  /// **'Folder and genre profiles'**
+  String get eqProfiles;
+
+  /// Player editor and EQ: eqProfilesSubtitle
+  ///
+  /// In en, this message translates to:
+  /// **'Apply an EQ profile automatically when a song starts'**
+  String get eqProfilesSubtitle;
+
+  /// Player editor and EQ: freshnessWeight
+  ///
+  /// In en, this message translates to:
+  /// **'Freshness weight'**
+  String get freshnessWeight;
+
+  /// Player editor and EQ: lrcEditLine
+  ///
+  /// In en, this message translates to:
+  /// **'Edit line'**
+  String get lrcEditLine;
+
+  /// Player editor and EQ: lrcEditor
+  ///
+  /// In en, this message translates to:
+  /// **'LRC editor'**
+  String get lrcEditor;
+
+  /// Player editor and EQ: lrcEmpty
+  ///
+  /// In en, this message translates to:
+  /// **'No lines yet'**
+  String get lrcEmpty;
+
+  /// Player editor and EQ: lrcNudgeBack
+  ///
+  /// In en, this message translates to:
+  /// **'0.1s earlier'**
+  String get lrcNudgeBack;
+
+  /// Player editor and EQ: lrcNudgeForward
+  ///
+  /// In en, this message translates to:
+  /// **'0.1s later'**
+  String get lrcNudgeForward;
+
+  /// Player editor and EQ: lrcPlayToSync
+  ///
+  /// In en, this message translates to:
+  /// **'Play this song to sync its lines'**
+  String get lrcPlayToSync;
+
+  /// Player editor and EQ: lrcShiftBack
+  ///
+  /// In en, this message translates to:
+  /// **'Shift all -0.1s'**
+  String get lrcShiftBack;
+
+  /// Player editor and EQ: lrcShiftForward
+  ///
+  /// In en, this message translates to:
+  /// **'Shift all +0.1s'**
+  String get lrcShiftForward;
+
+  /// Player editor and EQ: lrcTextHint
+  ///
+  /// In en, this message translates to:
+  /// **'Line text'**
+  String get lrcTextHint;
+
+  /// Player editor and EQ: lrcTimeHint
+  ///
+  /// In en, this message translates to:
+  /// **'mm:ss.cc'**
+  String get lrcTimeHint;
+
+  /// Player editor and EQ: lrcTimeInvalid
+  ///
+  /// In en, this message translates to:
+  /// **'Use mm:ss.cc'**
+  String get lrcTimeInvalid;
+
+  /// Player editor and EQ: rarityWeight
+  ///
+  /// In en, this message translates to:
+  /// **'Rarity weight'**
+  String get rarityWeight;
+
+  /// Player editor and EQ: rememberPosition
+  ///
+  /// In en, this message translates to:
+  /// **'Remember song position'**
+  String get rememberPosition;
+
+  /// Player editor and EQ: rememberPositionSubtitle
+  ///
+  /// In en, this message translates to:
+  /// **'Continue each song from where it stopped'**
+  String get rememberPositionSubtitle;
+
+  /// Player editor and EQ: replayGain
+  ///
+  /// In en, this message translates to:
+  /// **'ReplayGain'**
+  String get replayGain;
+
+  /// Player editor and EQ: replayGainSubtitle
+  ///
+  /// In en, this message translates to:
+  /// **'Pull loud songs down to the tagged gain'**
+  String get replayGainSubtitle;
+
+  /// Player editor and EQ: shuffleTuning
+  ///
+  /// In en, this message translates to:
+  /// **'Shuffle tuning'**
+  String get shuffleTuning;
+
+  /// Player editor and EQ: syncThisLine
+  ///
+  /// In en, this message translates to:
+  /// **'Sync this line'**
+  String get syncThisLine;
+
+  /// Song notes: noteFor
+  ///
+  /// In en, this message translates to:
+  /// **'Note for {title}'**
+  String noteFor(String title);
+
+  /// Song notes: noteHint
+  ///
+  /// In en, this message translates to:
+  /// **'Private note'**
+  String get noteHint;
+
+  /// Song notes: notesSaved
+  ///
+  /// In en, this message translates to:
+  /// **'Note saved'**
+  String get notesSaved;
+
+  /// Song notes: songNotes
+  ///
+  /// In en, this message translates to:
+  /// **'Song notes'**
+  String get songNotes;
 }
 
 class _AppLocalizationsDelegate

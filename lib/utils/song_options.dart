@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:swara/l10n/gen/app_localizations.dart';
 import 'package:swara/l10n/v5_strings.dart';
 import 'package:swara/l10n/v6_strings.dart';
-import 'package:swara/l10n/v8_strings.dart';
 import 'package:provider/provider.dart';
 // Requires adding share_plus to pubspec dependencies to compile.
 // Standard API used below: Share.shareXFiles([XFile(path)], text: ...)
@@ -223,7 +222,7 @@ Future<void> showSongOptions(
             ),
           ListTile(
             leading: const Icon(Icons.note_alt_outlined),
-            title: Text(V8.songNotes),
+            title: Text(l.songNotes),
             onTap: () async {
               Navigator.pop(ctx);
               final existing = await DBHelper.instance.getNote(song.id);
@@ -233,11 +232,11 @@ Future<void> showSongOptions(
               final ok = await showDialog<bool>(
                 context: context,
                 builder: (c) => AlertDialog(
-                  title: Text(V8.noteFor(song.title)),
+                  title: Text(l.noteFor(song.title)),
                   content: TextField(
                     controller: controller,
                     maxLines: 4,
-                    decoration: InputDecoration(labelText: V8.noteHint),
+                    decoration: InputDecoration(labelText: l.noteHint),
                   ),
                   actions: [
                     TextButton(
@@ -263,12 +262,12 @@ Future<void> showSongOptions(
               if (!context.mounted) return;
               ScaffoldMessenger.of(context)
                   ..hideCurrentSnackBar()
-                  ..showSnackBar(SnackBar(content: Text(V8.notesSaved)));
+                  ..showSnackBar(SnackBar(content: Text(l.notesSaved)));
             },
           ),
           ListTile(
             leading: const Icon(Icons.graphic_eq),
-            title: Text(V8.artistProfile),
+            title: Text(l.artistProfile),
             subtitle: Text(song.artist),
             onTap: () async {
               Navigator.pop(ctx);
@@ -283,7 +282,7 @@ Future<void> showSongOptions(
               final ok = await showDialog<bool>(
                 context: context,
                 builder: (c) => AlertDialog(
-                  title: Text(V8.artistProfile),
+                  title: Text(l.artistProfile),
                   content: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [

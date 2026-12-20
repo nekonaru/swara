@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../l10n/gen/app_localizations.dart';
-import '../l10n/v8_strings.dart';
 import '../models/song.dart';
 import '../services/db_helper.dart';
 import '../services/player_service.dart';
@@ -104,7 +103,7 @@ class _LrcEditorScreenState extends State<LrcEditorScreen> {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialogState) => AlertDialog(
-          title: Text(V8.lrcEditLine),
+          title: Text(AppLocalizations.of(ctx)!.lrcEditLine),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -112,12 +111,12 @@ class _LrcEditorScreenState extends State<LrcEditorScreen> {
                 controller: timeController,
                 keyboardType: TextInputType.datetime,
                 decoration: InputDecoration(
-                    labelText: V8.lrcTimeHint, errorText: error),
+                    labelText: AppLocalizations.of(ctx)!.lrcTimeHint, errorText: error),
               ),
               const SizedBox(height: 8),
               TextField(
                 controller: textController,
-                decoration: InputDecoration(labelText: V8.lrcTextHint),
+                decoration: InputDecoration(labelText: AppLocalizations.of(ctx)!.lrcTextHint),
               ),
             ],
           ),
@@ -129,7 +128,7 @@ class _LrcEditorScreenState extends State<LrcEditorScreen> {
               onPressed: () {
                 final parsed = parseLrcTimestamp(timeController.text);
                 if (parsed == null) {
-                  setDialogState(() => error = V8.lrcTimeInvalid);
+                  setDialogState(() => error = AppLocalizations.of(ctx)!.lrcTimeInvalid);
                   return;
                 }
                 Navigator.pop(ctx, (parsed, textController.text.trim()));
@@ -180,7 +179,7 @@ class _LrcEditorScreenState extends State<LrcEditorScreen> {
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 4),
                 child: Text(
-                  V8.lrcPlayToSync,
+                  AppLocalizations.of(context)!.lrcPlayToSync,
                   style: TextStyle(
                       fontSize: 12,
                       color: theme.colorScheme.onSurfaceVariant),
@@ -223,13 +222,13 @@ class _LrcEditorScreenState extends State<LrcEditorScreen> {
                 TextButton.icon(
                   onPressed: () => _setLines(shiftLrc(_lines, -100)),
                   icon: const Icon(Icons.keyboard_double_arrow_left, size: 18),
-                  label: Text(V8.lrcShiftBack),
+                  label: Text(AppLocalizations.of(context)!.lrcShiftBack),
                 ),
                 const Spacer(),
                 TextButton.icon(
                   onPressed: () => _setLines(shiftLrc(_lines, 100)),
                   icon: const Icon(Icons.keyboard_double_arrow_right, size: 18),
-                  label: Text(V8.lrcShiftForward),
+                  label: Text(AppLocalizations.of(context)!.lrcShiftForward),
                 ),
               ],
             ),
@@ -246,7 +245,7 @@ class _LrcEditorScreenState extends State<LrcEditorScreen> {
     final active = activeLrcIndex(_lines, _positionMs);
     return Scaffold(
       appBar: AppBar(
-        title: Text(V8.lrcEditor),
+        title: Text(AppLocalizations.of(context)!.lrcEditor),
         actions: [
           IconButton(
               icon: const Icon(Icons.check),
@@ -259,7 +258,7 @@ class _LrcEditorScreenState extends State<LrcEditorScreen> {
           _transport(theme),
           Expanded(
             child: _lines.isEmpty
-                ? Center(child: Text(V8.lrcEmpty))
+                ? Center(child: Text(AppLocalizations.of(context)!.lrcEmpty))
                 : ListView.builder(
                     itemCount: _lines.length,
                     itemBuilder: (context, i) {
@@ -296,13 +295,13 @@ class _LrcEditorScreenState extends State<LrcEditorScreen> {
                           itemBuilder: (_) => [
                             PopupMenuItem(
                                 value: 'edit',
-                                child: Text(V8.lrcEditLine)),
+                                child: Text(AppLocalizations.of(context)!.lrcEditLine)),
                             PopupMenuItem(
                                 value: 'nudgeBack',
-                                child: Text(V8.lrcNudgeBack)),
+                                child: Text(AppLocalizations.of(context)!.lrcNudgeBack)),
                             PopupMenuItem(
                                 value: 'nudgeForward',
-                                child: Text(V8.lrcNudgeForward)),
+                                child: Text(AppLocalizations.of(context)!.lrcNudgeForward)),
                             PopupMenuItem(
                                 value: 'delete', child: Text(l.delete)),
                           ],

@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import '../utils/motion.dart';
 import 'package:provider/provider.dart';
 import 'package:swara/l10n/gen/app_localizations.dart';
-import '../l10n/v8_strings.dart';
 import '../models/eq_preset.dart';
 import '../providers/theme_provider.dart';
 import '../services/audio_enhancements_service.dart';
@@ -225,7 +224,7 @@ class _EqControlsState extends State<EqControls> {
         ..hideCurrentSnackBar()
         ..showSnackBar(SnackBar(
             duration: const Duration(seconds: 2),
-            content: Text(V8.eqProfileSaved)));
+            content: Text(AppLocalizations.of(context)!.eqProfileSaved)));
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -251,10 +250,10 @@ class _EqControlsState extends State<EqControls> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(V8.eqProfiles, style: Theme.of(context).textTheme.titleSmall),
+          Text(AppLocalizations.of(context)!.eqProfiles, style: Theme.of(context).textTheme.titleSmall),
           const SizedBox(height: 4),
           if (song == null || folder.isEmpty)
-            Text(V8.eqProfileNoSong, style: muted)
+            Text(AppLocalizations.of(context)!.eqProfileNoSong, style: muted)
           else
             Wrap(
               spacing: 8,
@@ -262,7 +261,7 @@ class _EqControlsState extends State<EqControls> {
               children: [
                 ActionChip(
                   avatar: const Icon(Icons.folder_outlined, size: 16),
-                  label: Text(V8.eqProfileForFolder(_folderLabel(folder))),
+                  label: Text(AppLocalizations.of(context)!.eqProfileForFolder(_folderLabel(folder))),
                   onPressed: _saving
                       ? null
                       : () => _pinProfile(
@@ -271,7 +270,7 @@ class _EqControlsState extends State<EqControls> {
                 if (hasGenre)
                   ActionChip(
                     avatar: const Icon(Icons.category_outlined, size: 16),
-                    label: Text(V8.eqProfileForGenre(genre)),
+                    label: Text(AppLocalizations.of(context)!.eqProfileForGenre(genre)),
                     onPressed: _saving
                         ? null
                         : () => _pinProfile(

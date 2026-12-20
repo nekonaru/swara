@@ -1414,8 +1414,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
             }),
           ),
           SwitchListTile(
-            title: Text(V8.rememberPosition),
-            subtitle: Text(V8.rememberPositionSubtitle),
+            title: Text(l10n.rememberPosition),
+            subtitle: Text(l10n.rememberPositionSubtitle),
             secondary: const Icon(Icons.restore_outlined),
             value: PlayerService.instance.rememberPosition,
             onChanged: (v) => setState(() {
@@ -1490,8 +1490,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
             },
           ),
           SwitchListTile(
-            title: Text(V8.replayGain),
-            subtitle: Text(V8.replayGainSubtitle),
+            title: Text(l10n.replayGain),
+            subtitle: Text(l10n.replayGainSubtitle),
             secondary: const Icon(Icons.graphic_eq_outlined),
             value: ReplayGainService.instance.enabled,
             onChanged: (v) async {
@@ -1504,8 +1504,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
             },
           ),
           SwitchListTile(
-            title: Text(V8.eqProfiles),
-            subtitle: Text(V8.eqProfilesSubtitle),
+            title: Text(l10n.eqProfiles),
+            subtitle: Text(l10n.eqProfilesSubtitle),
             secondary: const Icon(Icons.folder_outlined),
             value: EqProfileService.instance.enabled,
             onChanged: (v) => setState(() {

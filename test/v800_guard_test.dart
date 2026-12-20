@@ -24,8 +24,8 @@ void main() {
 
   test('notes, artist profiles and shuffle tuning are reachable', () {
     final options = read('lib/utils/song_options.dart');
-    expect(options.contains('V8.songNotes'), isTrue);
-    expect(options.contains('V8.artistProfile'), isTrue);
+    expect(options.contains('l.songNotes'), isTrue);
+    expect(options.contains('l.artistProfile'), isTrue);
     final settings = read('lib/screens/settings_screen.dart');
     expect(settings.contains('setShuffleWeights('), isTrue);
     final player = read('lib/services/player_service.dart');

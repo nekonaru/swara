@@ -296,7 +296,7 @@ class _V8ToolsScreenState extends State<V8ToolsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(V8.songNotes)),
+      appBar: AppBar(title: Text(AppLocalizations.of(context)!.songNotes)),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
@@ -309,7 +309,7 @@ class _V8ToolsScreenState extends State<V8ToolsScreen> {
                   child: TextField(
                     controller: _noteController,
                     decoration: InputDecoration(
-                      labelText: V8.songNotes,
+                      labelText: AppLocalizations.of(context)!.songNotes,
                       prefixIcon: const Icon(Icons.search),
                     ),
                     onSubmitted: _searchNotes,
