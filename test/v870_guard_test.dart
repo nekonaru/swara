@@ -13,7 +13,7 @@ void main() {
     // A permanent delete must not leave an orphan position row.
     final delete = db.substring(
         db.indexOf('Future<void> deleteSong('),
-        db.indexOf('Future<void> saveSongPosition('));
+        db.indexOf('Future<List<EqProfile>> getAllEqProfiles('));
     expect(delete.contains("delete('song_positions'"), isTrue);
     final player = read('lib/services/player_service.dart');
     expect(player.contains('getSongPosition'), isTrue);

@@ -1,6 +1,6 @@
 part of 'db_helper.dart';
 
-// v8 local extras: notes, label colors, queue presets and artist profiles.
+// v8 local extras: notes, label colors and queue presets.
 //
 // A part of the DBHelper library on purpose: private helpers such as
 // _escapeLike and the database getter stay reachable, and every call site
@@ -94,40 +94,4 @@ extension DBHelperV8Extras on DBHelper {
         where: 'id = ?', whereArgs: [id]);
   }
 
-  Future<Map<String, Object?>> getArtistProfile(String artist) async {
-    final database = await db;
-    final rows = await database.query('artist_profiles',
-        where: 'artist = ?', whereArgs: [artist], limit: 1);
-    return rows.isEmpty ? const <String, Object?>{} : rows.first;
-  }
-
-  Future<Map<String, Map<String, num>>> getAllArtistProfiles() async {
-    final database = await db;
-    final rows = await database.query('artist_profiles');
-    return {
-      for (final row in rows)
-        (row['artist'] as String? ?? ''): {
-          'gainDb': (row['gainDb'] as num?) ?? 0,
-          'skipStartMs': (row['skipStartMs'] as num?) ?? 0,
-          'skipEndMs': (row['skipEndMs'] as num?) ?? 0,
-        },
-    };
-  }
-
-  Future<void> setArtistProfile(
-    String artist, {
-    required double gainDb,
-    required int skipStartMs,
-    required int skipEndMs,
-    required double speed,
-  }) async {
-    final database = await db;
-    await database.insert('artist_profiles', {
-      'artist': artist,
-      'gainDb': gainDb,
-      'skipStartMs': skipStartMs,
-      'skipEndMs': skipEndMs,
-      'speed': speed,
-    }, conflictAlgorithm: ConflictAlgorithm.replace);
-  }
 }

@@ -30,7 +30,7 @@ void main() {
     // rows stay orphaned and a reused id inherits them.
     final single =
         db.substring(db.indexOf('Future<void> deleteSong('),
-            db.indexOf('Future<void> saveSongPosition('));
+            db.indexOf('Future<List<EqProfile>> getAllEqProfiles('));
     expect(single.contains("delete('song_positions'"), isTrue);
     expect(single.contains("delete('replay_gain'"), isTrue);
     final bulk = db.substring(db.indexOf('Future<List<int>> deleteSongsBulk('),

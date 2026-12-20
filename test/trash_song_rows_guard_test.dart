@@ -11,7 +11,7 @@ void main() {
   test('every permanent delete clears song_notes too', () {
     final db = read('lib/services/db_helper.dart');
     final single = db.substring(db.indexOf('Future<void> deleteSong('),
-        db.indexOf('Future<void> saveSongPosition('));
+        db.indexOf('Future<List<EqProfile>> getAllEqProfiles('));
     expect(single.contains("delete('song_notes'"), isTrue);
     final bulk = db.substring(db.indexOf('Future<List<int>> deleteSongsBulk('),
         db.indexOf('Future<int> mergeSongs('));

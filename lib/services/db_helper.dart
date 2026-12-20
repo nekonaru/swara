@@ -16,6 +16,7 @@ import '../utils/format.dart';
 part 'db_helper_v8.dart';
 part 'db_helper_metadata_history.dart';
 part 'db_helper_history.dart';
+part 'db_helper_playback.dart';
 
 /// Thrown when this build opens a database written by a newer Swara.
 ///
@@ -1214,82 +1215,6 @@ class DBHelper {
   }
 
   // ---------- Playback settings ----------
-  Future<Map<int, Map<String, num>>> getAllSongPlaybackSettings() async {
-    final database = await db;
-    final rows = await database.query('song_playback_settings');
-    return {
-      for (final r in rows)
-        (r['songId'] as num).toInt(): {
-          'gainDb': (r['gainDb'] as num?) ?? 0,
-          'skipStartMs': (r['skipStartMs'] as num?) ?? 0,
-          'skipEndMs': (r['skipEndMs'] as num?) ?? 0,
-        },
-    };
-  }
-
-  Future<Map<String, Map<String, num>>> getAllFolderPlaybackSettings() async {
-    final database = await db;
-    final rows = await database.query('folder_playback_settings');
-    return {
-      for (final r in rows)
-        r['folderPath'] as String: {
-          'gainDb': (r['gainDb'] as num?) ?? 0,
-          'skipStartMs': (r['skipStartMs'] as num?) ?? 0,
-          'skipEndMs': (r['skipEndMs'] as num?) ?? 0,
-        },
-    };
-  }
-
-  Future<void> setSongPlaybackSettings(
-    int songId, {
-    required double gainDb,
-    required int skipStartMs,
-    required int skipEndMs,
-  }) async {
-    final database = await db;
-    await database.insert(
-      'song_playback_settings',
-      {
-        'songId': songId,
-        'gainDb': gainDb,
-        'skipStartMs': skipStartMs,
-        'skipEndMs': skipEndMs,
-      },
-      conflictAlgorithm: ConflictAlgorithm.replace,
-    );
-  }
-
-  Future<void> setFolderPlaybackSettings(
-    String folderPath, {
-    required double gainDb,
-    required int skipStartMs,
-    required int skipEndMs,
-  }) async {
-    final database = await db;
-    await database.insert(
-      'folder_playback_settings',
-      {
-        'folderPath': folderPath,
-        'gainDb': gainDb,
-        'skipStartMs': skipStartMs,
-        'skipEndMs': skipEndMs,
-      },
-      conflictAlgorithm: ConflictAlgorithm.replace,
-    );
-  }
-
-  Future<void> clearSongPlaybackSettings(int songId) async {
-    final database = await db;
-    await database.delete('song_playback_settings',
-        where: 'songId = ?', whereArgs: [songId]);
-  }
-
-  Future<void> clearFolderPlaybackSettings(String folderPath) async {
-    final database = await db;
-    await database.delete('folder_playback_settings',
-        where: 'folderPath = ?', whereArgs: [folderPath]);
-  }
-
   /// IDs of songs whose metadata was already scanned (so the app does not
   /// re-fetch from the internet for the same song over and over).
   Future<Set<int>> getScannedSongIds() async {
@@ -1549,64 +1474,6 @@ class DBHelper {
       await txn.delete('replay_gain', where: 'songId = ?', whereArgs: [id]);
       await txn.delete('song_notes', where: 'songId = ?', whereArgs: [id]);
     });
-  }
-
-  /// Store the last playback position of [songId]. One small upsert, safe to
-  /// call from the periodic resume save.
-  Future<void> saveSongPosition(int songId, int positionMs) async {
-    if (songId <= 0 || positionMs <= 0) return;
-    try {
-      final database = await db;
-      await database.insert(
-        'song_positions',
-        {
-          'songId': songId,
-          'positionMs': positionMs,
-          'updatedAt': DateTime.now().toIso8601String(),
-        },
-        conflictAlgorithm: ConflictAlgorithm.replace,
-      );
-    } catch (e) {
-      debugPrint('DBHelper: saving song position failed: $e');
-    }
-  }
-
-  /// Stored position for [songId] in milliseconds, or null when none exists.
-  Future<int?> getSongPosition(int songId) async {
-    try {
-      final database = await db;
-      final rows = await database.query(
-        'song_positions',
-        columns: ['positionMs'],
-        where: 'songId = ?',
-        whereArgs: [songId],
-        limit: 1,
-      );
-      if (rows.isEmpty) return null;
-      return (rows.first['positionMs'] as num?)?.toInt();
-    } catch (e) {
-      debugPrint('DBHelper: reading song position failed: $e');
-      return null;
-    }
-  }
-
-  Future<void> clearSongPosition(int songId) async {
-    try {
-      final database = await db;
-      await database.delete('song_positions',
-          where: 'songId = ?', whereArgs: [songId]);
-    } catch (e) {
-      debugPrint('DBHelper: clearing song position failed: $e');
-    }
-  }
-
-  Future<void> clearAllSongPositions() async {
-    try {
-      final database = await db;
-      await database.delete('song_positions');
-    } catch (e) {
-      debugPrint('DBHelper: clearing song positions failed: $e');
-    }
   }
 
   /// Every saved equalizer profile, folder and genre scopes together.
