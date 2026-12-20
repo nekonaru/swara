@@ -7,7 +7,6 @@ import 'package:provider/provider.dart';
 import 'package:swara/l10n/gen/app_localizations.dart';
 import 'package:swara/l10n/v5_strings.dart';
 import 'package:swara/l10n/v6_strings.dart';
-import 'package:swara/l10n/v8_strings.dart';
 import 'package:share_plus/share_plus.dart';
 import '../models/song.dart';
 import '../providers/library_provider.dart';
@@ -788,7 +787,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
           IconButton(
               constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
               icon: const Icon(Icons.cloud_upload_outlined),
-              tooltip: V8.spotify,
+              tooltip: AppLocalizations.of(context)!.spotify,
               onPressed: selected.isEmpty
                   ? null
                   : () => Navigator.push(

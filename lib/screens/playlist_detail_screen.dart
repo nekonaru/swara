@@ -13,7 +13,6 @@ import '../services/playlist_art_service.dart';
 import '../utils/format.dart';
 import '../providers/language_provider.dart';
 import '../utils/song_options.dart';
-import '../l10n/v8_strings.dart';
 import 'spotify_export_screen.dart';
 import '../widgets/az_scrollbar.dart';
 import '../widgets/entrance_fade.dart';
@@ -556,7 +555,7 @@ class _PlaylistDetailScreenState extends State<PlaylistDetailScreen> {
               ),
               PopupMenuItem(
                 value: 'spotify',
-                child: Text(V8.spotify),
+                child: Text(AppLocalizations.of(context)!.spotify),
               ),
             ],
           ),

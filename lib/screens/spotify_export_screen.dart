@@ -7,7 +7,6 @@ import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../l10n/gen/app_localizations.dart';
-import '../l10n/v8_strings.dart';
 import '../models/song.dart';
 import '../services/spotify_service.dart';
 
@@ -72,9 +71,9 @@ class _SpotifyExportScreenState extends State<SpotifyExportScreen> {
     try {
       final ok = await _spotify.login();
       if (!mounted) return;
-      setState(() => _error = ok ? null : V8.spotifyLoginFailed);
+      setState(() => _error = ok ? null : AppLocalizations.of(context)!.spotifyLoginFailed);
     } catch (e) {
-      if (mounted) setState(() => _error = '${V8.spotifyError}$e');
+      if (mounted) setState(() => _error = '${AppLocalizations.of(context)!.spotifyError}$e');
     }
   }
 
@@ -92,13 +91,13 @@ class _SpotifyExportScreenState extends State<SpotifyExportScreen> {
         isCancelled: () => _cancel,
         onProgress: (done, total) {
           if (mounted) {
-            setState(() => _progress = V8.spotifyProgress(done, total));
+            setState(() => _progress = AppLocalizations.of(context)!.spotifyProgress(done, total));
           }
         },
       );
       if (mounted) setState(() => _matches = result);
     } catch (e) {
-      if (mounted) setState(() => _error = '${V8.spotifyError}$e');
+      if (mounted) setState(() => _error = '${AppLocalizations.of(context)!.spotifyError}$e');
     } finally {
       if (mounted) setState(() => _matching = false);
     }
@@ -125,7 +124,7 @@ class _SpotifyExportScreenState extends State<SpotifyExportScreen> {
       );
     } catch (e) {
       if (!mounted) return;
-      setState(() => _error = '${V8.spotifyError}$e');
+      setState(() => _error = '${AppLocalizations.of(context)!.spotifyError}$e');
     }
   }
 
@@ -140,10 +139,10 @@ class _SpotifyExportScreenState extends State<SpotifyExportScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text(V8.spotifySend),
-        content: Text('${V8.spotifyConfirmSend}\n'
-            '${selected.length} ${V8.spotifyMatchedCount}\n'
-            '${V8.spotifyPrivate}\n$name'),
+        title: Text(AppLocalizations.of(context)!.spotifySend),
+        content: Text('${AppLocalizations.of(context)!.spotifyConfirmSend}\n'
+            '${selected.length} ${AppLocalizations.of(context)!.spotifyMatchedCount}\n'
+            '${AppLocalizations.of(context)!.spotifyPrivate}\n$name'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
@@ -151,7 +150,7 @@ class _SpotifyExportScreenState extends State<SpotifyExportScreen> {
           ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: Text(V8.spotifySend),
+            child: Text(AppLocalizations.of(context)!.spotifySend),
           ),
         ],
       ),
@@ -169,13 +168,13 @@ class _SpotifyExportScreenState extends State<SpotifyExportScreen> {
         description: 'Made with Swara from local songs',
         onProgress: (added, total) {
           if (mounted) {
-            setState(() => _progress = V8.spotifyProgress(added, total));
+            setState(() => _progress = AppLocalizations.of(context)!.spotifyProgress(added, total));
           }
         },
       );
       if (mounted) setState(() => _resultUrl = url.toString());
     } catch (e) {
-      if (mounted) setState(() => _error = '${V8.spotifyError}$e');
+      if (mounted) setState(() => _error = '${AppLocalizations.of(context)!.spotifyError}$e');
     } finally {
       if (mounted) setState(() => _sending = false);
     }
@@ -187,7 +186,7 @@ class _SpotifyExportScreenState extends State<SpotifyExportScreen> {
     final matched = _matches.where((m) => m.matched).length;
     final selected = _matches.where((m) => m.selected && m.matched).length;
     return Scaffold(
-      appBar: AppBar(title: Text(V8.spotify)),
+      appBar: AppBar(title: Text(AppLocalizations.of(context)!.spotify)),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
@@ -197,7 +196,7 @@ class _SpotifyExportScreenState extends State<SpotifyExportScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(V8.spotifyClientId,
+                  Text(AppLocalizations.of(context)!.spotifyClientId,
                       style: theme.textTheme.titleMedium),
                   const SizedBox(height: 8),
                   TextField(
@@ -206,7 +205,7 @@ class _SpotifyExportScreenState extends State<SpotifyExportScreen> {
                       hintText: '32 character Client ID',
                       suffixIcon: IconButton(
                         icon: const Icon(Icons.save_outlined),
-                        tooltip: V8.spotifySaveId,
+                        tooltip: AppLocalizations.of(context)!.spotifySaveId,
                         onPressed: _saveClientId,
                       ),
                     ),
@@ -216,15 +215,17 @@ class _SpotifyExportScreenState extends State<SpotifyExportScreen> {
                     builder: (context, constraints) {
                       final copyButton = IconButton(
                         icon: const Icon(Icons.copy, size: 18),
-                        tooltip: V8.spotifyCopyRedirect,
+                        tooltip: AppLocalizations.of(context)!.spotifyCopyRedirect,
                         onPressed: () async {
                           final messenger = ScaffoldMessenger.of(context);
+                          final copied =
+                              AppLocalizations.of(context)!.spotifyCopied;
                           await Clipboard.setData(const ClipboardData(
                               text: SpotifyService.redirectUri));
                           if (!mounted) return;
                           messenger
                             ..hideCurrentSnackBar()
-                            ..showSnackBar(SnackBar(content: Text(V8.spotifyCopied)));
+                            ..showSnackBar(SnackBar(content: Text(copied)));
                         },
                       );
                       const uriText = Text(SpotifyService.redirectUri,
@@ -256,10 +257,10 @@ class _SpotifyExportScreenState extends State<SpotifyExportScreen> {
                       );
                     },
                   ),
-                  Text(V8.spotifyRedirectHint,
+                  Text(AppLocalizations.of(context)!.spotifyRedirectHint,
                       style: Theme.of(context).textTheme.bodySmall),
                   const SizedBox(height: 8),
-                  Text(V8.spotifyDevHint,
+                  Text(AppLocalizations.of(context)!.spotifyDevHint,
                       style: Theme.of(context).textTheme.bodySmall),
                   const SizedBox(height: 8),
                   LayoutBuilder(
@@ -271,17 +272,17 @@ class _SpotifyExportScreenState extends State<SpotifyExportScreen> {
                                 setState(() {});
                               },
                               icon: const Icon(Icons.logout),
-                              label: Text(V8.spotifyLogout),
+                              label: Text(AppLocalizations.of(context)!.spotifyLogout),
                             )
                           : FilledButton.icon(
                               onPressed: _login,
                               icon: const Icon(Icons.login),
-                              label: Text(V8.spotifyLogin),
+                              label: Text(AppLocalizations.of(context)!.spotifyLogin),
                             );
                       final statusText = Text(
                         _spotify.isLoggedIn
-                            ? V8.spotifyLoggedIn
-                            : V8.spotifyNotLoggedIn,
+                            ? AppLocalizations.of(context)!.spotifyLoggedIn
+                            : AppLocalizations.of(context)!.spotifyNotLoggedIn,
                         style: Theme.of(context).textTheme.bodySmall,
                       );
                       // Same large-text flow as the redirect row above:
@@ -311,7 +312,7 @@ class _SpotifyExportScreenState extends State<SpotifyExportScreen> {
           const SizedBox(height: 8),
           TextField(
             controller: _playlistName,
-            decoration: InputDecoration(labelText: V8.spotifyPlaylistName),
+            decoration: InputDecoration(labelText: AppLocalizations.of(context)!.spotifyPlaylistName),
           ),
           const SizedBox(height: 8),
           Wrap(
@@ -321,17 +322,17 @@ class _SpotifyExportScreenState extends State<SpotifyExportScreen> {
               FilledButton.tonalIcon(
                 onPressed: _matching ? null : _match,
                 icon: const Icon(Icons.sync),
-                label: Text(_matching ? V8.spotifyMatching : V8.spotifyMatch),
+                label: Text(_matching ? AppLocalizations.of(context)!.spotifyMatching : AppLocalizations.of(context)!.spotifyMatch),
               ),
               OutlinedButton.icon(
                 onPressed: () => _exportFile(csv: true),
                 icon: const Icon(Icons.table_chart_outlined),
-                label: Text(V8.spotifyExportCsv),
+                label: Text(AppLocalizations.of(context)!.spotifyExportCsv),
               ),
               OutlinedButton.icon(
                 onPressed: () => _exportFile(csv: false),
                 icon: const Icon(Icons.data_object),
-                label: Text(V8.spotifyExportJson),
+                label: Text(AppLocalizations.of(context)!.spotifyExportJson),
               ),
               FilledButton.icon(
                 onPressed:
@@ -339,7 +340,7 @@ class _SpotifyExportScreenState extends State<SpotifyExportScreen> {
                         ? null
                         : _send,
                 icon: const Icon(Icons.cloud_upload_outlined),
-                label: Text(_sending ? V8.spotifySending : V8.spotifySend),
+                label: Text(_sending ? AppLocalizations.of(context)!.spotifySending : AppLocalizations.of(context)!.spotifySend),
               ),
             ],
           ),
@@ -359,18 +360,18 @@ class _SpotifyExportScreenState extends State<SpotifyExportScreen> {
             Card(
               child: ListTile(
                 leading: const Icon(Icons.check_circle_outline),
-                title: Text(V8.spotifySent(_resultUrl!),
+                title: Text(AppLocalizations.of(context)!.spotifySent(_resultUrl!),
                     maxLines: 2, overflow: TextOverflow.ellipsis),
                 trailing: TextButton(
                   onPressed: () => launchUrl(Uri.parse(_resultUrl!),
                       mode: LaunchMode.externalApplication),
-                  child: Text(V8.spotifyOpen),
+                  child: Text(AppLocalizations.of(context)!.spotifyOpen),
                 ),
               ),
             ),
           if (_matches.isNotEmpty) ...[
             const SizedBox(height: 8),
-            Text('$matched ${V8.spotifyMatchedCount} / ${_matches.length}',
+            Text('$matched ${AppLocalizations.of(context)!.spotifyMatchedCount} / ${_matches.length}',
                 style: Theme.of(context).textTheme.titleSmall),
             for (final match in _matches)
               CheckboxListTile(
@@ -384,7 +385,7 @@ class _SpotifyExportScreenState extends State<SpotifyExportScreen> {
                 subtitle: Text(
                   match.matched
                       ? '${match.title} - ${match.artist}'
-                      : (match.error ?? V8.spotifyLowConfidence),
+                      : (match.error ?? AppLocalizations.of(context)!.spotifyLowConfidence),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),

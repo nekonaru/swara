@@ -5109,6 +5109,198 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Wrong password'**
   String get backupPasswordWrong;
+
+  /// Spotify export: spotify
+  ///
+  /// In en, this message translates to:
+  /// **'Spotify'**
+  String get spotify;
+
+  /// Spotify export: spotifyClientId
+  ///
+  /// In en, this message translates to:
+  /// **'Spotify Client ID'**
+  String get spotifyClientId;
+
+  /// Spotify export: spotifyRedirect
+  ///
+  /// In en, this message translates to:
+  /// **'Redirect URI'**
+  String get spotifyRedirect;
+
+  /// Spotify export: spotifyRedirectHint
+  ///
+  /// In en, this message translates to:
+  /// **'Register the address above exactly in the Spotify Developer Dashboard, then paste your app Client ID.'**
+  String get spotifyRedirectHint;
+
+  /// Spotify export: spotifyDevHint
+  ///
+  /// In en, this message translates to:
+  /// **'A Spotify app in development mode only serves its owner and test users, and the owner needs Spotify Premium.'**
+  String get spotifyDevHint;
+
+  /// Spotify export: spotifyLogin
+  ///
+  /// In en, this message translates to:
+  /// **'Log in to Spotify'**
+  String get spotifyLogin;
+
+  /// Spotify export: spotifyLogout
+  ///
+  /// In en, this message translates to:
+  /// **'Log out of Spotify'**
+  String get spotifyLogout;
+
+  /// Spotify export: spotifyLoggedIn
+  ///
+  /// In en, this message translates to:
+  /// **'Connected to Spotify'**
+  String get spotifyLoggedIn;
+
+  /// Spotify export: spotifyNotLoggedIn
+  ///
+  /// In en, this message translates to:
+  /// **'Not connected'**
+  String get spotifyNotLoggedIn;
+
+  /// Spotify export: spotifyMatch
+  ///
+  /// In en, this message translates to:
+  /// **'Match songs'**
+  String get spotifyMatch;
+
+  /// Spotify export: spotifyMatching
+  ///
+  /// In en, this message translates to:
+  /// **'Matching...'**
+  String get spotifyMatching;
+
+  /// Spotify export: spotifySend
+  ///
+  /// In en, this message translates to:
+  /// **'Create Spotify playlist'**
+  String get spotifySend;
+
+  /// Spotify export: spotifySending
+  ///
+  /// In en, this message translates to:
+  /// **'Sending...'**
+  String get spotifySending;
+
+  /// Spotify export: spotifyExportCsv
+  ///
+  /// In en, this message translates to:
+  /// **'Export CSV'**
+  String get spotifyExportCsv;
+
+  /// Spotify export: spotifyExportJson
+  ///
+  /// In en, this message translates to:
+  /// **'Export JSON'**
+  String get spotifyExportJson;
+
+  /// Spotify export: spotifyPlaylistName
+  ///
+  /// In en, this message translates to:
+  /// **'Playlist name'**
+  String get spotifyPlaylistName;
+
+  /// Spotify export: spotifyMatchedCount
+  ///
+  /// In en, this message translates to:
+  /// **'matched'**
+  String get spotifyMatchedCount;
+
+  /// Spotify export: spotifyPrivate
+  ///
+  /// In en, this message translates to:
+  /// **'The playlist is created private. Only checked tracks are sent.'**
+  String get spotifyPrivate;
+
+  /// Spotify export: spotifyConfirmSend
+  ///
+  /// In en, this message translates to:
+  /// **'Send the selected tracks to Spotify?'**
+  String get spotifyConfirmSend;
+
+  /// Spotify export: spotifyLoginFailed
+  ///
+  /// In en, this message translates to:
+  /// **'Spotify login failed or was cancelled'**
+  String get spotifyLoginFailed;
+
+  /// Spotify export: spotifySent
+  ///
+  /// In en, this message translates to:
+  /// **'Playlist created: {url}'**
+  String spotifySent(String url);
+
+  /// Spotify export: spotifyOpen
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get spotifyOpen;
+
+  /// Spotify export: spotifyCopyRedirect
+  ///
+  /// In en, this message translates to:
+  /// **'Copy'**
+  String get spotifyCopyRedirect;
+
+  /// Spotify export: spotifyCopied
+  ///
+  /// In en, this message translates to:
+  /// **'Copied'**
+  String get spotifyCopied;
+
+  /// Spotify export: spotifyNoMatch
+  ///
+  /// In en, this message translates to:
+  /// **'No matched songs'**
+  String get spotifyNoMatch;
+
+  /// Spotify export: spotifyCancel
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get spotifyCancel;
+
+  /// Spotify export: spotifySelectSongs
+  ///
+  /// In en, this message translates to:
+  /// **'Select songs'**
+  String get spotifySelectSongs;
+
+  /// Spotify export: spotifySaveId
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get spotifySaveId;
+
+  /// Spotify export: spotifyExported
+  ///
+  /// In en, this message translates to:
+  /// **'File created'**
+  String get spotifyExported;
+
+  /// Spotify export: spotifyError
+  ///
+  /// In en, this message translates to:
+  /// **'Failed: '**
+  String get spotifyError;
+
+  /// Spotify export: spotifyProgress
+  ///
+  /// In en, this message translates to:
+  /// **'{done} / {total}'**
+  String spotifyProgress(int done, int total);
+
+  /// Spotify export: spotifyLowConfidence
+  ///
+  /// In en, this message translates to:
+  /// **'Weak match, not selected'**
+  String get spotifyLowConfidence;
 }
 
 class _AppLocalizationsDelegate

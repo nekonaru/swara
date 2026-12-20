@@ -2882,4 +2882,107 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get backupPasswordWrong => 'Kata sandi salah';
+
+  @override
+  String get spotify => 'Spotify';
+
+  @override
+  String get spotifyClientId => 'Client ID Spotify';
+
+  @override
+  String get spotifyRedirect => 'Redirect URI';
+
+  @override
+  String get spotifyRedirectHint =>
+      'Daftarkan alamat di atas persis sama di Spotify Developer Dashboard, lalu tempel Client ID aplikasi Anda.';
+
+  @override
+  String get spotifyDevHint =>
+      'Aplikasi Spotify dalam mode pengembangan hanya untuk pemilik akun dan pengguna uji, dan pemiliknya perlu Spotify Premium.';
+
+  @override
+  String get spotifyLogin => 'Masuk ke Spotify';
+
+  @override
+  String get spotifyLogout => 'Keluar dari Spotify';
+
+  @override
+  String get spotifyLoggedIn => 'Terhubung ke Spotify';
+
+  @override
+  String get spotifyNotLoggedIn => 'Belum terhubung';
+
+  @override
+  String get spotifyMatch => 'Cocokkan lagu';
+
+  @override
+  String get spotifyMatching => 'Mencocokkan...';
+
+  @override
+  String get spotifySend => 'Buat playlist Spotify';
+
+  @override
+  String get spotifySending => 'Mengirim...';
+
+  @override
+  String get spotifyExportCsv => 'Ekspor CSV';
+
+  @override
+  String get spotifyExportJson => 'Ekspor JSON';
+
+  @override
+  String get spotifyPlaylistName => 'Nama playlist';
+
+  @override
+  String get spotifyMatchedCount => 'cocok';
+
+  @override
+  String get spotifyPrivate =>
+      'Playlist dibuat privat. Hanya trek yang dicentang yang dikirim.';
+
+  @override
+  String get spotifyConfirmSend => 'Kirim trek terpilih ke Spotify?';
+
+  @override
+  String get spotifyLoginFailed => 'Login Spotify gagal atau dibatalkan';
+
+  @override
+  String spotifySent(String url) {
+    return 'Playlist dibuat: $url';
+  }
+
+  @override
+  String get spotifyOpen => 'Buka';
+
+  @override
+  String get spotifyCopyRedirect => 'Salin';
+
+  @override
+  String get spotifyCopied => 'Disalin';
+
+  @override
+  String get spotifyNoMatch => 'Tidak ada lagu yang cocok';
+
+  @override
+  String get spotifyCancel => 'Batal';
+
+  @override
+  String get spotifySelectSongs => 'Pilih lagu';
+
+  @override
+  String get spotifySaveId => 'Simpan';
+
+  @override
+  String get spotifyExported => 'Berkas dibuat';
+
+  @override
+  String get spotifyError => 'Gagal: ';
+
+  @override
+  String spotifyProgress(int done, int total) {
+    return '$done / $total';
+  }
+
+  @override
+  String get spotifyLowConfidence => 'Cocok lemah, tidak dipilih';
 }

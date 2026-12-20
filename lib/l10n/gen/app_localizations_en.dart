@@ -2883,4 +2883,107 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get backupPasswordWrong => 'Wrong password';
+
+  @override
+  String get spotify => 'Spotify';
+
+  @override
+  String get spotifyClientId => 'Spotify Client ID';
+
+  @override
+  String get spotifyRedirect => 'Redirect URI';
+
+  @override
+  String get spotifyRedirectHint =>
+      'Register the address above exactly in the Spotify Developer Dashboard, then paste your app Client ID.';
+
+  @override
+  String get spotifyDevHint =>
+      'A Spotify app in development mode only serves its owner and test users, and the owner needs Spotify Premium.';
+
+  @override
+  String get spotifyLogin => 'Log in to Spotify';
+
+  @override
+  String get spotifyLogout => 'Log out of Spotify';
+
+  @override
+  String get spotifyLoggedIn => 'Connected to Spotify';
+
+  @override
+  String get spotifyNotLoggedIn => 'Not connected';
+
+  @override
+  String get spotifyMatch => 'Match songs';
+
+  @override
+  String get spotifyMatching => 'Matching...';
+
+  @override
+  String get spotifySend => 'Create Spotify playlist';
+
+  @override
+  String get spotifySending => 'Sending...';
+
+  @override
+  String get spotifyExportCsv => 'Export CSV';
+
+  @override
+  String get spotifyExportJson => 'Export JSON';
+
+  @override
+  String get spotifyPlaylistName => 'Playlist name';
+
+  @override
+  String get spotifyMatchedCount => 'matched';
+
+  @override
+  String get spotifyPrivate =>
+      'The playlist is created private. Only checked tracks are sent.';
+
+  @override
+  String get spotifyConfirmSend => 'Send the selected tracks to Spotify?';
+
+  @override
+  String get spotifyLoginFailed => 'Spotify login failed or was cancelled';
+
+  @override
+  String spotifySent(String url) {
+    return 'Playlist created: $url';
+  }
+
+  @override
+  String get spotifyOpen => 'Open';
+
+  @override
+  String get spotifyCopyRedirect => 'Copy';
+
+  @override
+  String get spotifyCopied => 'Copied';
+
+  @override
+  String get spotifyNoMatch => 'No matched songs';
+
+  @override
+  String get spotifyCancel => 'Cancel';
+
+  @override
+  String get spotifySelectSongs => 'Select songs';
+
+  @override
+  String get spotifySaveId => 'Save';
+
+  @override
+  String get spotifyExported => 'File created';
+
+  @override
+  String get spotifyError => 'Failed: ';
+
+  @override
+  String spotifyProgress(int done, int total) {
+    return '$done / $total';
+  }
+
+  @override
+  String get spotifyLowConfidence => 'Weak match, not selected';
 }
