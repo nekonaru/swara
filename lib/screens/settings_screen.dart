@@ -1746,6 +1746,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
             trailing: const Icon(Icons.open_in_new, size: 18),
             onTap: _openDeveloperPage,
           ),
+          ListTile(
+            leading: const Icon(Icons.privacy_tip_outlined),
+            title: Text(l10n.settingsPrivacyPolicy),
+            trailing: const Icon(Icons.open_in_new, size: 18),
+            onTap: () => _openLink('https://github.com/nekonaru/swara/blob/main/'
+                '${Localizations.localeOf(context).languageCode == 'id' ? 'PRIVACY.id.md' : 'PRIVACY.md'}'),
+          ),
 
           // -- SUPPORT --
           _SectionHeader(l10n.donateTitle),

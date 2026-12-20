@@ -155,6 +155,10 @@
     "@settingsDeveloperName":  {
                                     "description":  "Developer name"
                                 },
+    "settingsPrivacyPolicy":  "Privacy policy",
+    "@settingsPrivacyPolicy":  {
+                                   "description":  "About row that opens the privacy policy"
+                               },
     "settingsRescanTitle":  "Rescan all",
     "@settingsRescanTitle":  {
                                  "description":  "Confirmation dialog title for rescan all"

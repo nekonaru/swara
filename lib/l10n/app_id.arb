@@ -155,6 +155,10 @@
     "@settingsDeveloperName":  {
                                     "description":  "Nama developer"
                                 },
+    "settingsPrivacyPolicy":  "Kebijakan privasi",
+    "@settingsPrivacyPolicy":  {
+                                   "description":  "Baris About yang membuka kebijakan privasi"
+                               },
     "settingsRescanTitle":  "Scan Ulang Semua",
     "@settingsRescanTitle":  {
                                  "description":  "Confirmation dialog title for rescan all"

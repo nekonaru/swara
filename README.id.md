@@ -30,6 +30,7 @@
 - [Penggunaan](#penggunaan)
 - [Bahasa Tampilan](#bahasa-tampilan)
 - [Sumber Data](#sumber-data)
+- [Privasi](#privasi)
 - [Struktur Proyek](#struktur-proyek)
 - [Pengembangan](#pengembangan)
 - [Pengujian](#pengujian)
@@ -348,6 +349,12 @@ Swara hanya terhubung ke internet saat kamu memulai pemindaian, cek pembaruan, a
 
 ---
 
+## Privasi
+
+Swara tanpa akun, tanpa analitik, tanpa iklan dan tanpa pelacakan. Pustaka, playlist, riwayat dan pengaturanmu tetap di perangkatmu, dan satu-satunya koneksi internet adalah yang kamu mulai sendiri (pemindaian metadata dan lirik, cek pembaruan, ekspor Spotify, tautan yang kamu buka). Kebijakan lengkapnya, termasuk apa yang disimpan lokal dan apa yang keluar dari perangkat, ada di [`PRIVACY.id.md`](PRIVACY.id.md).
+
+---
+
 ## Struktur Proyek
 
 ```
@@ -376,6 +383,8 @@ swara/
 ├── pubspec.yaml
 ├── CHANGELOG.md                  # riwayat versi (Inggris)
 ├── CHANGELOG.id.md               # riwayat versi (Bahasa Indonesia)
+├── PRIVACY.md                    # kebijakan privasi (Inggris)
+├── PRIVACY.id.md                 # kebijakan privasi (Bahasa Indonesia)
 ├── LICENSE
 ├── README.md                     # dokumentasi utama (Inggris)
 └── README.id.md                  # dokumentasi (Bahasa Indonesia)

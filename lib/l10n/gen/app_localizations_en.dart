@@ -124,6 +124,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsDeveloperName => 'Nicolas Dwi Dharma';
 
   @override
+  String get settingsPrivacyPolicy => 'Privacy policy';
+
+  @override
   String get settingsRescanTitle => 'Rescan all';
 
   @override

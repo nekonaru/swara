@@ -308,6 +308,12 @@ abstract class AppLocalizations {
   /// **'Nicolas Dwi Dharma'**
   String get settingsDeveloperName;
 
+  /// About row that opens the privacy policy
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy policy'**
+  String get settingsPrivacyPolicy;
+
   /// Confirmation dialog title for rescan all
   ///
   /// In en, this message translates to:

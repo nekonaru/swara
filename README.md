@@ -30,6 +30,7 @@
 - [Usage](#usage)
 - [Display Language](#display-language)
 - [Data Sources](#data-sources)
+- [Privacy](#privacy)
 - [Project Structure](#project-structure)
 - [Development](#development)
 - [Testing](#testing)
@@ -348,6 +349,12 @@ Swara goes online only when you start a scan, an update check, or open a Google 
 
 ---
 
+## Privacy
+
+Swara has no account, no analytics, no ads and no tracking. Your library, playlists, history and settings stay on your device, and the only network calls are the ones you start yourself (metadata and lyrics scans, update checks, Spotify export, links you open). The full policy, including what is stored locally and what leaves the device, is in [`PRIVACY.md`](PRIVACY.md).
+
+---
+
 ## Project Structure
 
 ```
@@ -376,6 +383,8 @@ swara/
 ├── pubspec.yaml
 ├── CHANGELOG.md                  # version history (English)
 ├── CHANGELOG.id.md               # version history (Bahasa Indonesia)
+├── PRIVACY.md                    # privacy policy (English)
+├── PRIVACY.id.md                 # privacy policy (Bahasa Indonesia)
 ├── LICENSE
 ├── README.md                     # main documentation (English)
 └── README.id.md                  # documentation (Bahasa Indonesia)
