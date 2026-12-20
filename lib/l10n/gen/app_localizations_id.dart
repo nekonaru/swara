@@ -3144,4 +3144,194 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get folderCreated => 'Folder dibuat';
+
+  @override
+  String get label => 'Label';
+
+  @override
+  String get setLabel => 'Atur label';
+
+  @override
+  String get labelHint => 'Label opsional';
+
+  @override
+  String get trash => 'Baru dihapus';
+
+  @override
+  String get trashEmpty => 'Tempat sampah kosong';
+
+  @override
+  String get restore => 'Pulihkan';
+
+  @override
+  String get removeForever => 'Hapus permanen';
+
+  @override
+  String get clearTrash => 'Kosongkan sampah';
+
+  @override
+  String get verifyBackup => 'Verifikasi cadangan';
+
+  @override
+  String get storageReport => 'Rincian penyimpanan';
+
+  @override
+  String get searchHistory => 'Pencarian terakhir';
+
+  @override
+  String get advancedFilters => 'Filter lanjutan';
+
+  @override
+  String get goal => 'Target mendengarkan harian';
+
+  @override
+  String get goalMinutes => 'Target menit';
+
+  @override
+  String get reports => 'Laporan mendengarkan';
+
+  @override
+  String get heatmap => 'Peta panas mendengarkan';
+
+  @override
+  String get diagnostics => 'Diagnostik';
+
+  @override
+  String get diagnosticsEmpty => 'Belum ada masalah tercatat';
+
+  @override
+  String get shareLog => 'Bagikan log';
+
+  @override
+  String get exportM3u => 'Ekspor M3U';
+
+  @override
+  String get relativePaths => 'Jalur relatif';
+
+  @override
+  String get customCover => 'Atur sampul khusus';
+
+  @override
+  String get widgetSettings => 'Tata letak widget';
+
+  @override
+  String get queueRows => 'Lagu berikutnya';
+
+  @override
+  String get compactWidget => 'Gaya ringkas';
+
+  @override
+  String get speed => 'Kecepatan pemutaran';
+
+  @override
+  String get sessionHistory => 'Diputar sesi ini';
+
+  @override
+  String get lrcTimeline => 'Editor lirik berwaktu';
+
+  @override
+  String get parseFilename => 'Urai nama file jadi tag';
+
+  @override
+  String get autoCollections => 'Koleksi pintar';
+
+  @override
+  String get volumeFilter => 'Volume penyimpanan';
+
+  @override
+  String get autoBrowseMore => 'Kategori telusur lainnya';
+
+  @override
+  String labelApplied(int count) {
+    return 'Label diterapkan ke $count lagu';
+  }
+
+  @override
+  String get goalSaved => 'Target tersimpan';
+
+  @override
+  String get noGoal => 'Belum ada target';
+
+  @override
+  String parsedPreview(String artist, String title) {
+    return 'Pratinjau: $artist - $title';
+  }
+
+  @override
+  String get applyParsed => 'Terapkan tag hasil urai';
+
+  @override
+  String get m3uSaved => 'M3U tersimpan';
+
+  @override
+  String get restartForWidget =>
+      'Mulai ulang aplikasi untuk menerapkan tata letak widget';
+
+  @override
+  String trashConfirm(String name) {
+    return 'Pindahkan \"$name\" ke tempat sampah? Bisa dipulihkan nanti.';
+  }
+
+  @override
+  String restoreConfirm(String name) {
+    return 'Pulihkan \"$name\" ke pustaka?';
+  }
+
+  @override
+  String permanentConfirm(String name) {
+    return 'Hapus \"$name\" dari sampah secara permanen? Tidak bisa dibatalkan.';
+  }
+
+  @override
+  String get clearTrashConfirm =>
+      'Kosongkan sampah? Semua entri akan dihapus permanen.';
+
+  @override
+  String verifyResult(int songs, int playlists, int lyrics) {
+    return 'Ditemukan dalam cadangan: $songs lagu, $playlists playlist, $lyrics lirik';
+  }
+
+  @override
+  String minutesToday(int minutes) {
+    return '$minutes menit hari ini';
+  }
+
+  @override
+  String get clearHistory => 'Hapus riwayat';
+
+  @override
+  String get moreTools => 'Alat tambahan';
+
+  @override
+  String get share => 'Bagikan';
+
+  @override
+  String get all => 'Semua';
+
+  @override
+  String get newSongs => 'Lagu baru';
+
+  @override
+  String get unplayed => 'Belum diputar';
+
+  @override
+  String get markPlayed => 'Tandai diputar';
+
+  @override
+  String get coverSaved => 'Sampul disimpan';
+
+  @override
+  String get more => 'Lainnya';
+
+  @override
+  String get internalStorage => 'Internal';
+
+  @override
+  String get sdCard => 'Kartu SD';
+
+  @override
+  String get backupTooNew => 'Cadangan dari versi lebih baru tidak didukung';
+
+  @override
+  String get sessionHistoryEmpty => 'Belum ada lagu diputar sesi ini';
 }

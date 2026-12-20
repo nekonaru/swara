@@ -88,7 +88,7 @@ void main() {
     }
     // The More entry itself lives in the top bar, so the sheet stays one tap
     // away without taking a slot in the control rows.
-    expect(player.contains('tooltip: V5.more'), isTrue);
+    expect(player.contains('tooltip: AppLocalizations.of(context)!.more'), isTrue);
   });
 
   test('every IconButton keeps a tooltip', () {

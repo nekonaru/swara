@@ -16,7 +16,7 @@ void main() {
     expect(player.contains('height: 48'), isTrue);
     expect(player.contains('Widget _labelledControl('), isFalse);
     expect(player.contains('Icons.queue_music_outlined'), isTrue);
-    expect(player.contains('V5.more'), isTrue);
+    expect(player.contains('AppLocalizations.of(context)!.more'), isTrue);
     expect(player.contains('Future<void> _showMoreSheet('), isTrue);
     // The secondary row is one Row, and stays reactive to the player
     // state it renders.
@@ -36,7 +36,7 @@ void main() {
         .split('Widget _buildSortHeader(')[0];
     expect(bar.contains('child: Wrap('), isTrue);
     expect(bar.contains('const Spacer()'), isFalse);
-    expect(lib.contains('V5.trashConfirm(l.librarySelectedCount('), isTrue);
+    expect(lib.contains('AppLocalizations.of(context)!.trashConfirm(l.librarySelectedCount('), isTrue);
   });
 
   test('widget queue length accepts every value in range', () {
@@ -77,6 +77,6 @@ void main() {
     final catalog = read('lib/services/swara_browse_catalog.dart');
     expect(catalog.contains('excludedFolders: excluded'), isTrue);
     final search = read('lib/screens/search_screen.dart');
-    expect(search.contains('Text(V5.all,'), isTrue);
+    expect(search.contains('Text(AppLocalizations.of(context)!.all,'), isTrue);
   });
 }

@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:swara/l10n/gen/app_localizations.dart';
-import 'package:swara/l10n/v5_strings.dart';
 import 'package:path/path.dart' as p;
 import 'package:provider/provider.dart';
 import '../models/song.dart';
@@ -95,7 +94,7 @@ class _EditMetadataScreenState extends State<EditMetadataScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context)
           ..hideCurrentSnackBar()
-          ..showSnackBar(SnackBar(content: Text(V5.coverSaved)));
+          ..showSnackBar(SnackBar(content: Text(AppLocalizations.of(context)!.coverSaved)));
     } catch (e) {
       debugPrint('Custom cover failed: $e');
       if (!mounted) return;
@@ -260,7 +259,7 @@ class _EditMetadataScreenState extends State<EditMetadataScreen> {
           OutlinedButton.icon(
             onPressed: _pickCustomCover,
             icon: const Icon(Icons.image_outlined),
-            label: Text(V5.customCover),
+            label: Text(AppLocalizations.of(context)!.customCover),
           ),
           OutlinedButton.icon(
             onPressed: () async {
@@ -269,8 +268,8 @@ class _EditMetadataScreenState extends State<EditMetadataScreen> {
               final ok = await showDialog<bool>(
                 context: context,
                 builder: (ctx) => AlertDialog(
-                  title: Text(V5.parseFilename),
-                  content: Text(V5.parsedPreview(parsed.artist, parsed.title)),
+                  title: Text(AppLocalizations.of(context)!.parseFilename),
+                  content: Text(AppLocalizations.of(context)!.parsedPreview(parsed.artist, parsed.title)),
                   actions: [
                     TextButton(
                       onPressed: () => Navigator.pop(ctx, false),
@@ -278,7 +277,7 @@ class _EditMetadataScreenState extends State<EditMetadataScreen> {
                     ),
                     FilledButton(
                       onPressed: () => Navigator.pop(ctx, true),
-                      child: Text(V5.applyParsed),
+                      child: Text(AppLocalizations.of(context)!.applyParsed),
                     ),
                   ],
                 ),
@@ -290,7 +289,7 @@ class _EditMetadataScreenState extends State<EditMetadataScreen> {
               });
             },
             icon: const Icon(Icons.text_snippet_outlined),
-            label: Text(V5.parseFilename),
+            label: Text(AppLocalizations.of(context)!.parseFilename),
           ),
           const SizedBox(height: 8),
           TextField(controller: _title, decoration: InputDecoration(labelText: l.editMetadataFieldTitle)),

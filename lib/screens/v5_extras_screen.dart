@@ -9,7 +9,6 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../l10n/gen/app_localizations.dart';
-import '../l10n/v5_strings.dart';
 import '../models/song.dart';
 import '../providers/library_provider.dart';
 import '../services/backup_service.dart';
@@ -24,6 +23,17 @@ import 'v8_tools_screen.dart';
 import 'insights_screen.dart';
 
 /// Extra tools introduced in v5. All offline, all user confirmed.
+String _dayLabel(AppLocalizations l, int d) => switch (d) {
+      1 => l.dashboardDayMon,
+      2 => l.dashboardDayTue,
+      3 => l.dashboardDayWed,
+      4 => l.dashboardDayThu,
+      5 => l.dashboardDayFri,
+      6 => l.dashboardDaySat,
+      7 => l.dashboardDaySun,
+      _ => '',
+    };
+
 class V5ExtrasScreen extends StatefulWidget {
   const V5ExtrasScreen({super.key});
 
@@ -204,15 +214,15 @@ class _V5ExtrasScreenState extends State<V5ExtrasScreen> {
     final l = AppLocalizations.of(context)!;
     final lib = context.read<LibraryProvider>();
     return Scaffold(
-      appBar: AppBar(title: Text(V5.moreTools)),
+      appBar: AppBar(title: Text(AppLocalizations.of(context)!.moreTools)),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          _section(V5.trash, [
+          _section(AppLocalizations.of(context)!.trash, [
             if (_trash.isEmpty)
               SwaraEmptyState(
                 icon: Icons.delete_outline,
-                title: V5.trashEmpty,
+                title: AppLocalizations.of(context)!.trashEmpty,
               ),
             for (final entry in _trash)
               ListTile(
@@ -225,12 +235,12 @@ class _V5ExtrasScreenState extends State<V5ExtrasScreen> {
                   children: [
                     IconButton(
                       icon: const Icon(Icons.restore_outlined),
-                      tooltip: V5.restore,
+                      tooltip: AppLocalizations.of(context)!.restore,
                       onPressed: _busy
                           ? null
                           : () => _confirm(
-                                V5.restore,
-                                V5.restoreConfirm(entry['title'] as String? ?? ''),
+                                AppLocalizations.of(context)!.restore,
+                                AppLocalizations.of(context)!.restoreConfirm(entry['title'] as String? ?? ''),
                                 () async {
                                   await lib.restoreFromTrash(
                                       entry['songId'] as int);
@@ -239,12 +249,12 @@ class _V5ExtrasScreenState extends State<V5ExtrasScreen> {
                     ),
                     IconButton(
                       icon: const Icon(Icons.delete_forever_outlined),
-                      tooltip: V5.removeForever,
+                      tooltip: AppLocalizations.of(context)!.removeForever,
                       onPressed: _busy
                           ? null
                           : () => _confirm(
-                                V5.removeForever,
-                                V5.permanentConfirm(
+                                AppLocalizations.of(context)!.removeForever,
+                                AppLocalizations.of(context)!.permanentConfirm(
                                     entry['title'] as String? ?? ''),
                                 () => DBHelper.instance.deleteTrashEntry(
                                     entry['songId'] as int),
@@ -256,10 +266,10 @@ class _V5ExtrasScreenState extends State<V5ExtrasScreen> {
             if (_trash.isNotEmpty)
               ListTile(
                 leading: const Icon(Icons.delete_sweep_outlined),
-                title: Text(V5.clearTrash),
+                title: Text(AppLocalizations.of(context)!.clearTrash),
                 onTap: _busy
                     ? null
-                    : () => _confirm(V5.clearTrash, V5.clearTrashConfirm,
+                    : () => _confirm(AppLocalizations.of(context)!.clearTrash, AppLocalizations.of(context)!.clearTrashConfirm,
                         () => DBHelper.instance.clearTrash()),
               ),
           ]),
@@ -405,7 +415,7 @@ class _V5ExtrasScreenState extends State<V5ExtrasScreen> {
                   ('toggle', 'Play / pause'),
                   ('next', 'Next'),
                   ('prev', 'Previous'),
-                  ('queue', V5.sessionHistory),
+                  ('queue', AppLocalizations.of(context)!.sessionHistory),
                 ])
                   FilterChip(
                     label: Text(option.$2),
@@ -440,14 +450,14 @@ class _V5ExtrasScreenState extends State<V5ExtrasScreen> {
               ),
             ),
           ]),
-          _section(V5.verifyBackup, [
+          _section(AppLocalizations.of(context)!.verifyBackup, [
             ListTile(
               leading: const Icon(Icons.fact_check_outlined),
-              title: Text(V5.verifyBackup),
+              title: Text(AppLocalizations.of(context)!.verifyBackup),
               onTap: _busy ? null : _verifyBackup,
             ),
           ]),
-          _section(V5.storageReport, [
+          _section(AppLocalizations.of(context)!.storageReport, [
             for (final folder in _folderRows)
               ListTile(
                 leading: const Icon(Icons.folder_outlined),
@@ -455,19 +465,19 @@ class _V5ExtrasScreenState extends State<V5ExtrasScreen> {
                 trailing: Text('${folder.$2}'),
               ),
           ]),
-          _section(V5.goal, [
+          _section(AppLocalizations.of(context)!.goal, [
             ListTile(
-              title: Text(V5.minutesToday(_todayMinutes)),
+              title: Text(AppLocalizations.of(context)!.minutesToday(_todayMinutes)),
               subtitle: Text(_goalMinutes > 0
-                  ? '$_goalMinutes ${V5.goalMinutes}'
-                  : V5.noGoal),
+                  ? '$_goalMinutes ${AppLocalizations.of(context)!.goalMinutes}'
+                  : AppLocalizations.of(context)!.noGoal),
               trailing: TextButton(
                 onPressed: _editGoal,
                 child: Text(l.edit),
               ),
             ),
           ]),
-          _section(V5.reports, [
+          _section(AppLocalizations.of(context)!.reports, [
             for (final entry in _hourly.entries.toList()
               ..sort((a, b) => a.key.compareTo(b.key)))
               ListTile(
@@ -477,22 +487,22 @@ class _V5ExtrasScreenState extends State<V5ExtrasScreen> {
             for (final entry in _weekday.entries.toList()
               ..sort((a, b) => a.key.compareTo(b.key)))
               ListTile(
-                title: Text(V5.day(entry.key)),
+                title: Text(_dayLabel(AppLocalizations.of(context)!, entry.key)),
                 trailing: Text('${entry.value ~/ 60000} m'),
               ),
           ]),
-          _section(V5.diagnostics, [
+          _section(AppLocalizations.of(context)!.diagnostics, [
             for (final line in DiagnosticsService.instance.lines)
               ListTile(title: Text(line, style: const TextStyle(fontSize: 12))),
             if (DiagnosticsService.instance.lines.isEmpty)
               SwaraEmptyState(
                 icon: Icons.check_circle_outline,
-                title: V5.diagnosticsEmpty,
+                title: AppLocalizations.of(context)!.diagnosticsEmpty,
               ),
             if (DiagnosticsService.instance.lines.isNotEmpty) ...[
               ListTile(
                 leading: const Icon(Icons.share),
-                title: Text(V5.share),
+                title: Text(AppLocalizations.of(context)!.share),
                 onTap: () async {
                   final messenger = ScaffoldMessenger.of(context);
                   try {
@@ -510,8 +520,8 @@ class _V5ExtrasScreenState extends State<V5ExtrasScreen> {
               ),
               ListTile(
                 leading: const Icon(Icons.delete_outline),
-                title: Text(V5.clearHistory),
-                onTap: () => _confirm(V5.clearHistory, V5.clearHistory,
+                title: Text(AppLocalizations.of(context)!.clearHistory),
+                onTap: () => _confirm(AppLocalizations.of(context)!.clearHistory, AppLocalizations.of(context)!.clearHistory,
                     () async => DiagnosticsService.instance.clear()),
               ),
             ],
@@ -519,16 +529,17 @@ class _V5ExtrasScreenState extends State<V5ExtrasScreen> {
             // when this session has no in-memory entries yet.
             ListTile(
               leading: const Icon(Icons.description_outlined),
-              title: Text(V5.shareLog),
+              title: Text(AppLocalizations.of(context)!.shareLog),
               onTap: () async {
                 final messenger = ScaffoldMessenger.of(context);
+                final l = AppLocalizations.of(context)!;
                 try {
                   final file = await DiagnosticsService.instance.logFile();
                   if (file == null || !await file.exists()) {
                     messenger
                       ..hideCurrentSnackBar()
                       ..showSnackBar(
-                          SnackBar(content: Text(V5.diagnosticsEmpty)));
+                          SnackBar(content: Text(l.diagnosticsEmpty)));
                     return;
                   }
                   await SharePlus.instance
@@ -543,39 +554,39 @@ class _V5ExtrasScreenState extends State<V5ExtrasScreen> {
               },
             ),
           ]),
-          _section(V5.exportM3u, [
+          _section(AppLocalizations.of(context)!.exportM3u, [
             SwitchListTile(
-              title: Text(V5.relativePaths),
+              title: Text(AppLocalizations.of(context)!.relativePaths),
               value: _relativeM3u,
               onChanged: (v) => setState(() => _relativeM3u = v),
             ),
             ListTile(
               leading: const Icon(Icons.download_outlined),
-              title: Text(V5.exportM3u),
+              title: Text(AppLocalizations.of(context)!.exportM3u),
               onTap: () => _exportM3u(lib.songs),
             ),
           ]),
-          _section(V5.searchHistory, [
+          _section(AppLocalizations.of(context)!.searchHistory, [
             for (final q in _searchHistory)
               ListTile(title: Text(q)),
             if (_searchHistory.isNotEmpty)
               ListTile(
-                title: Text(V5.clearHistory),
+                title: Text(AppLocalizations.of(context)!.clearHistory),
                 onTap: () => _confirm(
-                    V5.clearHistory, V5.clearHistory, SearchHistoryService.clear),
+                    AppLocalizations.of(context)!.clearHistory, AppLocalizations.of(context)!.clearHistory, SearchHistoryService.clear),
               ),
           ]),
-          _section(V5.volumeFilter, [
+          _section(AppLocalizations.of(context)!.volumeFilter, [
             DropdownButton<String?>(
               value: _volumeFilter,
               underline: const SizedBox.shrink(),
               items: [
                 DropdownMenuItem<String?>(
-                    value: null, child: Text(V5.all)),
+                    value: null, child: Text(AppLocalizations.of(context)!.all)),
                 DropdownMenuItem<String?>(
-                    value: 'internal', child: Text(V5.internalStorage)),
+                    value: 'internal', child: Text(AppLocalizations.of(context)!.internalStorage)),
                 DropdownMenuItem<String?>(
-                    value: 'sd', child: Text(V5.sdCard)),
+                    value: 'sd', child: Text(AppLocalizations.of(context)!.sdCard)),
               ],
               onChanged: (value) async {
                 setState(() => _volumeFilter = value);
@@ -584,7 +595,7 @@ class _V5ExtrasScreenState extends State<V5ExtrasScreen> {
               },
             ),
           ]),
-          _section(V5.widgetSettings, [
+          _section(AppLocalizations.of(context)!.widgetSettings, [
             Slider(
               value: _queueRows.toDouble(),
               min: 3,
@@ -599,7 +610,7 @@ class _V5ExtrasScreenState extends State<V5ExtrasScreen> {
               },
             ),
             SwitchListTile(
-              title: Text(V5.compactWidget),
+              title: Text(AppLocalizations.of(context)!.compactWidget),
               value: _compact,
               onChanged: (v) async {
                 setState(() => _compact = v);
@@ -608,7 +619,7 @@ class _V5ExtrasScreenState extends State<V5ExtrasScreen> {
             ),
             Padding(
               padding: const EdgeInsets.all(12),
-              child: Text(V5.restartForWidget),
+              child: Text(AppLocalizations.of(context)!.restartForWidget),
             ),
           ]),
         ],
@@ -650,11 +661,11 @@ class _V5ExtrasScreenState extends State<V5ExtrasScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text(V5.goal),
+        title: Text(AppLocalizations.of(context)!.goal),
         content: TextField(
           controller: controller,
           keyboardType: TextInputType.number,
-          decoration: InputDecoration(labelText: V5.goalMinutes),
+          decoration: InputDecoration(labelText: AppLocalizations.of(context)!.goalMinutes),
         ),
         actions: [
           TextButton(
@@ -722,8 +733,8 @@ class _V5ExtrasScreenState extends State<V5ExtrasScreen> {
           ..hideCurrentSnackBar()
           ..showSnackBar(SnackBar(
         content: Text(result.songs < 0
-            ? V5.backupTooNew
-            : V5.verifyResult(
+            ? AppLocalizations.of(context)!.backupTooNew
+            : AppLocalizations.of(context)!.verifyResult(
                 result.songs, result.playlists, result.lyrics)),
       ));
     } catch (e) {
@@ -782,7 +793,7 @@ class _V5ExtrasScreenState extends State<V5ExtrasScreen> {
       ScaffoldMessenger.of(context)
           ..hideCurrentSnackBar()
           ..showSnackBar(
-          SnackBar(content: Text('${V5.m3uSaved}: ${file.path}')));
+          SnackBar(content: Text('${AppLocalizations.of(context)!.m3uSaved}: ${file.path}')));
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context)

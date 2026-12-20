@@ -3145,4 +3145,193 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get folderCreated => 'Folder created';
+
+  @override
+  String get label => 'Label';
+
+  @override
+  String get setLabel => 'Set label';
+
+  @override
+  String get labelHint => 'Optional label';
+
+  @override
+  String get trash => 'Recently removed';
+
+  @override
+  String get trashEmpty => 'Nothing in trash';
+
+  @override
+  String get restore => 'Restore';
+
+  @override
+  String get removeForever => 'Delete permanently';
+
+  @override
+  String get clearTrash => 'Empty trash';
+
+  @override
+  String get verifyBackup => 'Verify backup';
+
+  @override
+  String get storageReport => 'Storage breakdown';
+
+  @override
+  String get searchHistory => 'Recent searches';
+
+  @override
+  String get advancedFilters => 'Advanced filters';
+
+  @override
+  String get goal => 'Daily listening goal';
+
+  @override
+  String get goalMinutes => 'Target minutes';
+
+  @override
+  String get reports => 'Listening report';
+
+  @override
+  String get heatmap => 'Listening heatmap';
+
+  @override
+  String get diagnostics => 'Diagnostics';
+
+  @override
+  String get diagnosticsEmpty => 'No issues recorded';
+
+  @override
+  String get shareLog => 'Share log';
+
+  @override
+  String get exportM3u => 'Export M3U';
+
+  @override
+  String get relativePaths => 'Relative paths';
+
+  @override
+  String get customCover => 'Set custom cover';
+
+  @override
+  String get widgetSettings => 'Widget layout';
+
+  @override
+  String get queueRows => 'Up-next rows';
+
+  @override
+  String get compactWidget => 'Compact style';
+
+  @override
+  String get speed => 'Playback speed';
+
+  @override
+  String get sessionHistory => 'Played this session';
+
+  @override
+  String get lrcTimeline => 'Timed lyrics editor';
+
+  @override
+  String get parseFilename => 'Parse filename to tags';
+
+  @override
+  String get autoCollections => 'Smart collections';
+
+  @override
+  String get volumeFilter => 'Storage volume';
+
+  @override
+  String get autoBrowseMore => 'More browse categories';
+
+  @override
+  String labelApplied(int count) {
+    return 'Label applied to $count songs';
+  }
+
+  @override
+  String get goalSaved => 'Goal saved';
+
+  @override
+  String get noGoal => 'No goal set';
+
+  @override
+  String parsedPreview(String artist, String title) {
+    return 'Preview: $artist - $title';
+  }
+
+  @override
+  String get applyParsed => 'Apply parsed tags';
+
+  @override
+  String get m3uSaved => 'M3U saved';
+
+  @override
+  String get restartForWidget => 'Restart the app to apply widget layout';
+
+  @override
+  String trashConfirm(String name) {
+    return 'Move \"$name\" to trash? It can be restored later.';
+  }
+
+  @override
+  String restoreConfirm(String name) {
+    return 'Restore \"$name\" to the library?';
+  }
+
+  @override
+  String permanentConfirm(String name) {
+    return 'Delete \"$name\" from trash permanently? This cannot be undone.';
+  }
+
+  @override
+  String get clearTrashConfirm =>
+      'Empty the trash? All entries will be removed permanently.';
+
+  @override
+  String verifyResult(int songs, int playlists, int lyrics) {
+    return 'Found in backup: $songs songs, $playlists playlists, $lyrics lyrics';
+  }
+
+  @override
+  String minutesToday(int minutes) {
+    return '$minutes minutes today';
+  }
+
+  @override
+  String get clearHistory => 'Clear history';
+
+  @override
+  String get moreTools => 'More tools';
+
+  @override
+  String get share => 'Share';
+
+  @override
+  String get all => 'All';
+
+  @override
+  String get newSongs => 'New songs';
+
+  @override
+  String get unplayed => 'Unplayed';
+
+  @override
+  String get markPlayed => 'Mark played';
+
+  @override
+  String get coverSaved => 'Cover saved';
+
+  @override
+  String get more => 'More';
+
+  @override
+  String get internalStorage => 'Internal';
+
+  @override
+  String get sdCard => 'SD card';
+
+  @override
+  String get backupTooNew => 'Backup from a newer version is not supported';
+
+  @override
+  String get sessionHistoryEmpty => 'No songs played this session';
 }

@@ -1,6 +1,5 @@
 import 'package:audio_service/audio_service.dart';
 import 'package:swara/l10n/gen/app_localizations.dart';
-import 'package:swara/l10n/v5_strings.dart';
 
 import '../models/song.dart';
 import '../providers/language_provider.dart';
@@ -75,11 +74,11 @@ class SwaraBrowseCatalog {
             artist: '', album: '', playable: false),
         MediaItem(id: catQueue, title: l.queueTitle,
             artist: '', album: '', playable: false),
-        MediaItem(id: catNew, title: V5.newSongs,
+        MediaItem(id: catNew, title: l.newSongs,
             artist: '', album: '', playable: false),
-        MediaItem(id: catUnplayed, title: V5.unplayed,
+        MediaItem(id: catUnplayed, title: l.unplayed,
             artist: '', album: '', playable: false),
-        MediaItem(id: catGenres, title: V5.genres,
+        MediaItem(id: catGenres, title: l.genres,
             artist: '', album: '', playable: false),
         MediaItem(id: catRated, title: l.browseRating,
             artist: '', album: '', playable: false),

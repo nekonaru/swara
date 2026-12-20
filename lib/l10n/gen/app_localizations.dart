@@ -5595,6 +5595,354 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Folder created'**
   String get folderCreated;
+
+  /// Library tools: label
+  ///
+  /// In en, this message translates to:
+  /// **'Label'**
+  String get label;
+
+  /// Library tools: setLabel
+  ///
+  /// In en, this message translates to:
+  /// **'Set label'**
+  String get setLabel;
+
+  /// Library tools: labelHint
+  ///
+  /// In en, this message translates to:
+  /// **'Optional label'**
+  String get labelHint;
+
+  /// Library tools: trash
+  ///
+  /// In en, this message translates to:
+  /// **'Recently removed'**
+  String get trash;
+
+  /// Library tools: trashEmpty
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing in trash'**
+  String get trashEmpty;
+
+  /// Library tools: restore
+  ///
+  /// In en, this message translates to:
+  /// **'Restore'**
+  String get restore;
+
+  /// Library tools: removeForever
+  ///
+  /// In en, this message translates to:
+  /// **'Delete permanently'**
+  String get removeForever;
+
+  /// Library tools: clearTrash
+  ///
+  /// In en, this message translates to:
+  /// **'Empty trash'**
+  String get clearTrash;
+
+  /// Library tools: verifyBackup
+  ///
+  /// In en, this message translates to:
+  /// **'Verify backup'**
+  String get verifyBackup;
+
+  /// Library tools: storageReport
+  ///
+  /// In en, this message translates to:
+  /// **'Storage breakdown'**
+  String get storageReport;
+
+  /// Library tools: searchHistory
+  ///
+  /// In en, this message translates to:
+  /// **'Recent searches'**
+  String get searchHistory;
+
+  /// Library tools: advancedFilters
+  ///
+  /// In en, this message translates to:
+  /// **'Advanced filters'**
+  String get advancedFilters;
+
+  /// Library tools: goal
+  ///
+  /// In en, this message translates to:
+  /// **'Daily listening goal'**
+  String get goal;
+
+  /// Library tools: goalMinutes
+  ///
+  /// In en, this message translates to:
+  /// **'Target minutes'**
+  String get goalMinutes;
+
+  /// Library tools: reports
+  ///
+  /// In en, this message translates to:
+  /// **'Listening report'**
+  String get reports;
+
+  /// Library tools: heatmap
+  ///
+  /// In en, this message translates to:
+  /// **'Listening heatmap'**
+  String get heatmap;
+
+  /// Library tools: diagnostics
+  ///
+  /// In en, this message translates to:
+  /// **'Diagnostics'**
+  String get diagnostics;
+
+  /// Library tools: diagnosticsEmpty
+  ///
+  /// In en, this message translates to:
+  /// **'No issues recorded'**
+  String get diagnosticsEmpty;
+
+  /// Library tools: shareLog
+  ///
+  /// In en, this message translates to:
+  /// **'Share log'**
+  String get shareLog;
+
+  /// Library tools: exportM3u
+  ///
+  /// In en, this message translates to:
+  /// **'Export M3U'**
+  String get exportM3u;
+
+  /// Library tools: relativePaths
+  ///
+  /// In en, this message translates to:
+  /// **'Relative paths'**
+  String get relativePaths;
+
+  /// Library tools: customCover
+  ///
+  /// In en, this message translates to:
+  /// **'Set custom cover'**
+  String get customCover;
+
+  /// Library tools: widgetSettings
+  ///
+  /// In en, this message translates to:
+  /// **'Widget layout'**
+  String get widgetSettings;
+
+  /// Library tools: queueRows
+  ///
+  /// In en, this message translates to:
+  /// **'Up-next rows'**
+  String get queueRows;
+
+  /// Library tools: compactWidget
+  ///
+  /// In en, this message translates to:
+  /// **'Compact style'**
+  String get compactWidget;
+
+  /// Library tools: speed
+  ///
+  /// In en, this message translates to:
+  /// **'Playback speed'**
+  String get speed;
+
+  /// Library tools: sessionHistory
+  ///
+  /// In en, this message translates to:
+  /// **'Played this session'**
+  String get sessionHistory;
+
+  /// Library tools: lrcTimeline
+  ///
+  /// In en, this message translates to:
+  /// **'Timed lyrics editor'**
+  String get lrcTimeline;
+
+  /// Library tools: parseFilename
+  ///
+  /// In en, this message translates to:
+  /// **'Parse filename to tags'**
+  String get parseFilename;
+
+  /// Library tools: autoCollections
+  ///
+  /// In en, this message translates to:
+  /// **'Smart collections'**
+  String get autoCollections;
+
+  /// Library tools: volumeFilter
+  ///
+  /// In en, this message translates to:
+  /// **'Storage volume'**
+  String get volumeFilter;
+
+  /// Library tools: autoBrowseMore
+  ///
+  /// In en, this message translates to:
+  /// **'More browse categories'**
+  String get autoBrowseMore;
+
+  /// Library tools: labelApplied
+  ///
+  /// In en, this message translates to:
+  /// **'Label applied to {count} songs'**
+  String labelApplied(int count);
+
+  /// Library tools: goalSaved
+  ///
+  /// In en, this message translates to:
+  /// **'Goal saved'**
+  String get goalSaved;
+
+  /// Library tools: noGoal
+  ///
+  /// In en, this message translates to:
+  /// **'No goal set'**
+  String get noGoal;
+
+  /// Library tools: parsedPreview
+  ///
+  /// In en, this message translates to:
+  /// **'Preview: {artist} - {title}'**
+  String parsedPreview(String artist, String title);
+
+  /// Library tools: applyParsed
+  ///
+  /// In en, this message translates to:
+  /// **'Apply parsed tags'**
+  String get applyParsed;
+
+  /// Library tools: m3uSaved
+  ///
+  /// In en, this message translates to:
+  /// **'M3U saved'**
+  String get m3uSaved;
+
+  /// Library tools: restartForWidget
+  ///
+  /// In en, this message translates to:
+  /// **'Restart the app to apply widget layout'**
+  String get restartForWidget;
+
+  /// Library tools: trashConfirm
+  ///
+  /// In en, this message translates to:
+  /// **'Move \"{name}\" to trash? It can be restored later.'**
+  String trashConfirm(String name);
+
+  /// Library tools: restoreConfirm
+  ///
+  /// In en, this message translates to:
+  /// **'Restore \"{name}\" to the library?'**
+  String restoreConfirm(String name);
+
+  /// Library tools: permanentConfirm
+  ///
+  /// In en, this message translates to:
+  /// **'Delete \"{name}\" from trash permanently? This cannot be undone.'**
+  String permanentConfirm(String name);
+
+  /// Library tools: clearTrashConfirm
+  ///
+  /// In en, this message translates to:
+  /// **'Empty the trash? All entries will be removed permanently.'**
+  String get clearTrashConfirm;
+
+  /// Library tools: verifyResult
+  ///
+  /// In en, this message translates to:
+  /// **'Found in backup: {songs} songs, {playlists} playlists, {lyrics} lyrics'**
+  String verifyResult(int songs, int playlists, int lyrics);
+
+  /// Library tools: minutesToday
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes} minutes today'**
+  String minutesToday(int minutes);
+
+  /// Library tools: clearHistory
+  ///
+  /// In en, this message translates to:
+  /// **'Clear history'**
+  String get clearHistory;
+
+  /// Library tools: moreTools
+  ///
+  /// In en, this message translates to:
+  /// **'More tools'**
+  String get moreTools;
+
+  /// Library tools: share
+  ///
+  /// In en, this message translates to:
+  /// **'Share'**
+  String get share;
+
+  /// Library tools: all
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get all;
+
+  /// Library tools: newSongs
+  ///
+  /// In en, this message translates to:
+  /// **'New songs'**
+  String get newSongs;
+
+  /// Library tools: unplayed
+  ///
+  /// In en, this message translates to:
+  /// **'Unplayed'**
+  String get unplayed;
+
+  /// Library tools: markPlayed
+  ///
+  /// In en, this message translates to:
+  /// **'Mark played'**
+  String get markPlayed;
+
+  /// Library tools: coverSaved
+  ///
+  /// In en, this message translates to:
+  /// **'Cover saved'**
+  String get coverSaved;
+
+  /// Library tools: more
+  ///
+  /// In en, this message translates to:
+  /// **'More'**
+  String get more;
+
+  /// Library tools: internalStorage
+  ///
+  /// In en, this message translates to:
+  /// **'Internal'**
+  String get internalStorage;
+
+  /// Library tools: sdCard
+  ///
+  /// In en, this message translates to:
+  /// **'SD card'**
+  String get sdCard;
+
+  /// Library tools: backupTooNew
+  ///
+  /// In en, this message translates to:
+  /// **'Backup from a newer version is not supported'**
+  String get backupTooNew;
+
+  /// Library tools: sessionHistoryEmpty
+  ///
+  /// In en, this message translates to:
+  /// **'No songs played this session'**
+  String get sessionHistoryEmpty;
 }
 
 class _AppLocalizationsDelegate

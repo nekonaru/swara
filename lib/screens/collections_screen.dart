@@ -4,7 +4,6 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:swara/l10n/gen/app_localizations.dart';
-import '../l10n/v5_strings.dart';
 import '../providers/library_provider.dart';
 import '../providers/playlist_provider.dart';
 import '../models/smart_rule.dart';
@@ -140,7 +139,7 @@ class _CollectionsScreenState extends State<CollectionsScreen> {
     final name = await showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text(V5.autoCollections),
+        title: Text(AppLocalizations.of(context)!.autoCollections),
         content: TextField(
           controller: controller,
           autofocus: true,
@@ -1130,7 +1129,7 @@ class _CollectionsScreenState extends State<CollectionsScreen> {
                         Row(
                           children: [
                             Expanded(
-                              child: Text(V5.autoCollections,
+                              child: Text(AppLocalizations.of(context)!.autoCollections,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: Theme.of(context)

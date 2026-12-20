@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:swara/l10n/gen/app_localizations.dart';
-import 'package:swara/l10n/v5_strings.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../models/song.dart';
@@ -354,7 +353,7 @@ class _EditLyricsScreenState extends State<EditLyricsScreen> {
                 OutlinedButton.icon(
                   onPressed: _openTimelineEditor,
                   icon: const Icon(Icons.timeline),
-                  label: Text(V5.lrcTimeline, maxLines: 1, overflow: TextOverflow.ellipsis),
+                  label: Text(AppLocalizations.of(context)!.lrcTimeline, maxLines: 1, overflow: TextOverflow.ellipsis),
                 ),
                 OutlinedButton.icon(
                   onPressed: _clear,

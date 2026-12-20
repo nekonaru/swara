@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:provider/provider.dart';
 import 'package:swara/l10n/gen/app_localizations.dart';
-import 'package:swara/l10n/v5_strings.dart';
 import 'package:share_plus/share_plus.dart';
 import '../models/song.dart';
 import '../providers/library_provider.dart';
@@ -563,10 +562,10 @@ class _LibraryScreenState extends State<LibraryScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text(V5.setLabel),
+        title: Text(AppLocalizations.of(context)!.setLabel),
         content: TextField(
           controller: controller,
-          decoration: InputDecoration(labelText: V5.labelHint),
+          decoration: InputDecoration(labelText: AppLocalizations.of(context)!.labelHint),
         ),
         actions: [
           TextButton(
@@ -586,7 +585,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
     ScaffoldMessenger.of(context)
           ..hideCurrentSnackBar()
           ..showSnackBar(SnackBar(
-        content: Text(V5.labelApplied(songs.length))));
+        content: Text(AppLocalizations.of(context)!.labelApplied(songs.length))));
   }
 
   Future<void> _bulkTrash(List<Song> songs) async {
@@ -594,8 +593,8 @@ class _LibraryScreenState extends State<LibraryScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text(V5.trash),
-        content: Text(V5.trashConfirm(l.librarySelectedCount(songs.length))),
+        title: Text(AppLocalizations.of(context)!.trash),
+        content: Text(AppLocalizations.of(context)!.trashConfirm(l.librarySelectedCount(songs.length))),
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(ctx, false), child: Text(l.cancel)),
@@ -723,12 +722,12 @@ class _LibraryScreenState extends State<LibraryScreen> {
           IconButton(
               constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
               icon: const Icon(Icons.label_outline),
-              tooltip: V5.setLabel,
+              tooltip: AppLocalizations.of(context)!.setLabel,
               onPressed: selected.isEmpty ? null : () => _bulkLabel(selected)),
           IconButton(
               constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
               icon: const Icon(Icons.play_arrow_outlined),
-              tooltip: V5.markPlayed,
+              tooltip: AppLocalizations.of(context)!.markPlayed,
               onPressed: selected.isEmpty
                   ? null
                   : () async {
@@ -739,7 +738,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
           IconButton(
               constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
               icon: const Icon(Icons.download_outlined),
-              tooltip: V5.exportM3u,
+              tooltip: AppLocalizations.of(context)!.exportM3u,
               onPressed: selected.isEmpty
                   ? null
                   : () async {
@@ -753,7 +752,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                         ScaffoldMessenger.of(context)
           ..hideCurrentSnackBar()
           ..showSnackBar(SnackBar(
-                            content: Text('${V5.m3uSaved}: ${file.path}')));
+                            content: Text('${AppLocalizations.of(context)!.m3uSaved}: ${file.path}')));
                         _exitMultiSelect();
                       } catch (e) {
                         if (!mounted) return;
@@ -766,7 +765,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
           IconButton(
               constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
               icon: const Icon(Icons.share_outlined),
-              tooltip: V5.share,
+              tooltip: AppLocalizations.of(context)!.share,
               onPressed: selected.isEmpty
                   ? null
                   : () async {
@@ -798,7 +797,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
           IconButton(
               constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
               icon: const Icon(Icons.delete_outline),
-              tooltip: V5.trash,
+              tooltip: AppLocalizations.of(context)!.trash,
               onPressed: selected.isEmpty ? null : () => _bulkTrash(selected)),
           IconButton(
               constraints:

@@ -16,9 +16,9 @@ void main() {
 
   test('Auto browse uses its own labels and no file stats', () {
     final catalog = read('lib/services/swara_browse_catalog.dart');
-    expect(catalog.contains('V5.newSongs'), isTrue);
-    expect(catalog.contains('V5.unplayed'), isTrue);
-    expect(catalog.contains('V5.genres'), isTrue);
+    expect(catalog.contains('l.newSongs'), isTrue);
+    expect(catalog.contains('l.unplayed'), isTrue);
+    expect(catalog.contains('l.genres'), isTrue);
     expect(catalog.contains('existsSync()'), isFalse);
   });
 

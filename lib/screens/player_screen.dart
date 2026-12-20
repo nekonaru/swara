@@ -4,7 +4,6 @@ import 'package:just_audio/just_audio.dart';
 import '../utils/motion.dart';
 import 'package:flutter/material.dart';
 import 'package:swara/l10n/gen/app_localizations.dart';
-import 'package:swara/l10n/v5_strings.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:provider/provider.dart';
 import '../models/song.dart';
@@ -256,7 +255,7 @@ class _PlayerScreenState extends State<PlayerScreen>
               if (history.isEmpty)
                 Padding(
                   padding: const EdgeInsets.all(24),
-                  child: Text(V5.historyEmpty),
+                  child: Text(AppLocalizations.of(context)!.sessionHistoryEmpty),
                 ),
               Flexible(
                 child: ListView.builder(
@@ -278,7 +277,7 @@ class _PlayerScreenState extends State<PlayerScreen>
               if (history.isNotEmpty)
                 ListTile(
                   leading: const Icon(Icons.delete_outline),
-                  title: Text(V5.clearHistory),
+                  title: Text(AppLocalizations.of(context)!.clearHistory),
                   onTap: () {
                     _player.clearSessionHistory();
                     Navigator.pop(ctx);
@@ -1126,7 +1125,7 @@ class _PlayerScreenState extends State<PlayerScreen>
                         // in this one menu.
                         IconButton(
                           icon: const Icon(Icons.more_horiz),
-                          tooltip: V5.more,
+                          tooltip: AppLocalizations.of(context)!.more,
                           onPressed: () => _showMoreSheet(song),
                         ),
                       ],
@@ -1586,7 +1585,7 @@ class _PlayerScreenState extends State<PlayerScreen>
                 ),
                 ListTile(
                   leading: const Icon(Icons.history),
-                  title: Text(V5.sessionHistory),
+                  title: Text(AppLocalizations.of(context)!.sessionHistory),
                   onTap: () {
                     Navigator.pop(ctx);
                     _showSessionHistory();

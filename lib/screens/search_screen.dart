@@ -6,7 +6,6 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:swara/l10n/gen/app_localizations.dart';
-import 'package:swara/l10n/v5_strings.dart';
 import '../models/song.dart';
 import '../providers/library_provider.dart';
 import '../providers/playlist_provider.dart';
@@ -723,13 +722,13 @@ class _SearchScreenState extends State<SearchScreen> {
             child: DropdownButton<String>(
             isExpanded: true,
             value: _genreFilter,
-            hint: Text(V5.advancedFilters,
+            hint: Text(AppLocalizations.of(context)!.advancedFilters,
                 maxLines: 1, overflow: TextOverflow.ellipsis),
             underline: const SizedBox.shrink(),
             items: [
               DropdownMenuItem<String>(
                   value: null,
-                  child: Text(V5.all,
+                  child: Text(AppLocalizations.of(context)!.all,
                       maxLines: 1, overflow: TextOverflow.ellipsis)),
               for (final g in genres)
                 DropdownMenuItem<String>(
@@ -748,13 +747,13 @@ class _SearchScreenState extends State<SearchScreen> {
             child: DropdownButton<int>(
             isExpanded: true,
             value: _yearFilter,
-            hint: Text(V5.advancedFilters,
+            hint: Text(AppLocalizations.of(context)!.advancedFilters,
                 maxLines: 1, overflow: TextOverflow.ellipsis),
             underline: const SizedBox.shrink(),
             items: [
               DropdownMenuItem<int>(
                   value: null,
-                  child: Text(V5.all,
+                  child: Text(AppLocalizations.of(context)!.all,
                       maxLines: 1, overflow: TextOverflow.ellipsis)),
               for (final y in years)
                 DropdownMenuItem<int>(
@@ -773,13 +772,13 @@ class _SearchScreenState extends State<SearchScreen> {
             child: DropdownButton<String>(
             isExpanded: true,
             value: _labelFilter,
-            hint: Text(V5.label,
+            hint: Text(AppLocalizations.of(context)!.label,
                 maxLines: 1, overflow: TextOverflow.ellipsis),
             underline: const SizedBox.shrink(),
             items: [
               DropdownMenuItem<String>(
                   value: null,
-                  child: Text(V5.all,
+                  child: Text(AppLocalizations.of(context)!.all,
                       maxLines: 1, overflow: TextOverflow.ellipsis)),
               for (final label in labels)
                 DropdownMenuItem<String>(

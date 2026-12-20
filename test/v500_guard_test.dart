@@ -22,8 +22,8 @@ void main() {
     expect(lib.contains('Future<bool> moveToTrash('), isTrue);
     expect(lib.contains('Future<void> setVolumeFilter('), isTrue);
     final options = read('lib/utils/song_options.dart');
-    expect(options.contains('V5.setLabel'), isTrue);
-    expect(options.contains('V5.trashConfirm'), isTrue);
+    expect(options.contains('AppLocalizations.of(context)!.setLabel'), isTrue);
+    expect(options.contains('AppLocalizations.of(context)!.trashConfirm'), isTrue);
   });
 
   test('bulk actions cover label, played, export, share and trash', () {
@@ -93,12 +93,12 @@ void main() {
       expect(extras.contains(needle), isTrue, reason: needle);
     }
     final settings = read('lib/screens/settings_screen.dart');
-    expect(settings.contains('V5.moreTools'), isTrue);
+    expect(settings.contains('AppLocalizations.of(context)!.moreTools'), isTrue);
   });
 
   test('deletion still asks first', () {
     final options = read('lib/utils/song_options.dart');
-    expect(options.contains('V5.trashConfirm(song.title)'), isTrue);
+    expect(options.contains('AppLocalizations.of(context)!.trashConfirm(song.title)'), isTrue);
     final extras = read('lib/screens/v5_extras_screen.dart');
     expect(extras.contains('Future<void> _confirm('), isTrue);
   });
