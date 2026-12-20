@@ -2856,4 +2856,31 @@ class AppLocalizationsEn extends AppLocalizations {
   String minutesLabel(int n) {
     return '$n minutes';
   }
+
+  @override
+  String get backupPassword => 'Backup password';
+
+  @override
+  String get backupPasswordHint =>
+      'Optional: encrypt the backup with a password';
+
+  @override
+  String get backupPasswordEmptyWarning =>
+      'Without a password, the backup is saved as readable plain text';
+
+  @override
+  String get backupPasswordConfirm => 'Repeat password';
+
+  @override
+  String get backupPasswordMismatch => 'Passwords do not match';
+
+  @override
+  String get backupPasswordOptional => 'Fill only for an encrypted backup';
+
+  @override
+  String get backupPasswordRequired =>
+      'This backup is encrypted, enter its password';
+
+  @override
+  String get backupPasswordWrong => 'Wrong password';
 }

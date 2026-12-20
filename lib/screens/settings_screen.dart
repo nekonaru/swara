@@ -21,7 +21,6 @@ import '../services/audio_effects_service.dart';
 import '../services/update_service.dart';
 import '../l10n/v5_strings.dart';
 import '../l10n/v6_strings.dart';
-import '../l10n/v8_strings.dart';
 import '../utils/backup_crypto.dart';
 import 'v5_extras_screen.dart';
 import '../services/equalizer_service.dart';
@@ -541,8 +540,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 controller: passwordController,
                 obscureText: true,
                 decoration: InputDecoration(
-                  labelText: V8.backupPassword,
-                  helperText: V8.backupPasswordHint,
+                  labelText: AppLocalizations.of(context)!.backupPassword,
+                  helperText: AppLocalizations.of(context)!.backupPasswordHint,
                 ),
               ),
               // Empty password means the export is plain text. Say so in the
@@ -562,7 +561,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             const SizedBox(width: 6),
                             Expanded(
                               child: Text(
-                                V8.backupPasswordEmptyWarning,
+                                AppLocalizations.of(context)!.backupPasswordEmptyWarning,
                                 style: TextStyle(
                                   fontSize: 12,
                                   color: Theme.of(ctx).colorScheme.error,
@@ -581,7 +580,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 controller: confirmController,
                 obscureText: true,
                 decoration:
-                    InputDecoration(labelText: V8.backupPasswordConfirm),
+                    InputDecoration(labelText: AppLocalizations.of(context)!.backupPasswordConfirm),
               ),
             ],
           ),
@@ -609,7 +608,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         nameController.dispose();
         passwordController.dispose();
         confirmController.dispose();
-        _showSnack(V8.backupPasswordMismatch);
+        _showSnack(AppLocalizations.of(context)!.backupPasswordMismatch);
         return;
       }
       setState(() => _busyData = true);
@@ -714,8 +713,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   controller: passwordController,
                   obscureText: true,
                   decoration: InputDecoration(
-                    labelText: V8.backupPassword,
-                    helperText: V8.backupPasswordOptional,
+                    labelText: AppLocalizations.of(context)!.backupPassword,
+                    helperText: AppLocalizations.of(context)!.backupPasswordOptional,
                   ),
                 ),
               ],
@@ -895,11 +894,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
     } on BackupPasswordRequired {
       if (!mounted) return;
       setState(() => _busyData = false);
-      _showSnack(V8.backupPasswordRequired);
+      _showSnack(AppLocalizations.of(context)!.backupPasswordRequired);
     } on BackupPasswordWrong {
       if (!mounted) return;
       setState(() => _busyData = false);
-      _showSnack(V8.backupPasswordWrong);
+      _showSnack(AppLocalizations.of(context)!.backupPasswordWrong);
     } catch (e) {
       if (!mounted) return;
       setState(() => _busyData = false);

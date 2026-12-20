@@ -6,25 +6,6 @@ class V8 {
 
   static bool get id => LanguageProvider.instance.isIndonesian;
 
-  static String get backupPassword =>
-      id ? 'Kata sandi cadangan' : 'Backup password';
-  static String get backupPasswordHint => id
-      ? 'Opsional: mengenkripsi cadangan dengan kata sandi'
-      : 'Optional: encrypt the backup with a password';
-  static String get backupPasswordEmptyWarning => id
-      ? 'Tanpa kata sandi, cadangan disimpan sebagai teks biasa yang bisa dibaca'
-      : 'Without a password, the backup is saved as readable plain text';
-  static String get backupPasswordConfirm =>
-      id ? 'Ulangi kata sandi' : 'Repeat password';
-  static String get backupPasswordMismatch =>
-      id ? 'Kata sandi tidak sama' : 'Passwords do not match';
-  static String get backupPasswordOptional =>
-      id ? 'Isi hanya untuk cadangan terenkripsi' : 'Fill only for an encrypted backup';
-  static String get backupPasswordRequired => id
-      ? 'Cadangan ini terenkripsi, masukkan kata sandinya'
-      : 'This backup is encrypted, enter its password';
-  static String get backupPasswordWrong =>
-      id ? 'Kata sandi salah' : 'Wrong password';
 
   // Spotify export
   static String get spotify => 'Spotify';

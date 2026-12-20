@@ -11,7 +11,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../l10n/gen/app_localizations.dart';
 import '../l10n/v5_strings.dart';
 import '../l10n/v6_strings.dart';
-import '../l10n/v8_strings.dart';
 import '../models/song.dart';
 import '../providers/library_provider.dart';
 import '../services/backup_service.dart';
@@ -701,7 +700,7 @@ class _V5ExtrasScreenState extends State<V5ExtrasScreen> {
           ScaffoldMessenger.of(context)
             ..hideCurrentSnackBar()
             ..showSnackBar(SnackBar(
-              content: Text(V8.backupPasswordRequired),
+              content: Text(AppLocalizations.of(context)!.backupPasswordRequired),
             ));
           return;
         }
@@ -712,7 +711,7 @@ class _V5ExtrasScreenState extends State<V5ExtrasScreen> {
           ScaffoldMessenger.of(context)
             ..hideCurrentSnackBar()
             ..showSnackBar(SnackBar(
-              content: Text(V8.backupPasswordWrong),
+              content: Text(AppLocalizations.of(context)!.backupPasswordWrong),
             ));
           return;
         }
@@ -748,7 +747,7 @@ class _V5ExtrasScreenState extends State<V5ExtrasScreen> {
     final result = await showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text(V8.backupPassword),
+        title: Text(AppLocalizations.of(context)!.backupPassword),
         content: TextField(
           controller: controller,
           obscureText: true,

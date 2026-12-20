@@ -1,9 +1,7 @@
+import 'dart:convert';
 import 'dart:io';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:swara/l10n/v8_strings.dart';
-import 'package:swara/providers/language_provider.dart';
 
 // Guard: an export without a password writes readable plain text, so the
 // dialog must say that while the password field is empty.
@@ -17,7 +15,7 @@ void main() {
     expect(from, greaterThanOrEqualTo(0));
     expect(to, greaterThan(from));
     final export = settings.substring(from, to);
-    expect(export.contains('V8.backupPasswordEmptyWarning'), isTrue);
+    expect(export.contains('backupPasswordEmptyWarning'), isTrue);
     expect(export.contains('ValueListenableBuilder<TextEditingValue>'), isTrue,
         reason: 'the warning must follow the field as it is typed');
     expect(export.contains('valueListenable: passwordController'), isTrue);
@@ -26,15 +24,10 @@ void main() {
   });
 
   test('the warning exists in English and Indonesian', () {
-    final provider = LanguageProvider.instance;
-    final previous = provider.locale;
-    try {
-      provider.locale = const Locale('en');
-      expect(V8.backupPasswordEmptyWarning, contains('plain text'));
-      provider.locale = const Locale('id');
-      expect(V8.backupPasswordEmptyWarning, contains('teks biasa'));
-    } finally {
-      provider.locale = previous;
-    }
+    Map<String, dynamic> arb(String name) =>
+        json.decode(File('lib/l10n/$name.arb').readAsStringSync())
+            as Map<String, dynamic>;
+    expect(arb('app_en')['backupPasswordEmptyWarning'], contains('plain text'));
+    expect(arb('app_id')['backupPasswordEmptyWarning'], contains('teks biasa'));
   });
 }

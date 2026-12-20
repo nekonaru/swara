@@ -3158,5 +3158,21 @@
     "songCount": "{n} songs",
     "@songCount": {"description": "Insights and wrapped: songCount", "placeholders": {"n": {"type": "int"}}},
     "minutesLabel": "{n} minutes",
-    "@minutesLabel": {"description": "Insights and wrapped: minutesLabel", "placeholders": {"n": {"type": "int"}}}
+    "@minutesLabel": {"description": "Insights and wrapped: minutesLabel", "placeholders": {"n": {"type": "int"}}},
+    "backupPassword": "Backup password",
+    "@backupPassword": {"description": "Backup password: backupPassword"},
+    "backupPasswordHint": "Optional: encrypt the backup with a password",
+    "@backupPasswordHint": {"description": "Backup password: backupPasswordHint"},
+    "backupPasswordEmptyWarning": "Without a password, the backup is saved as readable plain text",
+    "@backupPasswordEmptyWarning": {"description": "Backup password: backupPasswordEmptyWarning"},
+    "backupPasswordConfirm": "Repeat password",
+    "@backupPasswordConfirm": {"description": "Backup password: backupPasswordConfirm"},
+    "backupPasswordMismatch": "Passwords do not match",
+    "@backupPasswordMismatch": {"description": "Backup password: backupPasswordMismatch"},
+    "backupPasswordOptional": "Fill only for an encrypted backup",
+    "@backupPasswordOptional": {"description": "Backup password: backupPasswordOptional"},
+    "backupPasswordRequired": "This backup is encrypted, enter its password",
+    "@backupPasswordRequired": {"description": "Backup password: backupPasswordRequired"},
+    "backupPasswordWrong": "Wrong password",
+    "@backupPasswordWrong": {"description": "Backup password: backupPasswordWrong"}
 }

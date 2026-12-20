@@ -3158,5 +3158,21 @@
     "songCount": "{n} lagu",
     "@songCount": {"description": "Insights and wrapped: songCount", "placeholders": {"n": {"type": "int"}}},
     "minutesLabel": "{n} menit",
-    "@minutesLabel": {"description": "Insights and wrapped: minutesLabel", "placeholders": {"n": {"type": "int"}}}
+    "@minutesLabel": {"description": "Insights and wrapped: minutesLabel", "placeholders": {"n": {"type": "int"}}},
+    "backupPassword": "Kata sandi cadangan",
+    "@backupPassword": {"description": "Backup password: backupPassword"},
+    "backupPasswordHint": "Opsional: mengenkripsi cadangan dengan kata sandi",
+    "@backupPasswordHint": {"description": "Backup password: backupPasswordHint"},
+    "backupPasswordEmptyWarning": "Tanpa kata sandi, cadangan disimpan sebagai teks biasa yang bisa dibaca",
+    "@backupPasswordEmptyWarning": {"description": "Backup password: backupPasswordEmptyWarning"},
+    "backupPasswordConfirm": "Ulangi kata sandi",
+    "@backupPasswordConfirm": {"description": "Backup password: backupPasswordConfirm"},
+    "backupPasswordMismatch": "Kata sandi tidak sama",
+    "@backupPasswordMismatch": {"description": "Backup password: backupPasswordMismatch"},
+    "backupPasswordOptional": "Isi hanya untuk cadangan terenkripsi",
+    "@backupPasswordOptional": {"description": "Backup password: backupPasswordOptional"},
+    "backupPasswordRequired": "Cadangan ini terenkripsi, masukkan kata sandinya",
+    "@backupPasswordRequired": {"description": "Backup password: backupPasswordRequired"},
+    "backupPasswordWrong": "Kata sandi salah",
+    "@backupPasswordWrong": {"description": "Backup password: backupPasswordWrong"}
 }

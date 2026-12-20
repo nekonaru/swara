@@ -2855,4 +2855,31 @@ class AppLocalizationsId extends AppLocalizations {
   String minutesLabel(int n) {
     return '$n menit';
   }
+
+  @override
+  String get backupPassword => 'Kata sandi cadangan';
+
+  @override
+  String get backupPasswordHint =>
+      'Opsional: mengenkripsi cadangan dengan kata sandi';
+
+  @override
+  String get backupPasswordEmptyWarning =>
+      'Tanpa kata sandi, cadangan disimpan sebagai teks biasa yang bisa dibaca';
+
+  @override
+  String get backupPasswordConfirm => 'Ulangi kata sandi';
+
+  @override
+  String get backupPasswordMismatch => 'Kata sandi tidak sama';
+
+  @override
+  String get backupPasswordOptional => 'Isi hanya untuk cadangan terenkripsi';
+
+  @override
+  String get backupPasswordRequired =>
+      'Cadangan ini terenkripsi, masukkan kata sandinya';
+
+  @override
+  String get backupPasswordWrong => 'Kata sandi salah';
 }

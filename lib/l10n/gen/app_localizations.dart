@@ -5061,6 +5061,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{n} minutes'**
   String minutesLabel(int n);
+
+  /// Backup password: backupPassword
+  ///
+  /// In en, this message translates to:
+  /// **'Backup password'**
+  String get backupPassword;
+
+  /// Backup password: backupPasswordHint
+  ///
+  /// In en, this message translates to:
+  /// **'Optional: encrypt the backup with a password'**
+  String get backupPasswordHint;
+
+  /// Backup password: backupPasswordEmptyWarning
+  ///
+  /// In en, this message translates to:
+  /// **'Without a password, the backup is saved as readable plain text'**
+  String get backupPasswordEmptyWarning;
+
+  /// Backup password: backupPasswordConfirm
+  ///
+  /// In en, this message translates to:
+  /// **'Repeat password'**
+  String get backupPasswordConfirm;
+
+  /// Backup password: backupPasswordMismatch
+  ///
+  /// In en, this message translates to:
+  /// **'Passwords do not match'**
+  String get backupPasswordMismatch;
+
+  /// Backup password: backupPasswordOptional
+  ///
+  /// In en, this message translates to:
+  /// **'Fill only for an encrypted backup'**
+  String get backupPasswordOptional;
+
+  /// Backup password: backupPasswordRequired
+  ///
+  /// In en, this message translates to:
+  /// **'This backup is encrypted, enter its password'**
+  String get backupPasswordRequired;
+
+  /// Backup password: backupPasswordWrong
+  ///
+  /// In en, this message translates to:
+  /// **'Wrong password'**
+  String get backupPasswordWrong;
 }
 
 class _AppLocalizationsDelegate
