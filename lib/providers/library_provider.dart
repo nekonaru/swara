@@ -138,9 +138,10 @@ class LibraryProvider extends ChangeNotifier {
   Future<void> loadFromDb() async {
     // The stored sort option must be in place before the first sort.
     await _prefsFuture;
-    // Lyrics are part of the in-memory song: search, editor and player read
-    // them directly. Load them with the rest of the row so those screens stay
-    // correct; the heavier aggregate paths use dedicated DB queries instead.
+    // Lyrics are not part of the startup load: they are gzipped and decoded
+    // in an isolate, and list paths never display them. Screens that need
+    // them load one song (player, editor) or the whole set (lyrics search,
+    // missing lyrics) on demand.
     final all = await DBHelper.instance.getAllSongs();
     labels = await DBHelper.instance.getSongLabels();
     final excluded = await DBHelper.instance.getExcludedFolders();
@@ -481,7 +482,9 @@ class LibraryProvider extends ChangeNotifier {
       row.region = source.region;
       row.albumArtPath = source.albumArtPath;
       row.albumArtUrl = source.albumArtUrl;
-      row.lyrics = source.lyrics;
+      // Null lyrics mean the source was loaded lazily. Copying them would
+      // erase lyrics already in memory, so only a loaded value wins.
+      if (source.lyrics != null) row.lyrics = source.lyrics;
       row.durationMs = source.durationMs;
       row.isFavorite = source.isFavorite;
       row.addedAt = source.addedAt;

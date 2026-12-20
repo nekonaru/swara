@@ -1017,20 +1017,70 @@ class DBHelper {
     return out;
   }
 
-  Future<List<Song>> getAllSongs({bool includeLyrics = true}) async {
+  /// Every song row, ordered by title.
+  ///
+  /// Lyrics are left out by default: they are gzipped and decoded in an
+  /// isolate, and most list paths never show them. Screens that need lyrics
+  /// either pass [includeLyrics] or load one song with [getLyrics] /
+  /// the whole set with [getAllLyrics] on demand.
+  Future<List<Song>> getAllSongs({bool includeLyrics = false}) async {
     final database = await db;
     final rows = await database.query(
       'songs',
-      columns: includeLyrics
-          ? null
-          : const [
-              'id', 'filePath', 'title', 'artist', 'album', 'genre', 'region',
-              'albumArtPath', 'albumArtUrl', 'durationMs', 'isFavorite',
-              'lastPlayedAt', 'addedAt', 'metadataScanned', 'rating',
-            ],
+      columns: includeLyrics ? null : _songColumnsWithoutLyrics,
       orderBy: 'title ASC',
     );
     return await _songsFromRows(rows);
+  }
+
+  /// Columns read by list paths that never display lyrics.
+  static const List<String> _songColumnsWithoutLyrics = [
+    'id', 'filePath', 'title', 'artist', 'album', 'genre', 'region',
+    'albumArtPath', 'albumArtUrl', 'durationMs', 'isFavorite',
+    'lastPlayedAt', 'addedAt', 'metadataScanned', 'rating',
+  ];
+
+  /// Lyrics of one song, decoded. Null means the song has none stored.
+  Future<String?> getLyrics(int songId) async {
+    final database = await db;
+    final rows = await database.query('songs',
+        columns: ['lyrics'], where: 'id = ?', whereArgs: [songId], limit: 1);
+    if (rows.isEmpty) return null;
+    return decodeLyricsFromDb(rows.first['lyrics']);
+  }
+
+  /// Lyrics for the whole library, keyed by song id and decoded off the UI
+  /// isolate. Only the id and lyrics columns are read, so this stays much
+  /// cheaper than a full row load; use it when a screen needs lyrics across
+  /// every song (lyrics search, missing lyrics) instead of at startup.
+  Future<Map<int, String?>> getAllLyrics() async {
+    final database = await db;
+    final rows = await database.query('songs', columns: ['id', 'lyrics']);
+    final decoded = <int, String?>{};
+    final compressed = <int, String>{};
+    for (final row in rows) {
+      final id = (row['id'] as num?)?.toInt() ?? -1;
+      if (id <= 0) continue;
+      final raw = row['lyrics'];
+      if (raw is String && raw.startsWith('gz:')) {
+        compressed[id] = raw;
+      } else {
+        decoded[id] = raw is String ? raw : null;
+      }
+    }
+    if (compressed.isNotEmpty) {
+      decoded.addAll(await compute(_decodeLyricsInIsolate, compressed));
+    }
+    return decoded;
+  }
+
+  /// Number of songs whose lyrics column is empty. SQL only, no decoding:
+  /// a stored lyric is never an empty string, so presence is enough.
+  Future<int> countSongsWithoutLyrics() async {
+    final database = await db;
+    final rows = await database.rawQuery(
+        "SELECT COUNT(*) AS c FROM songs WHERE lyrics IS NULL OR lyrics = ''");
+    return Sqflite.firstIntValue(rows) ?? 0;
   }
 
   /// Distinct non-empty cover paths. Art cache maintenance only needs these
@@ -1247,9 +1297,13 @@ class DBHelper {
   /// [limit] pushes the cap into SQL so a small request never reads the
   /// whole table. Callers that filter by hidden folders afterwards should
   /// pass an over fetched limit.
-  Future<List<Song>> getAllSongsByDateAdded({int? limit}) async {
+  Future<List<Song>> getAllSongsByDateAdded(
+      {int? limit, bool includeLyrics = false}) async {
     final database = await db;
-    final rows = await database.query('songs', orderBy: 'addedAt DESC', limit: limit);
+    final rows = await database.query('songs',
+        columns: includeLyrics ? null : _songColumnsWithoutLyrics,
+        orderBy: 'addedAt DESC',
+        limit: limit);
     return await _songsFromRows(rows);
   }
 
@@ -1760,6 +1814,10 @@ class DBHelper {
         columns: ['isFavorite', 'rating'],
         where: 'id = ?', whereArgs: [s.id], limit: 1);
     final map = s.toMap();
+    // A Song loaded by a lazy list path carries null lyrics. Null means "not
+    // loaded", never "erase", so the column is left untouched; clearing
+    // lyrics writes an empty string instead.
+    if (s.lyrics == null) map.remove('lyrics');
     if (existing.isNotEmpty) {
       map['isFavorite'] = existing.first['isFavorite'];
       // A stale Song object must not wipe a rating set after it was opened.
@@ -1799,6 +1857,9 @@ class DBHelper {
     final batch = database.batch();
     for (final s in songs) {
       final map = s.toMap();
+      // Same no-erase guard as the single row path: null lyrics means the
+      // row was loaded lazily, not that the user cleared them.
+      if (s.lyrics == null) map.remove('lyrics');
       if (favorites.containsKey(s.id)) map['isFavorite'] = favorites[s.id];
       if (ratings.containsKey(s.id)) map['rating'] = ratings[s.id];
       batch.update('songs', map, where: 'id = ?', whereArgs: [s.id]);
@@ -2409,19 +2470,23 @@ class DBHelper {
   Future<void> applyEnrichedMetadata(Song s) async {
     invalidateDashboardCache();
     final database = await db;
+    final map = <String, Object?>{
+      'title': s.title,
+      'artist': s.artist,
+      'album': s.album,
+      'genre': s.genre,
+      'region': s.region,
+      'albumArtPath': s.albumArtPath,
+      'albumArtUrl': s.albumArtUrl,
+      'lyrics': encodeLyricsForDb(s.lyrics),
+      'metadataScanned': s.metadataScanned ? 1 : 0,
+    };
+    // Null lyrics mean the row was loaded lazily and the enrich did not
+    // fetch any. Keep the stored column instead of erasing it.
+    if (s.lyrics == null) map.remove('lyrics');
     await database.update(
       'songs',
-      {
-        'title': s.title,
-        'artist': s.artist,
-        'album': s.album,
-        'genre': s.genre,
-        'region': s.region,
-        'albumArtPath': s.albumArtPath,
-        'albumArtUrl': s.albumArtUrl,
-        'lyrics': encodeLyricsForDb(s.lyrics),
-        'metadataScanned': s.metadataScanned ? 1 : 0,
-      },
+      map,
       where: 'id = ?',
       whereArgs: [s.id],
     );

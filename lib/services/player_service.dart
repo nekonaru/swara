@@ -888,6 +888,9 @@ class PlayerService extends ChangeNotifier {
   void replaceQueueSong(Song source) {
     for (var i = 0; i < _queue.length; i++) {
       if (_queue[i].id != source.id) continue;
+      // The rebuilt song may come from a lazy list path with no lyrics
+      // loaded. Keep what the queue entry already has in that case.
+      source.lyrics ??= _queue[i].lyrics;
       _queue[i] = source;
       queueVersion++;
       notifyListeners();
@@ -973,7 +976,9 @@ class PlayerService extends ChangeNotifier {
       if (row.region != source.region) changed = true;
       if (row.albumArtPath != source.albumArtPath) changed = true;
       if (row.albumArtUrl != source.albumArtUrl) changed = true;
-      if (row.lyrics != source.lyrics) changed = true;
+      // Null lyrics mean "not loaded", so they never count as a change and
+      // never overwrite the queue copy.
+      if (source.lyrics != null && row.lyrics != source.lyrics) changed = true;
       if (row.durationMs != source.durationMs) changed = true;
       if (row.isFavorite != source.isFavorite) changed = true;
       if (row.addedAt != source.addedAt) changed = true;
@@ -986,7 +991,7 @@ class PlayerService extends ChangeNotifier {
       row.region = source.region;
       row.albumArtPath = source.albumArtPath;
       row.albumArtUrl = source.albumArtUrl;
-      row.lyrics = source.lyrics;
+      if (source.lyrics != null) row.lyrics = source.lyrics;
       row.durationMs = source.durationMs;
       row.isFavorite = source.isFavorite;
       row.addedAt = source.addedAt;

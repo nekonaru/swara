@@ -1074,10 +1074,6 @@ class _LibraryScreenState extends State<LibraryScreen> {
           final url = (s.albumArtUrl ?? '').trim();
           return path.isEmpty && url.isEmpty;
         }).length;
-        // Count of songs with null or blank lyrics.
-        final missingLyricsCount = lib.songs.where((s) {
-          return (s.lyrics ?? '').trim().isEmpty;
-        }).length;
         return SafeArea(
           child: Wrap(children: [
             ListTile(
@@ -1138,24 +1134,32 @@ class _LibraryScreenState extends State<LibraryScreen> {
               },
             ),
             // Entry to the screen listing songs without lyrics.
-            ListTile(
-              contentPadding:
-                  const EdgeInsets.symmetric(horizontal: 16),
-              leading: const Icon(Icons.lyrics_outlined),
-              title: Text(AppLocalizations.of(context)!.missLyricsEntry),
-              trailing: missingLyricsCount > 0
-                  ? CircleAvatar(
-                      radius: 12,
-                      child: Text('$missingLyricsCount',
-                          style: const TextStyle(fontSize: 12)),
-                    )
-                  : null,
-              onTap: () {
-                Navigator.pop(ctx);
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                      builder: (_) => const MissingLyricsScreen()),
+            // The count comes from the DB: list rows are loaded without
+            // lyrics, so counting in memory would flag every song.
+            FutureBuilder<int>(
+              future: DBHelper.instance.countSongsWithoutLyrics(),
+              builder: (context, snapshot) {
+                final missingLyricsCount = snapshot.data ?? 0;
+                return ListTile(
+                  contentPadding:
+                      const EdgeInsets.symmetric(horizontal: 16),
+                  leading: const Icon(Icons.lyrics_outlined),
+                  title: Text(AppLocalizations.of(context)!.missLyricsEntry),
+                  trailing: missingLyricsCount > 0
+                      ? CircleAvatar(
+                          radius: 12,
+                          child: Text('$missingLyricsCount',
+                              style: const TextStyle(fontSize: 12)),
+                        )
+                      : null,
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                          builder: (_) => const MissingLyricsScreen()),
+                    );
+                  },
                 );
               },
             ),

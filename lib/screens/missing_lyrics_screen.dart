@@ -37,6 +37,29 @@ class _MissingLyricsScreenState extends State<MissingLyricsScreen> {
   List<Song> _missingCache = const <Song>[];
   int _missingVersion = -1;
 
+  @override
+  void initState() {
+    super.initState();
+    _loadLyricsIntoLibrary();
+  }
+
+  /// List paths load songs without lyrics. This screen is about lyrics, so
+  /// fill the library rows once from the dedicated lyrics columns (decoded
+  /// off the UI isolate) instead of reading a full row per song.
+  Future<void> _loadLyricsIntoLibrary() async {
+    try {
+      final lyricsById = await DBHelper.instance.getAllLyrics();
+      if (!mounted) return;
+      final lib = context.read<LibraryProvider>();
+      for (final song in lib.songs) {
+        song.lyrics ??= lyricsById[song.id];
+      }
+      setState(() => _missingVersion = -1);
+    } catch (e) {
+      debugPrint('Missing lyrics load failed: $e');
+    }
+  }
+
   List<Song> _missing(LibraryProvider lib) {
     if (_missingVersion != lib.songsVersion) {
       _missingVersion = lib.songsVersion;
@@ -75,6 +98,7 @@ class _MissingLyricsScreenState extends State<MissingLyricsScreen> {
       final limited = await _fetchLyricsKeepingMetadata(song);
       if (!limited) await DBHelper.instance.applyEnrichedMetadata(song);
       await library.loadFromDb();
+      await _loadLyricsIntoLibrary();
       if (!mounted) return;
       ScaffoldMessenger.of(context)
           ..hideCurrentSnackBar()
@@ -155,6 +179,7 @@ class _MissingLyricsScreenState extends State<MissingLyricsScreen> {
       // Reload once so the list reflects newly fetched lyrics.
       if (!mounted) return;
       await context.read<LibraryProvider>().loadFromDb();
+      await _loadLyricsIntoLibrary();
       if (!mounted) return;
       final l10n = AppLocalizations.of(context)!;
       ScaffoldMessenger.of(context)

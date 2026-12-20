@@ -10,6 +10,7 @@ import 'package:swara/l10n/v5_strings.dart';
 import '../models/song.dart';
 import '../providers/library_provider.dart';
 import '../providers/playlist_provider.dart';
+import '../services/db_helper.dart';
 import '../services/player_service.dart';
 import '../services/search_isolate.dart';
 import '../utils/format.dart';
@@ -572,10 +573,16 @@ class _SearchScreenState extends State<SearchScreen> {
     }
     final token = ++_haystackBuildToken;
     final filter = _filter;
+    // The lyrics tab is the only one that reads Song.lyrics, and list paths
+    // load songs without them. Read the lyric set only when that tab is used.
+    final lyricsById = filter == _SearchFilter.lyrics
+        ? await DBHelper.instance.getAllLyrics()
+        : const <int, String?>{};
+    if (token != _haystackBuildToken) return false;
     final haystacks = <String>[];
     final suggest = <String>[];
     for (var i = 0; i < songs.length; i++) {
-      haystacks.add(_haystackFor(songs[i], filter));
+      haystacks.add(_haystackFor(songs[i], filter, lyricsById));
       suggest.add('${songs[i].title} ${songs[i].artist} ${songs[i].album}');
       // Yield between chunks. The lyrics tab runs an LRC regex over every
       // song, so one uninterrupted pass would hold a frame for the whole
@@ -602,7 +609,8 @@ class _SearchScreenState extends State<SearchScreen> {
   // with regular expressions and the typo tolerant pass can run a bounded
   // edit distance against every word of every song, which used to cost a
   // frame per keystroke on a large library.
-  String _haystackFor(Song s, _SearchFilter filter) {
+  String _haystackFor(Song s, _SearchFilter filter,
+      [Map<int, String?> lyricsById = const <int, String?>{}]) {
     switch (filter) {
       case _SearchFilter.lagu:
         return '${s.title} ${s.artist}';
@@ -616,7 +624,9 @@ class _SearchScreenState extends State<SearchScreen> {
       case _SearchFilter.genre:
         return s.genre ?? '';
       case _SearchFilter.lyrics:
-        final raw = s.lyrics ?? '';
+        // The lazily loaded set wins; a song row that already carries lyrics
+        // (queue restore, playlist detail) is the fallback.
+        final raw = lyricsById[s.id] ?? s.lyrics ?? '';
         if (raw.isEmpty) return '';
         final text = raw.replaceAll(_lrcStampPattern, ' ');
         return text.length > _kLyricsHaystackLimit

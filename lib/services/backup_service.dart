@@ -287,7 +287,7 @@ class BackupService {
       entry['identityKey'] = rawId is num ? identityKeyFor(rawId.toInt()) : '';
     }
 
-    final allSongs = await DBHelper.instance.getAllSongs();
+    final allSongs = await DBHelper.instance.getAllSongs(includeLyrics: true);
     final aliasById = await DBHelper.instance.getPathAliases();
     final labelById = await DBHelper.instance.getSongLabels();
     final songExtras = await DBHelper.instance

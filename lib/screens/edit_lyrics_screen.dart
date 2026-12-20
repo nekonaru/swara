@@ -31,6 +31,17 @@ class _EditLyricsScreenState extends State<EditLyricsScreen> {
   void initState() {
     super.initState();
     _controller = TextEditingController(text: widget.song.lyrics ?? '');
+    _loadStoredLyrics();
+  }
+
+  /// List paths load songs without lyrics, so read the stored text once.
+  /// Never overwrite what the user already typed while the read was running.
+  Future<void> _loadStoredLyrics() async {
+    if (widget.song.lyrics != null) return;
+    final stored = await DBHelper.instance.getLyrics(widget.song.id);
+    if (!mounted || stored == null || _controller.text.isNotEmpty) return;
+    widget.song.lyrics = stored;
+    setState(() => _controller.text = stored);
   }
 
   @override
@@ -244,7 +255,9 @@ class _EditLyricsScreenState extends State<EditLyricsScreen> {
       text = text.substring(0, _kMaxLyricsChars);
       truncated = true;
     }
-    final newLyrics = text.isEmpty ? null : text;
+    // Empty string clears the stored lyrics; null would mean "not loaded"
+    // and the DB write guards would keep the old text.
+    final newLyrics = text.isEmpty ? '' : text;
 
     // Save via a copy first - widget.song.lyrics is only mutated after DB success.
     final s = widget.song;

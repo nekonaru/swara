@@ -75,6 +75,9 @@ class _PlayerScreenState extends State<PlayerScreen>
   // crossfades keep the same song id but swap the AudioPlayer instance).
   int _lrcFlipCount = -1;
   bool _lyricsSyncScheduled = false;
+  // Plain lyrics are loaded on demand: list paths keep Song.lyrics null,
+  // so the player fills the current song once from the DB.
+  int? _plainLyricsSongId;
   DateTime? _lastSeekCommit;
   // just_audio hands out a new wrapper object on every stream access, so a
   // StreamBuilder that receives `activePlayer.positionStream` directly
@@ -121,6 +124,10 @@ class _PlayerScreenState extends State<PlayerScreen>
     super.initState();
     _player.addListener(_onPlayerForLyrics);
     _player.lyricsRevision.addListener(_onLyricsRevision);
+    // Load the lyrics of the song that is already playing: waiting for the
+    // next player notification would leave the plain view empty on open.
+    final song = _player.currentSong;
+    if (song != null) _scheduleLyricsSync(song);
     _returnController = AnimationController(
         vsync: this, duration: const Duration(milliseconds: 200))
       ..addListener(() {
@@ -156,6 +163,9 @@ class _PlayerScreenState extends State<PlayerScreen>
     _lrcLoadGeneration++;
     _lrcLoading = false;
     _lrcSongId = -1;
+    // Force the plain text to be re-read too: the editor may have just
+    // cleared or replaced it.
+    _plainLyricsSongId = null;
     _scheduleLyricsSync(song);
   }
 
@@ -166,10 +176,26 @@ class _PlayerScreenState extends State<PlayerScreen>
       _lyricsSyncScheduled = false;
       if (!mounted) return;
       unawaited(_maybeLoadSyncedLyrics(song));
+      unawaited(_maybeLoadPlainLyrics(song));
       if (_lrcLines.isNotEmpty && _syncedMode && _showLyrics) {
         _startLrcFollow();
       }
     });
+  }
+
+  /// Fill [song]'s plain lyrics from the DB once per song. The synced lines
+  /// have their own loader; this only feeds the plain text view, the fetch
+  /// hint and the editor entry point.
+  Future<void> _maybeLoadPlainLyrics(Song song) async {
+    if (_plainLyricsSongId == song.id) return;
+    _plainLyricsSongId = song.id;
+    if (song.lyrics != null) return;
+    final lyrics = await DBHelper.instance.getLyrics(song.id);
+    if (!mounted || _player.currentSong?.id != song.id) return;
+    if (lyrics == null) return;
+    song.lyrics = lyrics;
+    _player.syncQueueSong(song);
+    setState(() {});
   }
 
   /// throttle native seeks during a slider drag; the final value is always
@@ -547,6 +573,9 @@ class _PlayerScreenState extends State<PlayerScreen>
     setState(() => _isFetchingLyrics = true);
     var found = false;
     try {
+      // Plain lyrics load lazily; make sure stored text is present so a
+      // failed network lookup does not hide it.
+      song.lyrics ??= await DBHelper.instance.getLyrics(song.id);
       // fetchLyricsOnly does NOT overwrite title/artist/album (unlike enrichSong),
       // so manual user edits are safe; it only fills song.lyrics.
       found = await MetadataService.instance.fetchLyricsOnly(song);
