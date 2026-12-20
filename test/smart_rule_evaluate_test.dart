@@ -10,6 +10,7 @@ import 'package:swara/services/smart_playlist_service.dart';
 // Behavior tests for smart rule evaluation: real rows in an in-memory style
 // ffi database instead of reading the service source.
 void main() {
+  const dbName = 'test_smart_rule.db';
   setUpAll(() {
     sqfliteFfiInit();
     databaseFactory = databaseFactoryFfi;
@@ -19,7 +20,8 @@ void main() {
   late String dbPath;
 
   setUp(() async {
-    dbPath = p.join(await getDatabasesPath(), 'music_app.db');
+    dbPath = p.join(await getDatabasesPath(), dbName);
+    DBHelper.databaseFileName = dbName;
     await deleteDatabase(dbPath);
     db = await DBHelper.instance.db;
     await db.insert('songs', {

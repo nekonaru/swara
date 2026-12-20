@@ -85,9 +85,12 @@ const _expectedTables = <String>[
 ];
 
 void main() {
+  const dbName = 'test_migration.db';
   setUpAll(() {
     sqfliteFfiInit();
     databaseFactory = databaseFactoryFfi;
+    // Own file: test files run in parallel and must never share one DB.
+    DBHelper.databaseFileName = dbName;
   });
 
   Future<Set<String>> tableNames(Database db) async {
@@ -102,7 +105,7 @@ void main() {
   }
 
   test('a v2 database migrates to the current schema', () async {
-    final path = p.join(await getDatabasesPath(), 'music_app.db');
+    final path = p.join(await getDatabasesPath(), dbName);
     await deleteDatabase(path);
     final legacy = await openDatabase(
       path,
@@ -163,7 +166,7 @@ void main() {
     // Build the v19 shape from a current database: dropping the v20 tables
     // and setting the version back is exactly what a pre-v20 file looks like
     // for this block's purposes.
-    final path = p.join(await getDatabasesPath(), 'music_app.db');
+    final path = p.join(await getDatabasesPath(), dbName);
     await deleteDatabase(path);
     final current = await DBHelper.instance.db;
     await current.close();

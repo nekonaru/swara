@@ -8,6 +8,7 @@ import 'package:swara/services/db_helper.dart';
 // carry null lyrics even though the row has some stored. Null must mean "not
 // loaded" everywhere: it is never written back over stored lyrics.
 void main() {
+  const dbName = 'test_lazy_lyrics.db';
   setUpAll(() {
     sqfliteFfiInit();
     databaseFactory = databaseFactoryFfi;
@@ -17,7 +18,8 @@ void main() {
   late String dbPath;
 
   setUp(() async {
-    dbPath = p.join(await getDatabasesPath(), 'music_app.db');
+    dbPath = p.join(await getDatabasesPath(), dbName);
+    DBHelper.databaseFileName = dbName;
     await deleteDatabase(dbPath);
     db = await DBHelper.instance.db;
   });

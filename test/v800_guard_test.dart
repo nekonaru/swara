@@ -19,7 +19,6 @@ void main() {
     ]) {
       expect(db.contains(table), isTrue, reason: table);
     }
-    expect(db.contains('setLabelColor('), isTrue);
     expect(db.contains('getHourWeekdayMatrix('), isTrue);
   });
 

@@ -11,6 +11,7 @@ import 'package:swara/services/db_helper.dart';
 // Behavior tests for backup export and restore against a real ffi database.
 // They replace source-text guards for identity matching and restore counters.
 void main() {
+  const dbName = 'test_backup_restore.db';
   setUpAll(() {
     sqfliteFfiInit();
     databaseFactory = databaseFactoryFfi;
@@ -21,7 +22,8 @@ void main() {
 
   setUp(() async {
     SharedPreferences.setMockInitialValues({});
-    dbPath = p.join(await getDatabasesPath(), 'music_app.db');
+    dbPath = p.join(await getDatabasesPath(), dbName);
+    DBHelper.databaseFileName = dbName;
     await deleteDatabase(dbPath);
     db = await DBHelper.instance.db;
   });
