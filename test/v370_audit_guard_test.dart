@@ -66,8 +66,14 @@ void main() {
     final settings = read('lib/screens/settings_screen.dart');
     expect(
       settings.contains('settingsUpdateUnverifiedTitle'),
+      isFalse,
+      reason: 'an update without a published digest is never offered, '
+          'so the unverified consent dialog is unreachable and removed',
+    );
+    expect(
+      settings.contains('digest: result.downloadDigest!'),
       isTrue,
-      reason: 'an unverified install must ask for explicit consent first',
+      reason: 'the install flow always carries the verified digest',
     );
   });
 

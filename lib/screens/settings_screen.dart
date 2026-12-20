@@ -332,15 +332,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
     if (go != true || !mounted) return;
     await _downloadAndInstall(
       result.downloadUrl!,
-      digest: result.downloadDigest,
+      digest: result.downloadDigest!,
       expectedSize: result.downloadSize,
     );
   }
 
   // Download the release APK behind a progress dialog, then hand it to the
   // system installer. Installing with the same signature upgrades in place.
+  // A digest is always required: an unverifiable APK is never offered.
   Future<void> _downloadAndInstall(String downloadUrl,
-      {String? digest, int? expectedSize}) async {
+      {required String digest, int? expectedSize}) async {
     final l10n = AppLocalizations.of(context)!;
     final progress = ValueNotifier<double>(-1);
     // Capture the root navigator before the download so the dialog can be
@@ -391,7 +392,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
     progress.dispose();
     if (!mounted) return;
     final path = result.$1;
-    final verified = result.$2;
     final mismatch = result.$3;
     if (path == null) {
       if (UpdateService.instance.lastDownloadCancelled) return;
@@ -399,26 +399,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ? l10n.settingsUpdateDigestMismatch
           : l10n.settingsUpdateFailed);
       return;
-    }
-    // The download could not be verified against the publisher. Ask for an
-    // explicit consent instead of pushing an unverified APK at the installer.
-    if (!verified) {
-      final proceed = await showDialog<bool>(
-        context: context,
-        builder: (ctx) => AlertDialog(
-          title: Text(l10n.settingsUpdateUnverifiedTitle),
-          content: Text(l10n.settingsUpdateUnverifiedBody),
-          actions: [
-            TextButton(
-                onPressed: () => Navigator.pop(ctx, false),
-                child: Text(l10n.cancel)),
-            FilledButton(
-                onPressed: () => Navigator.pop(ctx, true),
-                child: Text(l10n.settingsUpdateUnverifiedInstall)),
-          ],
-        ),
-      );
-      if (proceed != true || !mounted) return;
     }
     final status = await AudioEffectsService.instance.installApk(path);
     if (!mounted) return;

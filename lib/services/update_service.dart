@@ -28,7 +28,8 @@ class UpdateCheckResult {
   final String? tagName;
   final String? downloadUrl;
   // SHA-256 hex digest of the chosen asset as published by GitHub
-  // ("sha256:…" stripped), when the API provides one.
+  // ("sha256:…" stripped). Always set for updateAvailable: an update that
+  // cannot be verified is never offered.
   final String? downloadDigest;
   // Asset size in bytes as published by GitHub, when available; used to
   // catch truncated downloads when the server omits Content-Length.
@@ -38,7 +39,7 @@ class UpdateCheckResult {
   const UpdateCheckResult.available({
     required String tagName,
     required String downloadUrl,
-    String? downloadDigest,
+    required String downloadDigest,
     int? downloadSize,
     required String currentVersion,
   }) : this._(
@@ -65,6 +66,21 @@ class UpdateService {
   static const String _latestUrl =
       'https://api.github.com/repos/nekonaru/swara/releases/latest';
   static const Duration _timeout = Duration(seconds: 10);
+
+  /// Hosts a release APK may be downloaded from. GitHub serves the browser
+  /// download URL from github.com and redirects the bytes to its asset hosts.
+  static const Set<String> allowedDownloadHosts = <String>{
+    'github.com',
+    'objects.githubusercontent.com',
+    'release-assets.githubusercontent.com',
+  };
+
+  /// True when [url] is an https URL on an allowlisted GitHub host.
+  static bool isAllowedDownloadUrl(String url) {
+    final uri = Uri.tryParse(url);
+    if (uri == null || uri.scheme != 'https' || uri.host.isEmpty) return false;
+    return allowedDownloadHosts.contains(uri.host.toLowerCase());
+  }
 
   // Set by the progress dialog's Cancel action; checked by the streaming
   // loop so a cancelled download aborts and deletes the partial file.
@@ -95,7 +111,7 @@ class UpdateService {
 
       final abis = await AudioEffectsService.instance.deviceAbi();
       final assets = (body['assets'] as List?) ?? const [];
-      final picked = _pickApkAsset(assets, abis);
+      final picked = pickApkAsset(assets, abis);
       if (picked == null) return const UpdateCheckResult.error();
 
       final current = (await PackageInfo.fromPlatform()).version;
@@ -104,7 +120,7 @@ class UpdateService {
       return UpdateCheckResult.available(
         tagName: tagName,
         downloadUrl: picked.$1,
-        downloadDigest: _normalizeDigest(picked.$2),
+        downloadDigest: picked.$2,
         downloadSize: picked.$3,
         currentVersion: current,
       );
@@ -136,6 +152,10 @@ class UpdateService {
     int? expectedSize,
     void Function(double progress)? onProgress,
   }) async {
+    // Defense in depth: the URL comes from the GitHub API response, but an
+    // APK is never fetched from a host outside the allowlist, even if that
+    // response were spoofed.
+    if (!isAllowedDownloadUrl(url)) return (null, false, false);
     _cancelRequested = false;
     lastDownloadCancelled = false;
     late File apkFile;
@@ -225,9 +245,13 @@ class UpdateService {
   }
 
   /// Pick the APK asset to install, matching the device's ABI. Returns the
-  /// asset URL, the GitHub-published SHA-256 digest ("sha256:…" stripped)
-  /// when available, and the asset size in bytes when available.
-  (String, String?, int?)? _pickApkAsset(List assets, List<String> abis) {
+  /// asset URL, the normalized SHA-256 digest and the asset size in bytes.
+  ///
+  /// Returns null when nothing matches, when the published digest is missing
+  /// or malformed, or when the download URL is not on an allowlisted GitHub
+  /// host: an update is only offered when it can be verified and fetched from
+  /// GitHub.
+  static (String, String, int?)? pickApkAsset(List assets, List<String> abis) {
     // Without an ABI report, guessing arm64 can hand a 32-bit device an
     // incompatible split. Fail closed instead.
     if (abis.isEmpty) return null;
@@ -239,20 +263,22 @@ class UpdateService {
 
     // Preference order per device class. x86_64 desktop-class environments
     // fall back to arm64, mirroring what CI builds and publishes.
-    (String, String?, int?)? arm64Pick;
-    (String, String?, int?)? armv7Pick;
-    (String, String?, int?)? x86_64Pick;
-    (String, String?, int?)? anyPick;
+    (String, String, int?)? arm64Pick;
+    (String, String, int?)? armv7Pick;
+    (String, String, int?)? x86_64Pick;
+    (String, String, int?)? anyPick;
 
     for (final raw in assets) {
       if (raw is! Map) continue;
       final name = (raw['name'] as String?)?.toLowerCase() ?? '';
       final url = raw['browser_download_url'] as String?;
-      final digest = raw['digest'] as String?;
+      final digest = _normalizeDigest(raw['digest'] as String?);
       // GitHub's asset object carries a `size` in bytes; use it to catch
       // truncated downloads when the HTTP response omits Content-Length.
       final size = raw['size'] is num ? (raw['size'] as num).toInt() : null;
       if (url == null || !name.endsWith('.apk')) continue;
+      // Skip anything unverifiable or off GitHub before considering it.
+      if (digest == null || !isAllowedDownloadUrl(url)) continue;
       final pick = (url, digest, size);
       anyPick ??= pick;
       if (name == 'app-arm64-v8a-release.apk') arm64Pick = pick;
