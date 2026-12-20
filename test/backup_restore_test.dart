@@ -1,0 +1,146 @@
+import 'dart:convert';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:path/path.dart' as p;
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+import 'package:swara/models/song.dart';
+import 'package:swara/services/backup_service.dart';
+import 'package:swara/services/db_helper.dart';
+
+// Behavior tests for backup export and restore against a real ffi database.
+// They replace source-text guards for identity matching and restore counters.
+void main() {
+  setUpAll(() {
+    sqfliteFfiInit();
+    databaseFactory = databaseFactoryFfi;
+  });
+
+  late Database db;
+  late String dbPath;
+
+  setUp(() async {
+    SharedPreferences.setMockInitialValues({});
+    dbPath = p.join(await getDatabasesPath(), 'music_app.db');
+    await deleteDatabase(dbPath);
+    db = await DBHelper.instance.db;
+  });
+
+  tearDown(() async {
+    await db.close();
+    DBHelper.instance.resetForTest();
+    await deleteDatabase(dbPath);
+  });
+
+  Future<void> seed() async {
+    await db.insert('songs', {
+      'id': 1,
+      'filePath': '/music/alpha.mp3',
+      'title': 'Alpha',
+      'artist': 'Ace',
+      'album': 'First',
+      'lyrics': encodeLyricsForDb('stored words'),
+      'durationMs': 120000,
+      'isFavorite': 1,
+      'lastPlayedAt': '2026-01-02T03:04:05.000',
+    });
+    await db.insert('playlists', {
+      'id': 10,
+      'name': 'Mix',
+      'createdAt': '2026-01-01T00:00:00.000',
+    });
+    await db.insert('playlist_songs', {
+      'playlistId': 10,
+      'songId': 1,
+      'addedAt': '2026-01-01T00:00:00.000',
+      'position': 0,
+    });
+    await db.insert('synced_lyrics', {
+      'songId': 1,
+      'lrc': '[00:01.00]line',
+      'fetchedAt': '2026-01-02T00:00:00.000',
+      'offsetMs': 250,
+    });
+    await db.insert('listening_entries', {
+      'songId': 1,
+      'timestamp': '2026-01-02T03:00:00.000',
+      'listenedMs': 60000,
+    });
+  }
+
+  test('restore brings back lyrics, title, favorite, synced lyrics, '
+      'playlist and history', () async {
+    await seed();
+    final raw = await BackupService.exportLibrary();
+    expect(raw.contains('stored words'), isTrue,
+        reason: 'export must include lyrics');
+    final counts = await BackupService.verifyBackupBytes(utf8.encode(raw));
+    expect(counts.songs, 1);
+    expect(counts.playlists, 1);
+    expect(counts.lyrics, 1);
+
+    // Damage the local state the way a reinstall plus rescan would.
+    await db.update(
+        'songs',
+        {
+          'title': 'Unknown Title',
+          'lyrics': '',
+          'isFavorite': 0,
+          'lastPlayedAt': null,
+        },
+        where: 'id = 1');
+    await db.delete('synced_lyrics');
+    await db.delete('playlist_songs');
+    await db.delete('playlists');
+    await db.delete('listening_entries');
+
+    final result = await BackupService.importLibrary(raw);
+    expect(result.songsMatched, 1);
+    expect(result.lyricsRestored, 1);
+    expect(result.syncedLyricsRestored, 1);
+    expect(result.lyricOffsetsRestored, 1);
+    expect(result.playlistsCreated, 1);
+    expect(result.playlistMembersAdded, 1);
+    expect(result.favoritesRestored, 1);
+    expect(result.listeningEntriesRestored, 1);
+
+    final row = (await db.query('songs', where: 'id = 1')).single;
+    expect(row['title'], 'Alpha');
+    expect(row['isFavorite'], 1);
+    expect(decodeLyricsFromDb(row['lyrics']), 'stored words');
+    final playlist =
+        (await db.query('playlists', where: "name = 'Mix'")).single;
+    expect(playlist['name'], 'Mix');
+    expect(
+        await db.query('playlist_songs',
+            where: 'playlistId = ?', whereArgs: [playlist['id']]),
+        hasLength(1));
+    expect(await db.query('synced_lyrics'), hasLength(1));
+    expect(await db.query('listening_entries'), hasLength(1));
+  });
+
+  test('identity falls back to a case-folded path, in preview and import',
+      () async {
+    await db.insert('songs', {
+      'id': 1,
+      'filePath': '/Music/Alpha.mp3',
+      'title': 'Alpha',
+      'artist': 'Ace',
+      'album': 'First',
+      'durationMs': 120000,
+    });
+    final raw = await BackupService.exportLibrary();
+    // Older builds lowercased every identity; the file is still the same.
+    await db.update('songs', {'filePath': '/music/alpha.mp3'},
+        where: 'id = 1');
+
+    final preview = await BackupService.previewBackup(raw);
+    expect(preview.matched, 1,
+        reason: 'preview must use the same normalization as the importer');
+    expect(preview.unmatched, 0);
+
+    final result = await BackupService.importLibrary(raw);
+    expect(result.songsMatched, 1);
+    expect(result.songsUnmatched, 0);
+  });
+}

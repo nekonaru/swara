@@ -14,13 +14,4 @@ void main() {
     // A duplicate path must not silently overwrite an earlier song.
     expect(backup.contains('byPath[normalizeBackupPath(path)] = id'), isFalse);
   });
-
-  test('preview uses the same normalization as the importer', () {
-    final backup = read('lib/services/backup_service.dart');
-    final start = backup.indexOf('previewBackup');
-    final end = backup.indexOf('static Future', start + 10);
-    final preview = backup.substring(start, end);
-    expect(preview.contains('normalizeBackupPath(path)'), isTrue);
-    expect(preview.contains('localPaths.contains(path)'), isFalse);
-  });
 }
