@@ -10,7 +10,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../l10n/gen/app_localizations.dart';
 import '../l10n/v5_strings.dart';
-import '../l10n/v6_strings.dart';
 import '../models/song.dart';
 import '../providers/library_provider.dart';
 import '../services/backup_service.dart';
@@ -264,10 +263,10 @@ class _V5ExtrasScreenState extends State<V5ExtrasScreen> {
                         () => DBHelper.instance.clearTrash()),
               ),
           ]),
-          _section(V6.listeningArchive, [
+          _section(AppLocalizations.of(context)!.listeningArchive, [
             ListTile(
               leading: const Icon(Icons.insights_outlined),
-              title: Text(V6.listeningArchive),
+              title: Text(AppLocalizations.of(context)!.listeningArchive),
               onTap: () => Navigator.of(context).push(
                 MaterialPageRoute(builder: (_) => const InsightsScreen()),
               ),

@@ -5367,6 +5367,234 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No entries'**
   String get noItems;
+
+  /// Library and archive: playlistFolders
+  ///
+  /// In en, this message translates to:
+  /// **'Playlist folders'**
+  String get playlistFolders;
+
+  /// Library and archive: moveToFolder
+  ///
+  /// In en, this message translates to:
+  /// **'Move to folder'**
+  String get moveToFolder;
+
+  /// Library and archive: newFolder
+  ///
+  /// In en, this message translates to:
+  /// **'New folder'**
+  String get newFolder;
+
+  /// Library and archive: noFolder
+  ///
+  /// In en, this message translates to:
+  /// **'No folder'**
+  String get noFolder;
+
+  /// Library and archive: artists
+  ///
+  /// In en, this message translates to:
+  /// **'Artists'**
+  String get artists;
+
+  /// Library and archive: genres
+  ///
+  /// In en, this message translates to:
+  /// **'Genres'**
+  String get genres;
+
+  /// Library and archive: similarSongs
+  ///
+  /// In en, this message translates to:
+  /// **'Similar songs'**
+  String get similarSongs;
+
+  /// Library and archive: listeningArchive
+  ///
+  /// In en, this message translates to:
+  /// **'Listening archive'**
+  String get listeningArchive;
+
+  /// Library and archive: insights
+  ///
+  /// In en, this message translates to:
+  /// **'Insights'**
+  String get insights;
+
+  /// Library and archive: exportCsv
+  ///
+  /// In en, this message translates to:
+  /// **'Export CSV'**
+  String get exportCsv;
+
+  /// Library and archive: autoDj
+  ///
+  /// In en, this message translates to:
+  /// **'Auto DJ'**
+  String get autoDj;
+
+  /// Library and archive: djPreview
+  ///
+  /// In en, this message translates to:
+  /// **'Queue preview'**
+  String get djPreview;
+
+  /// Library and archive: djApply
+  ///
+  /// In en, this message translates to:
+  /// **'Use this queue'**
+  String get djApply;
+
+  /// Library and archive: shuffleFair
+  ///
+  /// In en, this message translates to:
+  /// **'Fair shuffle'**
+  String get shuffleFair;
+
+  /// Library and archive: shuffleFairHint
+  ///
+  /// In en, this message translates to:
+  /// **'Avoid repeating an artist back to back'**
+  String get shuffleFairHint;
+
+  /// Library and archive: playModes
+  ///
+  /// In en, this message translates to:
+  /// **'Play modes'**
+  String get playModes;
+
+  /// Library and archive: playNewest
+  ///
+  /// In en, this message translates to:
+  /// **'Newest first'**
+  String get playNewest;
+
+  /// Library and archive: playLeast
+  ///
+  /// In en, this message translates to:
+  /// **'Least played'**
+  String get playLeast;
+
+  /// Library and archive: topRated
+  ///
+  /// In en, this message translates to:
+  /// **'Top rated'**
+  String get topRated;
+
+  /// Library and archive: playUnplayed
+  ///
+  /// In en, this message translates to:
+  /// **'Unplayed only'**
+  String get playUnplayed;
+
+  /// Library and archive: lyricsSync
+  ///
+  /// In en, this message translates to:
+  /// **'Sync this line'**
+  String get lyricsSync;
+
+  /// Library and archive: metadataInbox
+  ///
+  /// In en, this message translates to:
+  /// **'Failed metadata'**
+  String get metadataInbox;
+
+  /// Library and archive: tagPreview
+  ///
+  /// In en, this message translates to:
+  /// **'Tag change preview'**
+  String get tagPreview;
+
+  /// Library and archive: restorePreview
+  ///
+  /// In en, this message translates to:
+  /// **'Restore preview'**
+  String get restorePreview;
+
+  /// Library and archive: incrementalBackup
+  ///
+  /// In en, this message translates to:
+  /// **'Incremental backup'**
+  String get incrementalBackup;
+
+  /// Library and archive: freeSpace
+  ///
+  /// In en, this message translates to:
+  /// **'Free up space'**
+  String get freeSpace;
+
+  /// Library and archive: browseRating
+  ///
+  /// In en, this message translates to:
+  /// **'By rating'**
+  String get browseRating;
+
+  /// Library and archive: browseLabel
+  ///
+  /// In en, this message translates to:
+  /// **'By label'**
+  String get browseLabel;
+
+  /// Library and archive: browseHistory
+  ///
+  /// In en, this message translates to:
+  /// **'History by date'**
+  String get browseHistory;
+
+  /// Library and archive: notificationsCompact
+  ///
+  /// In en, this message translates to:
+  /// **'Compact'**
+  String get notificationsCompact;
+
+  /// Library and archive: notificationsFull
+  ///
+  /// In en, this message translates to:
+  /// **'Full'**
+  String get notificationsFull;
+
+  /// Library and archive: songsCount
+  ///
+  /// In en, this message translates to:
+  /// **'{n} songs'**
+  String songsCount(int n);
+
+  /// Library and archive: labelsMerged
+  ///
+  /// In en, this message translates to:
+  /// **'{n} labels merged'**
+  String labelsMerged(int n);
+
+  /// Library and archive: ratingSet
+  ///
+  /// In en, this message translates to:
+  /// **'{n} star rating'**
+  String ratingSet(int n);
+
+  /// Library and archive: djReady
+  ///
+  /// In en, this message translates to:
+  /// **'{n} songs prepared'**
+  String djReady(int n);
+
+  /// Library and archive: csvSaved
+  ///
+  /// In en, this message translates to:
+  /// **'CSV saved'**
+  String get csvSaved;
+
+  /// Library and archive: csvFailed
+  ///
+  /// In en, this message translates to:
+  /// **'CSV export failed'**
+  String get csvFailed;
+
+  /// Library and archive: folderCreated
+  ///
+  /// In en, this message translates to:
+  /// **'Folder created'**
+  String get folderCreated;
 }
 
 class _AppLocalizationsDelegate

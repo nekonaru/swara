@@ -20,7 +20,6 @@ import '../services/db_helper.dart';
 import '../services/audio_effects_service.dart';
 import '../services/update_service.dart';
 import '../l10n/v5_strings.dart';
-import '../l10n/v6_strings.dart';
 import '../utils/backup_crypto.dart';
 import 'v5_extras_screen.dart';
 import '../services/equalizer_service.dart';
@@ -136,7 +135,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         content: Text(preview == null
             ? l.dataSnapshotRestoreMessage(_formatExportStamp(info.createdAt))
             : '${l.dataSnapshotRestoreMessage(_formatExportStamp(info.createdAt))}\n'
-                '${V6.restorePreview}: ${preview.matched} / '
+                '${AppLocalizations.of(context)!.restorePreview}: ${preview.matched} / '
                 '${preview.matched + preview.unmatched}'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(l.cancel)),
@@ -1357,8 +1356,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   },
                 ),
                 SwitchListTile(
-              title: Text(V6.shuffleFair),
-              subtitle: Text(V6.shuffleFairHint),
+              title: Text(AppLocalizations.of(context)!.shuffleFair),
+              subtitle: Text(AppLocalizations.of(context)!.shuffleFairHint),
               secondary: const Icon(Icons.shuffle_on_outlined),
               value: PlayerService.instance.fairShuffle,
               onChanged: (v) => setState(() {

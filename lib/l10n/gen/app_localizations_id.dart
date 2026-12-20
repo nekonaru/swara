@@ -3022,4 +3022,126 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get noItems => 'Tidak ada entri';
+
+  @override
+  String get playlistFolders => 'Folder playlist';
+
+  @override
+  String get moveToFolder => 'Pindah ke folder';
+
+  @override
+  String get newFolder => 'Folder baru';
+
+  @override
+  String get noFolder => 'Tanpa folder';
+
+  @override
+  String get artists => 'Artis';
+
+  @override
+  String get genres => 'Genre';
+
+  @override
+  String get similarSongs => 'Lagu serupa';
+
+  @override
+  String get listeningArchive => 'Arsip mendengarkan';
+
+  @override
+  String get insights => 'Wawasan';
+
+  @override
+  String get exportCsv => 'Ekspor CSV';
+
+  @override
+  String get autoDj => 'Auto DJ';
+
+  @override
+  String get djPreview => 'Pratinjau antrean';
+
+  @override
+  String get djApply => 'Gunakan antrean ini';
+
+  @override
+  String get shuffleFair => 'Acakan adil';
+
+  @override
+  String get shuffleFairHint => 'Artis yang sama tidak berdekatan';
+
+  @override
+  String get playModes => 'Mode putar';
+
+  @override
+  String get playNewest => 'Terbaru dulu';
+
+  @override
+  String get playLeast => 'Paling jarang';
+
+  @override
+  String get topRated => 'Rating tertinggi';
+
+  @override
+  String get playUnplayed => 'Belum diputar';
+
+  @override
+  String get lyricsSync => 'Sinkronkan baris ini';
+
+  @override
+  String get metadataInbox => 'Metadata gagal';
+
+  @override
+  String get tagPreview => 'Pratinjau perubahan tag';
+
+  @override
+  String get restorePreview => 'Pratinjau pemulihan';
+
+  @override
+  String get incrementalBackup => 'Cadangan inkremental';
+
+  @override
+  String get freeSpace => 'Saran ruang';
+
+  @override
+  String get browseRating => 'Berdasarkan rating';
+
+  @override
+  String get browseLabel => 'Berdasarkan label';
+
+  @override
+  String get browseHistory => 'Riwayat per tanggal';
+
+  @override
+  String get notificationsCompact => 'Ringkas';
+
+  @override
+  String get notificationsFull => 'Penuh';
+
+  @override
+  String songsCount(int n) {
+    return '$n lagu';
+  }
+
+  @override
+  String labelsMerged(int n) {
+    return '$n label digabungkan';
+  }
+
+  @override
+  String ratingSet(int n) {
+    return 'Rating $n bintang';
+  }
+
+  @override
+  String djReady(int n) {
+    return '$n lagu disiapkan';
+  }
+
+  @override
+  String get csvSaved => 'CSV tersimpan';
+
+  @override
+  String get csvFailed => 'Gagal mengekspor CSV';
+
+  @override
+  String get folderCreated => 'Folder dibuat';
 }

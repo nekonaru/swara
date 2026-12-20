@@ -3,7 +3,6 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:swara/l10n/gen/app_localizations.dart';
 import 'package:swara/l10n/v5_strings.dart';
-import 'package:swara/l10n/v6_strings.dart';
 import 'package:provider/provider.dart';
 // Requires adding share_plus to pubspec dependencies to compile.
 // Standard API used below: Share.shareXFiles([XFile(path)], text: ...)
@@ -452,7 +451,7 @@ Future<void> showSongOptions(
           ),
           ListTile(
             leading: const Icon(Icons.auto_graph_outlined),
-            title: Text(V6.similarSongs),
+            title: Text(AppLocalizations.of(context)!.similarSongs),
             onTap: () async {
               Navigator.pop(ctx);
               final lib = context.read<LibraryProvider>();

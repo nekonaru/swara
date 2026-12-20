@@ -1,7 +1,6 @@
 import 'package:audio_service/audio_service.dart';
 import 'package:swara/l10n/gen/app_localizations.dart';
 import 'package:swara/l10n/v5_strings.dart';
-import 'package:swara/l10n/v6_strings.dart';
 
 import '../models/song.dart';
 import '../providers/language_provider.dart';
@@ -82,11 +81,11 @@ class SwaraBrowseCatalog {
             artist: '', album: '', playable: false),
         MediaItem(id: catGenres, title: V5.genres,
             artist: '', album: '', playable: false),
-        MediaItem(id: catRated, title: V6.browseRating,
+        MediaItem(id: catRated, title: l.browseRating,
             artist: '', album: '', playable: false),
-        MediaItem(id: catLabels, title: V6.browseLabel,
+        MediaItem(id: catLabels, title: l.browseLabel,
             artist: '', album: '', playable: false),
-        MediaItem(id: catHistory, title: V6.browseHistory,
+        MediaItem(id: catHistory, title: l.browseHistory,
             artist: '', album: '', playable: false),
       ];
       // Android Auto paginates until a short page arrives. Returning all five

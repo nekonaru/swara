@@ -6,7 +6,6 @@ import 'package:permission_handler/permission_handler.dart';
 import 'package:provider/provider.dart';
 import 'package:swara/l10n/gen/app_localizations.dart';
 import 'package:swara/l10n/v5_strings.dart';
-import 'package:swara/l10n/v6_strings.dart';
 import 'package:share_plus/share_plus.dart';
 import '../models/song.dart';
 import '../providers/library_provider.dart';
@@ -341,8 +340,8 @@ class _LibraryScreenState extends State<LibraryScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text(V6.autoDj),
-        content: Text(V6.djReady(queue.length)),
+        title: Text(AppLocalizations.of(context)!.autoDj),
+        content: Text(AppLocalizations.of(context)!.djReady(queue.length)),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
@@ -350,7 +349,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
           ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: Text(V6.djApply),
+            child: Text(AppLocalizations.of(context)!.djApply),
           ),
         ],
       ),
@@ -399,14 +398,14 @@ class _LibraryScreenState extends State<LibraryScreen> {
             const Divider(),
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 8, 20, 4),
-              child: Text(V6.playModes,
+              child: Text(AppLocalizations.of(context)!.playModes,
                   style: const TextStyle(
                       fontWeight: FontWeight.bold, fontSize: 15)),
             ),
             ListTile(
               dense: true,
               leading: const Icon(Icons.new_releases_outlined),
-              title: Text(V6.playNewest),
+              title: Text(AppLocalizations.of(context)!.playNewest),
               onTap: () {
                 Navigator.pop(ctx);
                 _playOrdered(lib.songs, 1);
@@ -415,7 +414,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
             ListTile(
               dense: true,
               leading: const Icon(Icons.star_outline),
-              title: Text(V6.topRated),
+              title: Text(AppLocalizations.of(context)!.topRated),
               onTap: () {
                 Navigator.pop(ctx);
                 _playOrdered(lib.songs, 2);
@@ -424,7 +423,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
             ListTile(
               dense: true,
               leading: const Icon(Icons.auto_awesome_outlined),
-              title: Text(V6.autoDj),
+              title: Text(AppLocalizations.of(context)!.autoDj),
               onTap: () {
                 Navigator.pop(ctx);
                 _autoDj(lib);

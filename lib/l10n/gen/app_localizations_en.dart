@@ -3023,4 +3023,126 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get noItems => 'No entries';
+
+  @override
+  String get playlistFolders => 'Playlist folders';
+
+  @override
+  String get moveToFolder => 'Move to folder';
+
+  @override
+  String get newFolder => 'New folder';
+
+  @override
+  String get noFolder => 'No folder';
+
+  @override
+  String get artists => 'Artists';
+
+  @override
+  String get genres => 'Genres';
+
+  @override
+  String get similarSongs => 'Similar songs';
+
+  @override
+  String get listeningArchive => 'Listening archive';
+
+  @override
+  String get insights => 'Insights';
+
+  @override
+  String get exportCsv => 'Export CSV';
+
+  @override
+  String get autoDj => 'Auto DJ';
+
+  @override
+  String get djPreview => 'Queue preview';
+
+  @override
+  String get djApply => 'Use this queue';
+
+  @override
+  String get shuffleFair => 'Fair shuffle';
+
+  @override
+  String get shuffleFairHint => 'Avoid repeating an artist back to back';
+
+  @override
+  String get playModes => 'Play modes';
+
+  @override
+  String get playNewest => 'Newest first';
+
+  @override
+  String get playLeast => 'Least played';
+
+  @override
+  String get topRated => 'Top rated';
+
+  @override
+  String get playUnplayed => 'Unplayed only';
+
+  @override
+  String get lyricsSync => 'Sync this line';
+
+  @override
+  String get metadataInbox => 'Failed metadata';
+
+  @override
+  String get tagPreview => 'Tag change preview';
+
+  @override
+  String get restorePreview => 'Restore preview';
+
+  @override
+  String get incrementalBackup => 'Incremental backup';
+
+  @override
+  String get freeSpace => 'Free up space';
+
+  @override
+  String get browseRating => 'By rating';
+
+  @override
+  String get browseLabel => 'By label';
+
+  @override
+  String get browseHistory => 'History by date';
+
+  @override
+  String get notificationsCompact => 'Compact';
+
+  @override
+  String get notificationsFull => 'Full';
+
+  @override
+  String songsCount(int n) {
+    return '$n songs';
+  }
+
+  @override
+  String labelsMerged(int n) {
+    return '$n labels merged';
+  }
+
+  @override
+  String ratingSet(int n) {
+    return '$n star rating';
+  }
+
+  @override
+  String djReady(int n) {
+    return '$n songs prepared';
+  }
+
+  @override
+  String get csvSaved => 'CSV saved';
+
+  @override
+  String get csvFailed => 'CSV export failed';
+
+  @override
+  String get folderCreated => 'Folder created';
 }

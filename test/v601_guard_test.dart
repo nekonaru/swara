@@ -9,7 +9,7 @@ void main() {
 
   test('play mode label and fair shuffle paths agree', () {
     final lib = read('lib/screens/library_screen.dart');
-    expect(lib.contains('title: Text(V6.topRated)'), isTrue);
+    expect(lib.contains('title: Text(AppLocalizations.of(context)!.topRated)'), isTrue);
     final player = read('lib/services/player_service.dart');
     expect(player.contains('List<int> _shuffledTailAfter('), isTrue);
     expect(player.contains('_spreadArtists(order)'), isTrue);

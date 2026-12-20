@@ -6,8 +6,8 @@ import 'package:share_plus/share_plus.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../l10n/gen/app_localizations.dart';
-import '../l10n/v6_strings.dart';
 import '../models/song.dart';
+import '../providers/language_provider.dart';
 import '../services/db_helper.dart';
 import '../services/badges_service.dart';
 import '../utils/format.dart';
@@ -78,7 +78,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context)
           ..hideCurrentSnackBar()
-          ..showSnackBar(SnackBar(content: Text(V6.csvFailed)));
+          ..showSnackBar(SnackBar(content: Text(AppLocalizations.of(context)!.csvFailed)));
     }
   }
 
@@ -137,7 +137,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
         : activeHours.reduce((a, b) => a.value >= b.value ? a : b);
     return Scaffold(
       appBar: AppBar(
-        title: Text(V6.listeningArchive),
+        title: Text(AppLocalizations.of(context)!.listeningArchive),
         actions: [
           IconButton(
             icon: const Icon(Icons.auto_awesome),
@@ -154,7 +154,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
           ),
           IconButton(
             icon: const Icon(Icons.download_outlined),
-            tooltip: V6.exportCsv,
+            tooltip: AppLocalizations.of(context)!.exportCsv,
             onPressed: _exportCsv,
           ),
         ],
@@ -167,14 +167,14 @@ class _InsightsScreenState extends State<InsightsScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(V6.insights,
+                  Text(AppLocalizations.of(context)!.insights,
                       style: Theme.of(context).textTheme.titleMedium),
                   const SizedBox(height: 8),
                   Text(formatDurationLong(_totalMs,
-                      indonesian: V6.id)),
-                  Text('${V6.id ? 'Rentetan' : 'Streak'}: $_streak'),
+                      indonesian: LanguageProvider.instance.isIndonesian)),
+                  Text('${LanguageProvider.instance.isIndonesian ? 'Rentetan' : 'Streak'}: $_streak'),
                   if (topHour != null)
-                    Text('${V6.id ? 'Jam teratas' : 'Top hour'}: ${topHour.key}:00'),
+                    Text('${LanguageProvider.instance.isIndonesian ? 'Jam teratas' : 'Top hour'}: ${topHour.key}:00'),
                 ],
               ),
             ),

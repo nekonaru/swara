@@ -36,7 +36,7 @@ void main() {
     }
     final options = read('lib/utils/song_options.dart');
     expect(options.contains('AppLocalizations.of(context)!.rate'), isTrue);
-    expect(options.contains('V6.similarSongs'), isTrue);
+    expect(options.contains('AppLocalizations.of(context)!.similarSongs'), isTrue);
     final manager = read('lib/screens/label_manager_screen.dart');
     expect(manager.contains('renameLabel(label,'), isTrue);
     expect(manager.contains('mergeLabels(label,'), isTrue);
@@ -54,14 +54,14 @@ void main() {
     expect(library.contains('Future<void> _autoDj('), isTrue);
     expect(library.contains('Future<void> _playOrdered('), isTrue);
     final settings = read('lib/screens/settings_screen.dart');
-    expect(settings.contains('V6.shuffleFair'), isTrue);
+    expect(settings.contains('AppLocalizations.of(context)!.shuffleFair'), isTrue);
   });
 
   test('discovery and integrations are wired', () {
     final service = read('lib/services/extra_features_service.dart');
     expect(service.contains('class SimilarSongsService'), isTrue);
     final insights = read('lib/screens/insights_screen.dart');
-    expect(insights.contains('V6.exportCsv'), isTrue);
+    expect(insights.contains('AppLocalizations.of(context)!.exportCsv'), isTrue);
     final catalog = read('lib/services/swara_browse_catalog.dart');
     for (final id in ['catRated', 'catLabels', 'catHistory', 'labelPrefix']) {
       expect(catalog.contains(id), isTrue, reason: id);
