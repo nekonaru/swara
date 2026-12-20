@@ -31,6 +31,7 @@ class V5 {
   static String get diagnostics => id ? 'Diagnostik' : 'Diagnostics';
   static String get diagnosticsEmpty =>
       id ? 'Belum ada masalah tercatat' : 'No issues recorded';
+  static String get shareLog => id ? 'Bagikan log' : 'Share log';
   static String get exportM3u => id ? 'Ekspor M3U' : 'Export M3U';
   static String get relativePaths => id ? 'Jalur relatif' : 'Relative paths';
   static String get customCover => id ? 'Atur sampul khusus' : 'Set custom cover';

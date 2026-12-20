@@ -33,7 +33,16 @@ import 'screens/splash_screen.dart';
 import 'theme/app_theme.dart';
 
 void main() {
+  // Uncaught async errors land in the bounded local diagnostics log. The
+  // framework and platform hooks are installed by installErrorHandlers.
+  runZonedGuarded(_startApp, (error, stack) {
+    DiagnosticsService.instance.recordError(error, stack, source: 'zone');
+  });
+}
+
+void _startApp() {
   WidgetsFlutterBinding.ensureInitialized();
+  DiagnosticsService.installErrorHandlers();
   // Persist the playback position whenever the app is pushed to the
   // background, so a cold start resumes at the same minute:second.
   WidgetsBinding.instance.addObserver(_SwaraLifecycleObserver());

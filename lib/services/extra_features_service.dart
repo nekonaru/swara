@@ -1,4 +1,9 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/song.dart';
@@ -119,18 +124,30 @@ class WidgetSettingsService {
   }
 }
 
-/// Small in-memory log of playback and scan failures, useful when the user
-/// reports that something did not work. Never leaves the app unless shared.
+/// Small in-memory log of playback and scan failures, plus a bounded on-disk
+/// log of uncaught errors, useful when the user reports that something did
+/// not work. Never leaves the app unless shared.
 class DiagnosticsService {
   DiagnosticsService._();
   static final DiagnosticsService instance = DiagnosticsService._();
   static const int maxLines = 200;
+  // The on-disk log is capped so a crash loop cannot fill the device: the
+  // newest bytes are kept, the oldest lines are dropped first.
+  static const int maxLogFileBytes = 256 * 1024;
+  static const String logFileName = 'swara_diagnostics.log';
   final List<String> _lines = <String>[];
+
+  Future<File?>? _logFilePending;
+  // Writes are chained so two entries can never interleave in the file.
+  Future<void> _writeChain = Future<void>.value();
+  static bool _handlersInstalled = false;
 
   void add(String tag, String message) {
     final stamp = DateTime.now().toIso8601String().substring(11, 19);
-    _lines.add('$stamp $tag: $message');
+    final line = '$stamp $tag: $message';
+    _lines.add(line);
     if (_lines.length > maxLines) _lines.removeAt(0);
+    _appendEntry(line);
   }
 
   List<String> get lines => List<String>.unmodifiable(_lines);
@@ -138,6 +155,93 @@ class DiagnosticsService {
   String exportText() => _lines.isEmpty ? 'No diagnostics' : _lines.join('\n');
 
   void clear() => _lines.clear();
+
+  /// Record an uncaught [error] with its [stack] in memory and in the bounded
+  /// on-disk log. Called from the global error handlers in [main].
+  void recordError(Object error, StackTrace? stack, {String source = 'error'}) {
+    final stamp = DateTime.now().toIso8601String();
+    final entry = StringBuffer('$stamp [$source] $error');
+    if (stack != null) entry.write('\n$stack');
+    _lines.add('$source: $error');
+    if (_lines.length > maxLines) _lines.removeAt(0);
+    _appendEntry(entry.toString());
+  }
+
+  void _appendEntry(String entry) {
+    _writeChain = _writeChain.then((_) async {
+      try {
+        final file = await _resolveLogFile();
+        if (file == null) return;
+        await appendCapped(file, entry);
+      } catch (e) {
+        // The log itself must never become the crash.
+        debugPrint('Diagnostics log write failed: $e');
+      }
+    });
+  }
+
+  Future<File?> _resolveLogFile() {
+    return _logFilePending ??= () async {
+      try {
+        final dir = await getApplicationSupportDirectory();
+        return File(p.join(dir.path, logFileName));
+      } catch (e) {
+        debugPrint('Diagnostics log directory unavailable: $e');
+        return null;
+      }
+    }();
+  }
+
+  /// The on-disk log file. It is created on the first write; callers should
+  /// check [File.exists] before sharing it.
+  Future<File?> logFile() => _resolveLogFile();
+
+  /// Await pending writes. Tests only: production never blocks on the log.
+  @visibleForTesting
+  Future<void> flushLog() => _writeChain;
+
+  /// Append [entry] to [file] and, when the file grows past [maxBytes], keep
+  /// only the newest bytes, starting on a line boundary so the log never
+  /// begins with half a stack trace. Public so the size cap is testable
+  /// without a device.
+  static Future<void> appendCapped(File file, String entry,
+      {int maxBytes = maxLogFileBytes}) async {
+    await file.parent.create(recursive: true);
+    await file.writeAsString('$entry\n', mode: FileMode.append, flush: true);
+    if (await file.length() <= maxBytes) return;
+    final bytes = await file.readAsBytes();
+    var start = bytes.length - maxBytes;
+    while (start < bytes.length && bytes[start] != 0x0A) {
+      start++;
+    }
+    if (start < bytes.length) start++;
+    await file.writeAsBytes(bytes.sublist(start), flush: true);
+  }
+
+  /// Install the global error hooks. Framework errors, uncaught platform
+  /// errors and (through [runZonedGuarded] in main) zone errors all land in
+  /// the bounded log.
+  static void installErrorHandlers() {
+    if (_handlersInstalled) return;
+    _handlersInstalled = true;
+    final previous = FlutterError.onError;
+    FlutterError.onError = (details) {
+      instance.recordError(details.exception, details.stack, source: 'flutter');
+      previous?.call(details);
+    };
+    PlatformDispatcher.instance.onError = (error, stack) {
+      instance.recordError(error, stack, source: 'platform');
+      // Handled: keep the app running instead of letting the engine abort it.
+      return true;
+    };
+  }
+
+  static bool get errorHandlersInstalled => _handlersInstalled;
+
+  /// Test hook: a test that saves and restores the previous handlers calls
+  /// this so a later test can install them again.
+  @visibleForTesting
+  static void resetErrorHandlersForTest() => _handlersInstalled = false;
 }
 
 /// Selected launcher icon. The native side switches activity aliases.

@@ -517,6 +517,33 @@ class _V5ExtrasScreenState extends State<V5ExtrasScreen> {
                     () async => DiagnosticsService.instance.clear()),
               ),
             ],
+            // The on-disk log survives restarts, so it stays shareable even
+            // when this session has no in-memory entries yet.
+            ListTile(
+              leading: const Icon(Icons.description_outlined),
+              title: Text(V5.shareLog),
+              onTap: () async {
+                final messenger = ScaffoldMessenger.of(context);
+                try {
+                  final file = await DiagnosticsService.instance.logFile();
+                  if (file == null || !await file.exists()) {
+                    messenger
+                      ..hideCurrentSnackBar()
+                      ..showSnackBar(
+                          SnackBar(content: Text(V5.diagnosticsEmpty)));
+                    return;
+                  }
+                  await SharePlus.instance
+                      .share(ShareParams(files: [XFile(file.path)]));
+                } catch (e) {
+                  debugPrint('Diagnostics log share failed: $e');
+                  if (!mounted) return;
+                  messenger
+                    ..hideCurrentSnackBar()
+                    ..showSnackBar(SnackBar(content: Text(l.dataFailedGeneric)));
+                }
+              },
+            ),
           ]),
           _section(V5.exportM3u, [
             SwitchListTile(
