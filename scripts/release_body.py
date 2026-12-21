@@ -16,7 +16,7 @@ def read_section(path: str, version: str) -> str:
     with open(path, encoding="utf-8") as handle:
         text = handle.read()
     match = re.search(
-        r"^## v" + re.escape(version) + r"(?:\s[^\n]*)?\n(.*?)(?=^## v|^## (Earlier|Rilis)|\Z)",
+        r"^## v" + re.escape(version) + r"(?:[ \t][^\n]*)?\n(.*?)(?=^## v|^## (Earlier|Rilis)|\Z)",
         text,
         re.S | re.M,
     )

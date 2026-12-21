@@ -119,7 +119,9 @@ extension DBHelperHistory on DBHelper {
     final stamp = DateTime.now().toIso8601String();
     var updated = 0;
     try {
-      await database.transaction((txn) async {
+      // The return value is assigned only after the transaction future
+      // completes, so a rolled-back commit can never leave a partial count.
+      updated = await database.transaction((txn) async {
         var committed = 0;
         for (final id in ids) {
           committed += await txn.update(
@@ -129,9 +131,7 @@ extension DBHelperHistory on DBHelper {
             whereArgs: [id],
           );
         }
-        // Only count after the whole transaction succeeded: a throw later
-        // rolls every update back, so a partial count would be a lie.
-        updated = committed;
+        return committed;
       });
       await DBHelper.invalidateDashboardCache();
     } catch (e) {

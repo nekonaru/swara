@@ -23,8 +23,11 @@ void main() {
       'themeMode': 5, // wrong type for a string reader: dropped
       'unknownKey': 'x', // not whitelisted: dropped
     });
+    expect(decoded['textScale'], isA<double>());
     expect(decoded['textScale'], 1.0);
+    expect(decoded['crossfadeSeconds'], isA<int>());
     expect(decoded['crossfadeSeconds'], 2);
+    expect(decoded['custom_eq_gains'], isA<List<String>>());
     expect(decoded['custom_eq_gains'], <String>['1', '2']);
     expect(decoded.containsKey('shuffle'), isFalse);
     expect(decoded.containsKey('themeMode'), isFalse);

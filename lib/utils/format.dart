@@ -2,9 +2,10 @@
 // finally other scripts (Korean/Chinese/Japanese/etc).
 
 // Latin letters beyond ASCII (accented Latin-1, Extended-A/B, Additional):
-// Beyonce with an accent or Motorhead with an umlaut is still Latin.
+// Beyonce with an accent or Motorhead with an umlaut is still Latin. The
+// multiplication and division signs sit inside Latin-1 but are symbols.
 bool _isLatinLetter(int r) =>
-    (r >= 0x00C0 && r <= 0x024F) ||
+    (r >= 0x00C0 && r <= 0x024F && r != 0x00D7 && r != 0x00F7) ||
     (r >= 0x1E00 && r <= 0x1EFF) ||
     (r >= 0x2C60 && r <= 0x2C7F) ||
     (r >= 0xA720 && r <= 0xA7FF);

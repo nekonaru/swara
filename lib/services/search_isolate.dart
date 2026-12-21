@@ -181,10 +181,21 @@ class SearchIsolateClient {
     final errorPort = ReceivePort();
     _exitPort = exitPort;
     _errorPort = errorPort;
-    final spawned = await Isolate.spawn(searchIsolateEntry, _replies.sendPort,
-        onExit: exitPort.sendPort,
-        onError: errorPort.sendPort,
-        errorsAreFatal: true);
+    final Isolate spawned;
+    try {
+      spawned = await Isolate.spawn(searchIsolateEntry, _replies.sendPort,
+          onExit: exitPort.sendPort,
+          onError: errorPort.sendPort,
+          errorsAreFatal: true);
+    } catch (_) {
+      // A failed spawn owns no isolate to close these: the retry path would
+      // otherwise leak two ports per failure.
+      exitPort.close();
+      errorPort.close();
+      _exitPort = null;
+      _errorPort = null;
+      rethrow;
+    }
     if (_disposed) {
       spawned.kill();
       return;

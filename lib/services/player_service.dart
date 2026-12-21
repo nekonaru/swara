@@ -1996,6 +1996,9 @@ class PlayerService extends ChangeNotifier {
       // Resuming is the user taking over: the cold-start restore guard must
       // lift, and the track at this position must be allowed to finish
       // normally (or auto advance) from here.
+      // A restore still in flight is cancelled like a song tap cancels it,
+      // so it cannot seek the resumed track back or re-arm its guards.
+      if (_suspendAutoActions) _playGeneration++;
       _suspendAutoActions = false;
       _completionHandled = false;
       // The widget now reports the live player position again, not the
@@ -2168,7 +2171,10 @@ class PlayerService extends ChangeNotifier {
       try {
         // A previous press on a cold-restored session is an explicit user
         // action; the guard that keeps the restored track silent must lift,
-        // or a later play can never advance on its own.
+        // or a later play can never advance on its own. A restore still in
+        // flight is cancelled first, so it cannot seek back to the saved
+        // offset and re-arm the guard afterwards.
+        if (_suspendAutoActions) _playGeneration++;
         if (!_disposed) await _activePlayer.seek(Duration.zero);
         _suspendAutoActions = false;
       } catch (e) {
