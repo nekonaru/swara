@@ -7,6 +7,7 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:swara/models/song.dart';
 import 'package:swara/services/backup_service.dart';
 import 'package:swara/services/db_helper.dart';
+import 'package:swara/utils/backup_crypto.dart';
 
 // Behavior tests for backup export and restore against a real ffi database.
 // They replace source-text guards for identity matching and restore counters.
@@ -144,5 +145,30 @@ void main() {
     final result = await BackupService.importLibrary(raw);
     expect(result.songsMatched, 1);
     expect(result.songsUnmatched, 0);
+  });
+
+  test('an encrypted envelope verifies and imports with the password',
+      () async {
+    await seed();
+    final raw = await BackupService.exportLibrary();
+    // A low iteration count keeps the test fast; the envelope carries it.
+    final envelope = encryptBackup(raw, 'pw', iterations: 1000);
+
+    final counts =
+        await BackupService.verifyEncryptedBackup(envelope, 'pw');
+    expect(counts.songs, 1);
+    await expectLater(BackupService.verifyEncryptedBackup(envelope, ''),
+        throwsA(isA<BackupPasswordRequired>()));
+    await expectLater(BackupService.verifyEncryptedBackup(envelope, 'bad'),
+        throwsA(isA<BackupPasswordWrong>()));
+
+    // The import path unwraps the same envelope and keeps the typed errors.
+    await expectLater(BackupService.importLibrary(envelope),
+        throwsA(isA<BackupPasswordRequired>()));
+    await expectLater(BackupService.importLibrary(envelope, password: 'bad'),
+        throwsA(isA<BackupPasswordWrong>()));
+    final result =
+        await BackupService.importLibrary(envelope, password: 'pw');
+    expect(result.songsMatched, 1);
   });
 }

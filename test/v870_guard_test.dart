@@ -115,11 +115,9 @@ void main() {
     expect(insights.contains('WrappedScreen()'), isTrue);
   });
 
-  test('backups can be encrypted and stay importable either way', () {
-    final crypto = read('lib/utils/backup_crypto.dart');
-    expect(crypto.contains('GCMBlockCipher'), isTrue);
-    expect(crypto.contains('PBKDF2KeyDerivator'), isTrue);
-    expect(crypto.contains('Random.secure()'), isTrue);
+  test('backup encryption stays wired into export, import and settings', () {
+    // Envelope behavior (round trip, v1 fallback, bounds, typed errors) is
+    // covered by backup_crypto_test.dart and backup_restore_test.dart.
     final backup = read('lib/services/backup_service.dart');
     expect(backup.contains('_decryptEntry'), isTrue);
     expect(backup.contains('isEncryptedBackup'), isTrue);

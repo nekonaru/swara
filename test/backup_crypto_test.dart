@@ -97,6 +97,45 @@ void main() {
           '$kEncryptedBackupPrefixV2${base64Encode(bytes)}';
       expect(() => decryptBackup(crafted, 'pw'),
           throwsA(isA<BackupPasswordWrong>()));
+      // A cost under the sanity floor is rejected the same way.
+      final low = [...payload];
+      low[28] = 0;
+      low[29] = 0;
+      low[30] = 0;
+      low[31] = 1;
+      expect(
+          () => decryptBackup('$kEncryptedBackupPrefixV2${base64Encode(low)}',
+              'pw'),
+          throwsA(isA<BackupPasswordWrong>()));
+    });
+
+    test('a truncated envelope is rejected before any KDF work', () {
+      // Salt and nonce only: shorter than the header plus the tag.
+      final short = base64Encode(List<int>.filled(28, 0));
+      expect(() => decryptBackup('$kEncryptedBackupPrefixV2$short', 'pw'),
+          throwsA(isA<BackupPasswordWrong>()));
+      expect(() => decryptBackup('$kEncryptedBackupPrefix$short', 'pw'),
+          throwsA(isA<BackupPasswordWrong>()));
+    });
+
+    test('surrounding whitespace does not hide an envelope', () {
+      final encrypted = encryptBackup('data', 'pw', iterations: 1000);
+      expect(isEncryptedBackup('  \n$encrypted'), isTrue);
+      expect(decryptBackup('  $encrypted  ', 'pw'), 'data');
+    });
+
+    test('a wrong password on a legacy v1 envelope is rejected', () {
+      final v2 = encryptBackup('data', 'pw',
+          iterations: kLegacyBackupKdfIterations);
+      final payload = base64Decode(
+          v2.substring(kEncryptedBackupPrefixV2.length));
+      final v1Bytes = <int>[
+        ...payload.sublist(0, 28),
+        ...payload.sublist(32),
+      ];
+      final v1 = '$kEncryptedBackupPrefix${base64Encode(v1Bytes)}';
+      expect(() => decryptBackup(v1, 'wrong'),
+          throwsA(isA<BackupPasswordWrong>()));
     });
 
     test('detects the envelope', () {
