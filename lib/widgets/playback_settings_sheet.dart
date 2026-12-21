@@ -156,6 +156,9 @@ class _PlaybackSettingsSheetState extends State<PlaybackSettingsSheet> {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context)!;
     final maxSeconds = _maxSeconds;
+    // A song shorter than a second rounds to zero divisions, which the
+    // Slider asserts against; keep at least one.
+    final skipDivisions = maxSeconds.round() > 0 ? maxSeconds.round() : 1;
     return SafeArea(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
@@ -191,7 +194,7 @@ class _PlaybackSettingsSheetState extends State<PlaybackSettingsSheet> {
               value: _start.clamp(0.0, maxSeconds),
               min: 0,
               max: maxSeconds,
-              divisions: maxSeconds > 0 ? maxSeconds.round() : 1,
+              divisions: skipDivisions,
               onChanged: _saving ? null : (v) => setState(() => _start = v),
             ),
             Text('${l.playbackSettingsSkipOutro}: ${_end.round()} s'),
@@ -199,7 +202,7 @@ class _PlaybackSettingsSheetState extends State<PlaybackSettingsSheet> {
               value: _end.clamp(0.0, maxSeconds),
               min: 0,
               max: maxSeconds,
-              divisions: maxSeconds > 0 ? maxSeconds.round() : 1,
+              divisions: skipDivisions,
               onChanged: _saving ? null : (v) => setState(() => _end = v),
             ),
             const SizedBox(height: 8),
