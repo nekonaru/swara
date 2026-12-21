@@ -85,7 +85,7 @@ void main() {
 
   test('failed scans stay retryable and paging has no stale fast path', () {
     final l = read('lib/providers/library_provider.dart');
-    expect(l.contains('if (scanError != null) return;'), isTrue);
+    expect(l.contains('if (!ran || scanError != null) return;'), isTrue);
     expect(l.contains('fetchSongsPage'), isTrue);
     expect(l.contains('songs.sublist(safeOffset, end)'), isFalse);
     expect(l.contains('_lastFullLoadAt'), isFalse);

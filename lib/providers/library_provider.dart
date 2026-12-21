@@ -198,10 +198,10 @@ class LibraryProvider extends ChangeNotifier {
     if (songs.isNotEmpty && elapsed < _scanIntervalMs) return;
 
     // Scan the device (no internet) in the background
-    await scanDevice();
-    // A failed scan must not buy a 30 minute reprieve. Once the user grants
-    // permission the next cold start should try again.
-    if (scanError != null) return;
+    final ran = await scanDevice();
+    // A failed or skipped scan must not buy a 30 minute reprieve. Once the
+    // user grants permission the next cold start should try again.
+    if (!ran || scanError != null) return;
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setInt(_kLastDeviceScan, nowMs);
@@ -213,7 +213,12 @@ class LibraryProvider extends ChangeNotifier {
   /// Scan files from the phone (detect new/removed songs).
   /// Fast path: device read + DB write only, no internet fetch, so the
   /// song list appears instantly at startup.
-  Future<void> scanDevice() async {
+  ///
+  /// Returns true only when this call ran the scan itself and it finished
+  /// without error. A call that joined an already running scan returns
+  /// false: it queued a follow-up instead, so callers must not record it as
+  /// done.
+  Future<bool> scanDevice() async {
     // Reentrancy guard. Two overlapping scans compared the songs table against
     // their own device snapshot, so the slower one deleted the songs the
     // faster one had just inserted, together with their playlist entries and
@@ -222,7 +227,7 @@ class LibraryProvider extends ChangeNotifier {
       // A share import may finish while the startup scan is running. Queue a
       // follow-up so newly copied files are not hidden by the 30-minute gate.
       _rescanPending = true;
-      return;
+      return false;
     }
     _scanning = true;
     isScanning = true;
@@ -253,12 +258,13 @@ class LibraryProvider extends ChangeNotifier {
       _rescanPending = false;
       unawaited(scanDevice());
     }
+    return scanError == null;
   }
 
   /// Force a device scan and refresh the timestamp
   Future<void> forceScanDevice() async {
-    await scanDevice();
-    if (scanError != null) return;
+    final ran = await scanDevice();
+    if (!ran || scanError != null) return;
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setInt(_kLastDeviceScan, DateTime.now().millisecondsSinceEpoch);
