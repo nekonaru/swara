@@ -44,10 +44,11 @@ void main() {
     expect(handler.contains('const [2, 3, 4]'), isTrue);
   });
 
-  test('EQ profiles are resolved on track start and applied by the service',
-      () {
-    final db = read('lib/services/db_helper.dart');
-    expect(db.contains('eq_profiles'), isTrue);
+  test('EQ profiles stay wired into track start and the controls', () {
+    // Resolution precedence and storage are behavior-tested in
+    // eq_preset_test.dart and eq_profile_storage_test.dart. What is left is
+    // the wiring: the player fires the hook on both play paths, main connects
+    // it to the service, and the controls edit profiles.
     final player = read('lib/services/player_service.dart');
     expect(player.contains('onTrackStarted'), isTrue);
     expect(player.contains('_fireTrackStarted(song)'), isTrue);
