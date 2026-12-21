@@ -332,6 +332,7 @@ class _PlayerScreenState extends State<PlayerScreen>
                               onSelected: (_) async {
                                 speed = preset;
                                 await _player.setPlaybackSpeed(preset);
+                                if (!ctx.mounted) return;
                                 setSheetState(() {});
                               },
                             ),
@@ -973,6 +974,7 @@ class _PlayerScreenState extends State<PlayerScreen>
                                     }
                                     await DBHelper.instance.updateBookmarkLabel(
                                         (row['id'] as num).toInt(), edited);
+                                    if (!ctx.mounted) return;
                                     bookmarks =
                                         DBHelper.instance.getBookmarks(bookmarkSongId);
                                     setSheetState(() {});
