@@ -95,7 +95,7 @@ void main() {
       final format = read('lib/utils/format.dart');
       expect(format.contains('_latinReg'), isFalse,
           reason: 'a regex per comparison is the old sort hot path');
-      expect(format.contains('c >= 0x41 && c <= 0x5A'), isTrue);
+      expect(format.contains('r >= 0x41 && r <= 0x5A'), isTrue);
     });
 
     test('the favorites list is cached per library version', () {
