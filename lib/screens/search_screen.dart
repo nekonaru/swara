@@ -331,6 +331,9 @@ class _SearchScreenState extends State<SearchScreen> {
         _results = const <Song>[];
         _suggestion = null;
         _searching = false;
+        // Remember the failed version: retrying it every frame would spin
+        // forever. A library change or a new query starts a fresh attempt.
+        _resultsLibVersion = version;
       });
     }
   }
