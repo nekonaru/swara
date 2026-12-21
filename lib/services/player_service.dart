@@ -2348,7 +2348,6 @@ class PlayerService extends ChangeNotifier {
   /// when it already exists, it is never created just for this).
   /// The platform call is throttled, so a slider drag stays cheap, and the
   /// new value is persisted (debounced) for the next app run.
-  // TODO L10N: no user facing string added here, English only.
   /// Re-apply speed/pitch to the live player after preferences were replaced
   /// by a backup import (setters early-return when the value is unchanged).
   Future<void> reapplyAudioSettings() async {
@@ -2368,7 +2367,6 @@ class PlayerService extends ChangeNotifier {
 
   /// Set the pitch, clamped to pitchMin..pitchMax. Pitch is independent from
   /// speed: the tempo stays the same, only the tone height changes.
-  // TODO L10N: no user facing string added here, English only.
   Future<void> setPlaybackPitch(double pitch) async {
     if (_disposed) return;
     final clamped = pitch.clamp(pitchMin, pitchMax).toDouble();
@@ -2380,7 +2378,6 @@ class PlayerService extends ChangeNotifier {
   }
 
   /// Restore both speed and pitch to 1.0 in one call.
-  // TODO L10N: no user facing string added here, English only.
   Future<void> resetSpeedAndPitch() async {
     if (_disposed) return;
     _speed = 1.0;
@@ -2497,7 +2494,6 @@ class PlayerService extends ChangeNotifier {
   /// Enable or disable smart shuffle and persist the choice. Turning it on
   /// refreshes the play statistics, then reorders the songs after the current
   /// one so the change is visible right away.
-  // TODO L10N: no user facing string added here, English only.
   Future<void> setSmartShuffle(bool value) async {
     if (_smartShuffle == value) return;
     if (value) _abortCrossfadeForQueueEdit();
@@ -2535,7 +2531,6 @@ class PlayerService extends ChangeNotifier {
   ///
   /// Fire and forget: on failure the previous (or empty) maps stay in place
   /// and smart shuffle falls back to a plain shuffle.
-  // TODO L10N: no user facing string added here, English only.
   Future<void> refreshSmartShuffleStats() async {
     try {
       // DateTime(2000) was "all time", so call the all-time query directly:
@@ -2585,7 +2580,6 @@ class PlayerService extends ChangeNotifier {
   /// Set the A-B repeat segment. Returns false when invalid: A must be
   /// before B, and both must fit inside the current track duration
   /// (when the duration is known).
-  // TODO L10N: no user facing string added here, English only.
   bool setABRepeat(Duration a, Duration b) {
     if (a < Duration.zero || a >= b) return false;
     final dur = _activePlayer.duration;
@@ -2636,7 +2630,6 @@ class PlayerService extends ChangeNotifier {
 
   // Set the crossfade overlap, clamped to 0..12 seconds and persisted.
   // 0 keeps crossfade on but switches directly with no overlap.
-  // TODO L10N: no user facing string added here, English only.
   Future<void> setCrossfadeDuration(Duration duration) async {
     final clamped = duration.inSeconds
         .clamp(crossfadeMinSeconds, crossfadeMaxSeconds);
@@ -2651,7 +2644,6 @@ class PlayerService extends ChangeNotifier {
   }
 
   // Same as setCrossfadeDuration but takes whole seconds from a slider.
-  // TODO L10N: no user facing string added here, English only.
   Future<void> setCrossfadeSeconds(int seconds) {
     return setCrossfadeDuration(Duration(seconds: seconds));
   }
@@ -2703,7 +2695,6 @@ class PlayerService extends ChangeNotifier {
 
   /// Update whether the running time based timer waits for the current
   /// song to finish instead of fading out at once.
-  /// TODO L10N: no user facing string added here, English only.
   void setFinishCurrentSongOnSleep(bool value) {
     _finishCurrentSongOnSleep = value;
     // Turning the option off must also cancel an already armed pending stop,
@@ -2825,7 +2816,6 @@ class PlayerService extends ChangeNotifier {
 
   /// Arm or disarm the daily sleep schedule and persist the flag. Enabling
   /// starts the single ticker, disabling cancels it, so no timer ever leaks.
-  // TODO L10N: no user facing string added here, English only.
   Future<void> setSleepScheduleEnabled(bool value) async {
     if (_sleepScheduleEnabled == value) return;
     _sleepScheduleEnabled = value;
@@ -2848,7 +2838,6 @@ class PlayerService extends ChangeNotifier {
   }
 
   /// Change the scheduled time. Values outside the valid range are clamped.
-  // TODO L10N: no user facing string added here, English only.
   Future<void> setSleepScheduleTime(int hour, int minute) async {
     final h = hour.clamp(0, 23).toInt();
     final m = minute.clamp(0, 59).toInt();
