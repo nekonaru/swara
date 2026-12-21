@@ -95,7 +95,8 @@ _ScanResult _processTracksIsolate(Map<String, dynamic> input) {
   };
 
   String titleFromFilename(String path) {
-    final normalized = path.replaceAll(r'\\', '/');
+    // A single backslash, not a double one: r'\\' would be two characters.
+    final normalized = path.replaceAll('\\', '/');
     final name = normalized.substring(normalized.lastIndexOf('/') + 1);
     return name.replaceAll(_isolateFilenameExtReg, '').trim();
   }
@@ -339,15 +340,18 @@ class LibraryScanner {
           slice));
     }
     final ghostByKey = <String, Map<String, Object?>>{};
+    final ambiguousKeys = <String>{};
     for (final row in rows) {
       final path = row['filePath'] as String?;
       final dur = (row['durationMs'] as num?)?.toInt() ?? 0;
       if (path == null || dur <= 0) continue;
       final key = _moveKey(path, dur);
-      // Two rows with the same name and duration are ambiguous. Never bind
-      // one of them to a new file by guesswork.
-      if (ghostByKey.containsKey(key)) {
+      // Two or more rows with the same name and duration are ambiguous.
+      // Never bind one of them to a new file by guesswork. A plain
+      // add/remove toggle would treat the third duplicate as unique again.
+      if (ghostByKey.containsKey(key) || ambiguousKeys.contains(key)) {
         ghostByKey.remove(key);
+        ambiguousKeys.add(key);
       } else {
         ghostByKey[key] = row;
       }
