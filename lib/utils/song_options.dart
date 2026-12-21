@@ -508,10 +508,10 @@ Future<void> showSongOptions(
                   ],
                 ),
               );
+              final next = controller.text.trim();
+              controller.dispose();
               if (ok != true || !context.mounted) return;
-              await context
-                  .read<LibraryProvider>()
-                  .setLabel(song.id, controller.text.trim());
+              await context.read<LibraryProvider>().setLabel(song.id, next);
             },
           ),
           if (showFullDelete)
@@ -563,7 +563,12 @@ Future<void> showSongDetails(BuildContext context, Song song) async {
   try {
     if (await file.exists()) sizeBytes = await file.length();
   } catch (_) {}
-  final ext = song.filePath.split('.').last.toUpperCase();
+  // A real extension only: splitting on '.' shows a path fragment for an
+  // extensionless file and the folder tail when a directory contains a dot.
+  final ext = p
+      .extension(song.filePath)
+      .replaceFirst('.', '')
+      .toUpperCase();
   var played = 0;
   try {
     played = await DBHelper.instance.getPlayCountForSong(song.id);
@@ -582,7 +587,7 @@ Future<void> showSongDetails(BuildContext context, Song song) async {
     MapEntry(l.songDetailsArtist, song.artist),
     MapEntry(l.songDetailsAlbum, song.album),
     MapEntry(l.songDetailsGenre, song.genre ?? l.unknown),
-    MapEntry(l.songDetailsFormat, ext),
+    MapEntry(l.songDetailsFormat, ext.isEmpty ? l.unknown : ext),
     MapEntry(l.songDetailsDuration, _fmtMs(song.durationMs)),
     MapEntry(l.songDetailsSize, formatBytes(sizeBytes)),
     MapEntry(l.songDetailsPath, song.filePath),
