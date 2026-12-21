@@ -120,14 +120,18 @@ extension DBHelperHistory on DBHelper {
     var updated = 0;
     try {
       await database.transaction((txn) async {
+        var committed = 0;
         for (final id in ids) {
-          updated += await txn.update(
+          committed += await txn.update(
             'songs',
             {'lastPlayedAt': stamp},
             where: 'id = ?',
             whereArgs: [id],
           );
         }
+        // Only count after the whole transaction succeeded: a throw later
+        // rolls every update back, so a partial count would be a lie.
+        updated = committed;
       });
       await DBHelper.invalidateDashboardCache();
     } catch (e) {
