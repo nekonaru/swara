@@ -1296,6 +1296,10 @@ class BackupService {
       // Snapshot of the v3 counters, rolled back if the batch never commits.
       final beforeV3 = (metadataRestored, lyricsRestored, syncedLyricsRestored,
           lyricOffsetsRestored, bookmarksRestored);
+      // Per batch entry: the counters it would restore on success, in the
+      // order [metadata, lyrics, synced, offsets, bookmarks]. The summary is
+      // tallied from these after commit, so a rejected row is never counted.
+      final plannedDeltas = <List<int>>[];
       for (final (localId, raw) in resolvedV3Songs) {
           final localRows = localRowsById[localId];
           if (localRows == null) {
@@ -1378,15 +1382,20 @@ class BackupService {
           if (values.isNotEmpty) {
             batch.update('songs', values,
                 where: 'id = ?', whereArgs: [localId]);
+            plannedDeltas.add([
+              newTitle != null ||
+                      newArtist != null ||
+                      newAlbum != null ||
+                      newGenre != null ||
+                      newRegion != null
+                  ? 1
+                  : 0,
+              newLyrics != null ? 1 : 0,
+              0,
+              0,
+              0,
+            ]);
           }
-          if (newTitle != null ||
-              newArtist != null ||
-              newAlbum != null ||
-              newGenre != null ||
-              newRegion != null) {
-            metadataRestored++;
-          }
-          if (newLyrics != null) lyricsRestored++;
 
           if (!localLrcIds.contains(localId) && lrc != null && lrc.isNotEmpty) {
             localLrcIds.add(localId);
@@ -1400,13 +1409,13 @@ class BackupService {
               },
               conflictAlgorithm: ConflictAlgorithm.replace,
             );
-            syncedLyricsRestored++;
-            if (offset != 0) lyricOffsetsRestored++;
+            plannedDeltas.add([0, 0, 1, offset != 0 ? 1 : 0, 0]);
           }
 
           if (raw['isFavorite'] == true) {
             batch.update('songs', {'isFavorite': 1},
                 where: 'id = ?', whereArgs: [localId]);
+            plannedDeltas.add([0, 0, 0, 0, 0]);
           }
           final backedLabel = raw['label'] is String
               ? (raw['label'] as String).trim()
@@ -1418,6 +1427,7 @@ class BackupService {
               conflictAlgorithm: ConflictAlgorithm.replace,
             );
             localLabels[localId] = backedLabel;
+            plannedDeltas.add([0, 0, 0, 0, 0]);
           }
           final rawRating = raw['rating'];
           final backedRating = rawRating is num ? rawRating.toInt() : 0;
@@ -1426,6 +1436,7 @@ class BackupService {
             batch.update('songs', {'rating': backedRating.clamp(0, 5)},
                 where: 'id = ?', whereArgs: [localId]);
             localRatings[localId] = backedRating;
+            plannedDeltas.add([0, 0, 0, 0, 0]);
           }
           // Recency drives Recently Played and the unplayed smart rules.
           // Same conditional SQL as restoreLastPlayedAt.
@@ -1445,6 +1456,7 @@ class BackupService {
               [localId],
             );
           }
+          plannedDeltas.add([0, 0, 0, 0, 0]);
 
           final rawBookmarks = raw['bookmarks'];
           for (final item
@@ -1475,13 +1487,25 @@ class BackupService {
               'label': label,
               'createdAt': createdAt,
             });
-            bookmarksRestored++;
+            plannedDeltas.add([0, 0, 0, 0, 1]);
           }
       }
       try {
         // continueOnError keeps one bad row from discarding the whole
-        // restore, matching the old per-song catch.
-        await batch.commit(continueOnError: true, noResult: true);
+        // restore, matching the old per-song catch. The results are read back
+        // so a rejected entry is not reported as restored: with
+        // continueOnError the error comes back as a result, not a throw.
+        final results = await batch.commit(continueOnError: true);
+        for (var i = 0;
+            i < plannedDeltas.length && i < results.length;
+            i++) {
+          if (results[i] is DatabaseException) continue;
+          metadataRestored += plannedDeltas[i][0];
+          lyricsRestored += plannedDeltas[i][1];
+          syncedLyricsRestored += plannedDeltas[i][2];
+          lyricOffsetsRestored += plannedDeltas[i][3];
+          bookmarksRestored += plannedDeltas[i][4];
+        }
       } catch (e) {
         // A transaction-level failure wrote nothing: never report the
         // planned rows as restored.
