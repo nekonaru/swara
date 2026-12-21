@@ -161,6 +161,7 @@ class EqualizerService {
 
   Future<bool> attach(AudioPlayer player) {
     final next = _attachChain.then((_) => _attachNow(player));
+    // Keep the chain alive after a failed attach; the caller still gets it.
     _attachChain = next.then((_) {}, onError: (Object _) {});
     return next;
   }
@@ -240,6 +241,7 @@ class EqualizerService {
 
   Future<void> release() {
     final next = _attachChain.then((_) => _releaseNow());
+    // Keep the chain alive after a failed release; the caller still gets it.
     _attachChain = next.then((_) {}, onError: (Object _) {});
     return next;
   }

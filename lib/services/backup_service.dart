@@ -576,6 +576,7 @@ class BackupService {
       {String? password}) {
     final next =
         _importChain.then((_) => _importLibrary(rawJson, password: password));
+    // Keep the chain alive after a failed import; the caller still gets it.
     _importChain = next.then((_) {}, onError: (Object _) {});
     return next;
   }

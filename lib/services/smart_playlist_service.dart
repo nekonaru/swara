@@ -207,6 +207,7 @@ class SmartPlaylistService {
 
   static Future<T> _serialized<T>(Future<T> Function() op) {
     final next = _rebuildChain.then((_) => op());
+    // Keep the chain alive after a failed rebuild; the caller still gets it.
     _rebuildChain = next.then((_) {}, onError: (Object _) {});
     return next;
   }
