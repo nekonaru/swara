@@ -232,6 +232,10 @@ class _AzScrollbarState extends State<AzScrollbar>
           onVerticalDragUpdate: (d) =>
               _onTouch(d.localPosition, constraints.maxHeight),
           onVerticalDragEnd: (_) => _onRelease(),
+          // A cancelled drag (pointer taken by the system or another
+          // recognizer) never reaches onVerticalDragEnd, which would leave
+          // the letter bubble on screen.
+          onVerticalDragCancel: _onRelease,
           onTapDown: (d) =>
               _onTouch(d.localPosition, constraints.maxHeight),
           onTapUp: (_) => _onRelease(),
