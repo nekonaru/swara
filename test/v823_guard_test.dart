@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:swara/utils/backup_settings_codec.dart';
 
 // Guards for the v8.2.3 schema and restore fixes.
 void main() {
@@ -13,14 +14,21 @@ void main() {
     expect(db.contains('ALTER TABLE synced_lyrics ADD COLUMN offsetMs'), isTrue);
   });
 
-  test('settings codec keeps list values and normalizes numbers', () {
-    final codec = read('lib/utils/backup_settings_codec.dart');
-    // A JSON array is List<dynamic>: the old `is List<String>` missed it.
-    expect(codec.contains('value is List && value.every((e) => e is String)'), isTrue);
-    expect(codec.contains('intKeys'), isTrue);
-    expect(codec.contains('doubleKeys'), isTrue);
-    final backup = read('lib/services/backup_service.dart');
-    expect(backup.contains('List<String>.from(value)'), isTrue);
+  test('settings codec keeps valid values and rejects mismatched types', () {
+    final decoded = decodeBackupSettings(<String, dynamic>{
+      'textScale': 1, // int for a double reader: normalized to 1.0
+      'crossfadeSeconds': 2.5, // double for an int reader: normalized to 2
+      'custom_eq_gains': <dynamic>['1', '2'], // List<dynamic> from JSON
+      'shuffle': 'on', // wrong type for a bool reader: dropped
+      'themeMode': 5, // wrong type for a string reader: dropped
+      'unknownKey': 'x', // not whitelisted: dropped
+    });
+    expect(decoded['textScale'], 1.0);
+    expect(decoded['crossfadeSeconds'], 2);
+    expect(decoded['custom_eq_gains'], <String>['1', '2']);
+    expect(decoded.containsKey('shuffle'), isFalse);
+    expect(decoded.containsKey('themeMode'), isFalse);
+    expect(decoded.containsKey('unknownKey'), isFalse);
   });
 
   test('pre-decoded lyrics are never decoded twice', () {

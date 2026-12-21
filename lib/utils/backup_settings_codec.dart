@@ -1,68 +1,66 @@
-/// Decode the backup settings section defensively. Only whitelisted keys and
-/// primitive values are accepted so a corrupt section cannot poison prefs.
+/// The value shape each restored setting must have, matching the typed
+/// getter its owner reads it with. A key that is merely whitelisted but
+/// carries the wrong type would poison prefs: SharedPreferences stores it by
+/// runtime type and the next `getBool`/`getInt`/`getDouble` cast throws,
+/// aborting the rest of that settings load on every launch.
+enum _SettingKind { text, flag, count, measure, textList }
+
+const Map<String, _SettingKind> _kinds = <String, _SettingKind>{
+  'equalizerPreset': _SettingKind.text,
+  'custom_eq_gains': _SettingKind.textList,
+  'custom_eq_presets': _SettingKind.text,
+  'textScale': _SettingKind.measure,
+  'themeMode': _SettingKind.text,
+  'accentColorIndex': _SettingKind.count,
+  'amoledBlack': _SettingKind.flag,
+  'dynamicColor': _SettingKind.flag,
+  'loudness_enabled': _SettingKind.flag,
+  'crossfadeSeconds': _SettingKind.count,
+  'crossfadeEnabled': _SettingKind.flag,
+  'smartShuffle': _SettingKind.flag,
+  'fairShuffleV6': _SettingKind.flag,
+  'playbackSpeed': _SettingKind.measure,
+  'playbackPitch': _SettingKind.measure,
+  'sleepScheduleEnabled': _SettingKind.flag,
+  'sleepScheduleHour': _SettingKind.count,
+  'sleepScheduleMinute': _SettingKind.count,
+  'shuffle': _SettingKind.flag,
+  'repeatMode': _SettingKind.count,
+  'language_code': _SettingKind.text,
+};
+
+/// Decode the backup settings section defensively. Only whitelisted keys with
+/// a value of the type their reader expects are accepted, so a corrupt
+/// section cannot poison prefs.
 Map<String, Object> decodeBackupSettings(dynamic raw) {
   final result = <String, Object>{};
   if (raw is! Map) return result;
-  const keys = <String>{
-    'equalizerPreset',
-    'custom_eq_gains',
-    'custom_eq_presets',
-    'textScale',
-    'themeMode',
-    'accentColorIndex',
-    'amoledBlack',
-    'dynamicColor',
-    'loudness_enabled',
-    'crossfadeSeconds',
-    'crossfadeEnabled',
-    'smartShuffle',
-    'fairShuffleV6',
-    'playbackSpeed',
-    'playbackPitch',
-    'sleepScheduleEnabled',
-    'sleepScheduleHour',
-    'sleepScheduleMinute',
-    'shuffle',
-    'repeatMode',
-    'language_code',
-  };
-  // Keys whose readers call getInt / getDouble. JSON keeps no Dart number
-  // type, so a crossfade of 2.5 restored as a double would make getInt throw
-  // and abort the rest of the settings load.
-  const intKeys = <String>{
-    'accentColorIndex',
-    'crossfadeSeconds',
-    'sleepScheduleHour',
-    'sleepScheduleMinute',
-    'repeatMode',
-  };
-  const doubleKeys = <String>{
-    'textScale',
-    'playbackSpeed',
-    'playbackPitch',
-  };
   for (final entry in raw.entries) {
     final key = entry.key;
     final value = entry.value;
-    if (key is! String || !keys.contains(key)) continue;
-    if (value is String || value is bool) {
-      result[key] = value;
-    } else if (value is num) {
-      // A crafted backup can carry 1e999, which decodes as infinity:
-      // toInt on it throws (aborting the whole settings section) and an
-      // infinite double would poison the stored preference. Skip the key.
-      if (!value.isFinite) continue;
-      if (intKeys.contains(key)) {
-        result[key] = value.toInt();
-      } else if (doubleKeys.contains(key)) {
-        result[key] = value.toDouble();
-      } else {
-        result[key] = value;
-      }
-    } else if (value is List && value.every((e) => e is String)) {
-      // A JSON array decodes as List<dynamic>, never List<String>, so the
-      // old `value is List<String>` check silently dropped the EQ curve.
-      result[key] = List<String>.from(value);
+    if (key is! String) continue;
+    final kind = _kinds[key];
+    if (kind == null) continue;
+    switch (kind) {
+      case _SettingKind.text:
+        if (value is String) result[key] = value;
+      case _SettingKind.flag:
+        if (value is bool) result[key] = value;
+      case _SettingKind.count:
+        // A crafted backup can carry 1e999, which decodes as infinity:
+        // toInt on it throws (aborting the whole settings section) and an
+        // infinite number would poison the stored preference. Skip the key.
+        if (value is num && value.isFinite) result[key] = value.toInt();
+      case _SettingKind.measure:
+        // JSON keeps no Dart number type, so a crossfade of 2.5 restored as
+        // a double would make getInt throw; normalize to double here.
+        if (value is num && value.isFinite) result[key] = value.toDouble();
+      case _SettingKind.textList:
+        // A JSON array decodes as List<dynamic>, never List<String>, so the
+        // old `value is List<String>` check silently dropped the EQ curve.
+        if (value is List && value.every((e) => e is String)) {
+          result[key] = List<String>.from(value);
+        }
     }
   }
   return result;
