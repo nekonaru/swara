@@ -309,10 +309,25 @@ class SwaraAudioEffects : FlutterPlugin, MethodChannel.MethodCallHandler {
         }
     }
 
+    // A cached effect can lose control to another effect app (Wavelet, an
+    // OEM equalizer) without being released. The session shortcut must not
+    // report success while the DSP applies nothing, so verify control and
+    // try to take it back once.
+    private fun stillInControl(effect: AudioEffect?): Boolean {
+        if (effect == null) return false
+        return try {
+            if (effect.hasControl()) return true
+            effect.enabled = true
+            effect.hasControl()
+        } catch (_: Exception) {
+            false
+        }
+    }
+
     private fun attachEqualizer(sessionId: Int): Boolean {
         if (sessionId <= 0) return false
         if (equalizer != null && equalizerSessionId == sessionId) {
-            return true
+            return stillInControl(equalizer)
         }
         releaseEqualizer()
         var created: Equalizer? = null
@@ -347,7 +362,9 @@ class SwaraAudioEffects : FlutterPlugin, MethodChannel.MethodCallHandler {
 
     private fun attachLoudness(sessionId: Int): Boolean {
         if (sessionId <= 0) return false
-        if (loudness != null && loudnessSessionId == sessionId) return true
+        if (loudness != null && loudnessSessionId == sessionId) {
+            return stillInControl(loudness)
+        }
         releaseLoudness()
         var created: LoudnessEnhancer? = null
         return try {
@@ -381,7 +398,9 @@ class SwaraAudioEffects : FlutterPlugin, MethodChannel.MethodCallHandler {
 
     private fun attachBassBoost(sessionId: Int): Boolean {
         if (sessionId <= 0) return false
-        if (bassBoost != null && bassSessionId == sessionId) return true
+        if (bassBoost != null && bassSessionId == sessionId) {
+            return stillInControl(bassBoost)
+        }
         releaseBassBoost()
         var created: android.media.audiofx.BassBoost? = null
         return try {
@@ -416,7 +435,9 @@ class SwaraAudioEffects : FlutterPlugin, MethodChannel.MethodCallHandler {
 
     private fun attachVirtualizer(sessionId: Int): Boolean {
         if (sessionId <= 0) return false
-        if (virtualizer != null && virtualizerSessionId == sessionId) return true
+        if (virtualizer != null && virtualizerSessionId == sessionId) {
+            return stillInControl(virtualizer)
+        }
         releaseVirtualizer()
         var created: android.media.audiofx.Virtualizer? = null
         return try {
@@ -451,7 +472,9 @@ class SwaraAudioEffects : FlutterPlugin, MethodChannel.MethodCallHandler {
 
     private fun attachReverb(sessionId: Int): Boolean {
         if (sessionId <= 0) return false
-        if (reverb != null && reverbSessionId == sessionId) return true
+        if (reverb != null && reverbSessionId == sessionId) {
+            return stillInControl(reverb)
+        }
         releaseReverb()
         var created: android.media.audiofx.PresetReverb? = null
         return try {
