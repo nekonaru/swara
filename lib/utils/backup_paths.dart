@@ -6,7 +6,9 @@
 /// is not a directory separator. Merging those would bind one song's
 /// playlists, favorites and history to another.
 String normalizeBackupPath(String raw) {
-  var value = raw.replaceAll('\\', '/').trim();
+  // No trim: a file name may legally end with a space, and trimming would
+  // merge '/Music/a.mp3' with '/Music/a.mp3 ' into one identity.
+  var value = raw.replaceAll('\\', '/');
   while (value.contains('//')) {
     value = value.replaceAll('//', '/');
   }

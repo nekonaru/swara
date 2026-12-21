@@ -15,6 +15,15 @@ void main() {
     );
   });
 
+  test('trailing spaces are part of the name, not padding', () {
+    // Android allows a file name to end with a space; trimming would merge
+    // these two songs and bind one's playlists and history to the other.
+    expect(
+      normalizeBackupPath('/Music/a.mp3 '),
+      isNot(normalizeBackupPath('/Music/a.mp3')),
+    );
+  });
+
   test('separators and duplicate slashes collapse, trailing slash drops', () {
     expect(normalizeBackupPath('C:\\Music\\\\A.mp3/'), 'C:/Music/A.mp3');
     expect(normalizeBackupPath('/storage//emulated/0/'), '/storage/emulated/0');
