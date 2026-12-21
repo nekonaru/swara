@@ -1015,7 +1015,7 @@
     "@dataClearArtCacheSubtitle":  {
                                         "description":  "Subjudul baris bersihkan cache"
                                     },
-    "dataExportTitle":  "Export backup",
+    "dataExportTitle":  "Ekspor cadangan",
     "@dataExportTitle":  {
                               "description":  "Judul dialog export"
                           },
@@ -1048,7 +1048,7 @@
                                                               }
                                                 }
                            },
-    "dataImportTitle":  "Import backup",
+    "dataImportTitle":  "Impor cadangan",
     "@dataImportTitle":  {
                               "description":  "Judul dialog import"
                           },
@@ -1064,7 +1064,7 @@
     "@dataPaste":  {
                         "description":  "Tempel dari clipboard"
                     },
-    "dataImportAction":  "Import",
+    "dataImportAction":  "Impor",
     "@dataImportAction":  {
                                "description":  "Tombol konfirmasi import"
                            },
@@ -1226,7 +1226,7 @@
                                                              }
                                                }
                           },
-    "m3uImportButton":  "Import M3U",
+    "m3uImportButton":  "Impor M3U",
     "@m3uImportButton":  {
                               "description":  "Tombol chip Import M3U"
                           },
@@ -1681,7 +1681,7 @@
                                                              }
                                                }
                           },
-    "m3uExportMenu":  "Export M3U",
+    "m3uExportMenu":  "Ekspor M3U",
     "@m3uExportMenu":  {
                             "description":  "Menu dan tooltip Export M3U"
                         },
@@ -1847,10 +1847,6 @@
     "@bulkEditApply":  {
                             "description":  "Tombol terapkan bulk edit"
                         },
-    "bulkEditAction":  "Edit massal",
-    "@bulkEditAction":  {
-                             "description":  "Tooltip aksi bulk edit"
-                         },
     "dispSection":  "Tampilan",
     "@dispSection":  {
                           "description":  "Section tampilan pengaturan"

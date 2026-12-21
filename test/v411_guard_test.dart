@@ -64,5 +64,8 @@ void main() {
     expect(id.contains('"dataSection":  "Data dan Cadangan"'), isTrue);
     expect(id.contains('"dataExport":  "Ekspor cadangan"'), isTrue);
     expect(id.contains('"dataImport":  "Impor cadangan"'), isTrue);
+    // The dialog titles actually rendered, not only the settings tiles.
+    expect(id.contains('"dataExportTitle":  "Ekspor cadangan"'), isTrue);
+    expect(id.contains('"dataImportTitle":  "Impor cadangan"'), isTrue);
   });
 }

@@ -1220,7 +1220,7 @@ class AppLocalizationsId extends AppLocalizations {
       'Hapus file cover dan bersihkan referensi';
 
   @override
-  String get dataExportTitle => 'Export backup';
+  String get dataExportTitle => 'Ekspor cadangan';
 
   @override
   String dataExportReady(int chars, String size) {
@@ -1239,7 +1239,7 @@ class AppLocalizationsId extends AppLocalizations {
   }
 
   @override
-  String get dataImportTitle => 'Import backup';
+  String get dataImportTitle => 'Impor cadangan';
 
   @override
   String get dataImportPrompt =>
@@ -1252,7 +1252,7 @@ class AppLocalizationsId extends AppLocalizations {
   String get dataPaste => 'Tempel';
 
   @override
-  String get dataImportAction => 'Import';
+  String get dataImportAction => 'Impor';
 
   @override
   String get dataConfirmImportTitle => 'Konfirmasi import';
@@ -1342,7 +1342,7 @@ class AppLocalizationsId extends AppLocalizations {
   }
 
   @override
-  String get m3uImportButton => 'Import M3U';
+  String get m3uImportButton => 'Impor M3U';
 
   @override
   String get dashStreak => 'Streak harian';
@@ -1609,7 +1609,7 @@ class AppLocalizationsId extends AppLocalizations {
   }
 
   @override
-  String get m3uExportMenu => 'Export M3U';
+  String get m3uExportMenu => 'Ekspor M3U';
 
   @override
   String get hourlyTitle => 'Jam dengar';
@@ -1717,9 +1717,6 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get bulkEditApply => 'Terapkan ke semua';
-
-  @override
-  String get bulkEditAction => 'Edit massal';
 
   @override
   String get dispSection => 'Tampilan';
@@ -1837,6 +1834,9 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get missLyricsEntry => 'Lirik hilang';
+
+  @override
+  String get bulkEditAction => 'Edit massal';
 
   @override
   String get librarySelectAll => 'Pilih semua';
