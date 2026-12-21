@@ -16,22 +16,33 @@ class MainActivity : AudioServiceFragmentActivity() {
     private var shareChannel: MethodChannel? = null
     private var iconChannel: MethodChannel? = null
     private var spotifyChannel: MethodChannel? = null
-    // Spotify OAuth redirect arrives as an external VIEW intent. It can arrive
-    // before Flutter has armed its handler, so it is stashed like widget taps.
-    private var pendingSpotifyCallback: Map<String, String>? = null
-    private var spotifyHandlerReady = false
-    private val pendingImportUris = ArrayList<String>()
-    private var shareHandlerReady = false
-    // Widget rebinds touch RemoteViews and the widget manager; keep that
-    // off the main looper.
-    private val widgetExecutor =
-        java.util.concurrent.Executors.newSingleThreadExecutor()
-    // A widget tap that lands before the Flutter handler is armed is kept
-    // here instead of being dropped; getInitialAction replays it.
-    private var pendingWidgetAction: String? = null
-    // Set by Flutter once its method-call handler is armed; widget taps
-    // only forward directly after that (before it, they are stashed).
-    private var flutterHandlerReady = false
+
+    companion object {
+        // Engine-scoped, not activity-scoped. The audio service keeps the
+        // engine and the Dart isolate alive after this activity is destroyed,
+        // and Dart arms each handler once per isolate, not once per activity.
+        // A recreated activity must see them as already armed, or widget
+        // taps, shared files and the Spotify redirect stop arriving.
+        // The engine identity guards the flags: a replaced engine means a
+        // new isolate, and the old readiness must not leak into it.
+        private var stateEngine: java.lang.ref.WeakReference<FlutterEngine>? = null
+        @Volatile private var flutterHandlerReady = false
+        @Volatile private var shareHandlerReady = false
+        @Volatile private var spotifyHandlerReady = false
+        // Spotify OAuth redirect arrives as an external VIEW intent. It can
+        // arrive before Flutter has armed its handler, so it is stashed like
+        // widget taps.
+        private var pendingSpotifyCallback: Map<String, String>? = null
+        private val pendingImportUris = ArrayList<String>()
+        // A widget tap that lands before the Flutter handler is armed is kept
+        // here instead of being dropped; getInitialAction replays it.
+        private var pendingWidgetAction: String? = null
+        // Widget rebinds touch RemoteViews and the widget manager; keep that
+        // off the main looper. Process-scoped: playback keeps the engine alive
+        // after the activity is gone, so the widget must keep updating.
+        private val widgetExecutor =
+            java.util.concurrent.Executors.newSingleThreadExecutor()
+    }
 
     override fun onCreate(savedInstanceState: android.os.Bundle?) {
         // Android 12+ native splash (navy tile, brand glyph); a no-op on
@@ -46,8 +57,52 @@ class MainActivity : AudioServiceFragmentActivity() {
                 .start()
         }
         super.onCreate(savedInstanceState)
+        // Only collect here. On a fresh launch the Flutter fragment is
+        // attached asynchronously, so no channel exists yet; delivery happens
+        // at the end of configureFlutterEngine (live isolate) or through
+        // getInitialAction / getInitialImport / getInitialCallback (new one).
         collectImportIntent(intent)
         collectSpotifyIntent(intent)
+        collectWidgetAction(intent)
+    }
+
+    // A widget tap reaches the activity as an intent extra. Keep it in the
+    // shared slot and strip the extra: it is only transport and must not
+    // replay on a later relaunch.
+    private fun collectWidgetAction(intent: android.content.Intent?) {
+        if (intent == null) return
+        val action = intent.getStringExtra("swara_widget_action") ?: return
+        intent.removeExtra("swara_widget_action")
+        // The first unhandled tap wins; a second overwriting it would
+        // silently discard the user's first intent.
+        if (pendingWidgetAction == null) pendingWidgetAction = action
+    }
+
+    // Send stashed work once both the channel and the Dart handler exist.
+    // A live isolate never calls getInitial* again, so this is its only
+    // delivery path after the activity was recreated.
+    private fun deliverPending() {
+        if (widgetChannel != null && flutterHandlerReady) {
+            val action = pendingWidgetAction
+            if (action != null) {
+                pendingWidgetAction = null
+                widgetChannel?.invokeMethod("onWidgetAction", action)
+            }
+        }
+        if (shareChannel != null && shareHandlerReady &&
+            pendingImportUris.isNotEmpty()
+        ) {
+            val uris = ArrayList(pendingImportUris)
+            pendingImportUris.clear()
+            shareChannel?.invokeMethod("onImportUris", uris)
+        }
+        if (spotifyChannel != null && spotifyHandlerReady) {
+            val callback = pendingSpotifyCallback
+            if (callback != null) {
+                pendingSpotifyCallback = null
+                spotifyChannel?.invokeMethod("onSpotifyCallback", callback)
+            }
+        }
     }
 
     private fun collectSpotifyIntent(intent: android.content.Intent?) {
@@ -60,10 +115,6 @@ class MainActivity : AudioServiceFragmentActivity() {
         pendingSpotifyCallback = callback
         // Consume the redirect so a later cold start does not replay it.
         intent.data = null
-        if (spotifyHandlerReady) {
-            spotifyChannel?.invokeMethod("onSpotifyCallback", callback)
-            pendingSpotifyCallback = null
-        }
     }
 
     private fun collectImportIntent(intent: android.content.Intent?) {
@@ -128,10 +179,28 @@ class MainActivity : AudioServiceFragmentActivity() {
             val value = uri.toString()
             if (!pendingImportUris.contains(value)) pendingImportUris.add(value)
         }
+        if (uris.isNotEmpty()) {
+            // Drop the payload from our intent copy: a re-delivery to this
+            // activity (onNewIntent, in-process task relaunch) cannot import
+            // it twice. The system keeps its own ActivityRecord copy, so a
+            // relaunch after process death still re-delivers it; the import
+            // duplicate guard handles that case.
+            intent.data = null
+            intent.clipData = null
+            intent.removeExtra(android.content.Intent.EXTRA_STREAM)
+        }
     }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        if (stateEngine?.get() !== flutterEngine) {
+            // A replaced engine means a new Dart isolate: nothing is armed
+            // until it says so, and the old readiness must not leak in.
+            stateEngine = java.lang.ref.WeakReference(flutterEngine)
+            flutterHandlerReady = false
+            shareHandlerReady = false
+            spotifyHandlerReady = false
+        }
         // Register our in-app effect helpers (native equalizer, audio effect
         // session broadcasts, noisy listener). External plugins are added by
         // the generated plugin registrant; this one is ours.
@@ -159,10 +228,10 @@ class MainActivity : AudioServiceFragmentActivity() {
                         val queueJson = args?.get("queueJson") as? String ?: "[]"
                         val queueLength = (args?.get("queueLength") as? Number)?.toInt() ?: 5
                         val compact = args?.get("compact") as? Boolean ?: false
-                        // Caching and rebinds run on a background thread; a
-                        // tap that lands after onDestroy must not crash the
-                        // app, it is simply dropped (the widget will refresh
-                        // on the next onUpdate).
+                        // Caching and rebinds run on a background thread. The
+                        // executor is process-scoped so widget updates keep
+                        // working after the activity is destroyed; the catch
+                        // only covers the process shutting down.
                         try {
                             widgetExecutor.execute {
                                 SwaraWidgetProvider.updateAll(
@@ -229,6 +298,7 @@ class MainActivity : AudioServiceFragmentActivity() {
                         // Flutter arms its Dart-side handler only at a
                         // post-frame callback; forward taps only after this.
                         flutterHandlerReady = true
+                        deliverPending()
                         result.success(null)
                     }
                     else -> result.notImplemented()
@@ -249,11 +319,7 @@ class MainActivity : AudioServiceFragmentActivity() {
                     }
                     "notifyHandlerReady" -> {
                         shareHandlerReady = true
-                        if (pendingImportUris.isNotEmpty()) {
-                            val uris = ArrayList(pendingImportUris)
-                            pendingImportUris.clear()
-                            invokeMethod("onImportUris", uris)
-                        }
+                        deliverPending()
                         result.success(null)
                     }
                     "importAudioFiles" -> {
@@ -263,6 +329,22 @@ class MainActivity : AudioServiceFragmentActivity() {
                             try { android.net.Uri.parse(it) } catch (_: Exception) { null }
                         }
                         SwaraAudioImport.import(applicationContext, parsed) { data ->
+                            // The copies are done, so the persistable read
+                            // grants taken at share time are no longer needed
+                            // and would otherwise pile up against the
+                            // system's per-app limit.
+                            for (uri in parsed) {
+                                try {
+                                    applicationContext.contentResolver
+                                        .releasePersistableUriPermission(
+                                            uri,
+                                            android.content.Intent
+                                                .FLAG_GRANT_READ_URI_PERMISSION,
+                                        )
+                                } catch (_: Exception) {
+                                    // No persisted grant for this uri.
+                                }
+                            }
                             result.success(data)
                         }
                     }
@@ -279,10 +361,7 @@ class MainActivity : AudioServiceFragmentActivity() {
                 when (call.method) {
                     "notifyHandlerReady" -> {
                         spotifyHandlerReady = true
-                        pendingSpotifyCallback?.let {
-                            invokeMethod("onSpotifyCallback", it)
-                            pendingSpotifyCallback = null
-                        }
+                        deliverPending()
                         result.success(null)
                     }
                     "getInitialCallback" -> {
@@ -340,43 +419,17 @@ class MainActivity : AudioServiceFragmentActivity() {
                 }
             }
         }
-        // If the app was launched from a widget tap while the process was
-        // dead, the extra still exists; Flutter's getInitialAction replay
-        // picks it up during engine startup. Taps that land while the engine
-        // is running go through onNewIntent; Flutter arms forwarding via
-        // notifyHandlerReady, and taps that arrive before it are stashed.
+        // Deliver whatever was stashed while no channel existed. On a new
+        // isolate nothing is armed yet, so getInitial* pulls it instead.
+        deliverPending()
     }
 
     override fun onNewIntent(intent: android.content.Intent) {
         super.onNewIntent(intent)
         collectImportIntent(intent)
         collectSpotifyIntent(intent)
-        if (shareHandlerReady && pendingImportUris.isNotEmpty()) {
-            val uris = ArrayList(pendingImportUris)
-            pendingImportUris.clear()
-            shareChannel?.invokeMethod("onImportUris", uris)
-        }
-        // Widget tapped while the activity is already up; forward the action.
-        // Remove the extra right away so a later cold start never replays it.
-        val action = intent.getStringExtra("swara_widget_action")
-        if (action != null) {
-            intent.removeExtra("swara_widget_action")
-            if (flutterHandlerReady) {
-                widgetChannel?.invokeMethod("onWidgetAction", action)
-            } else {
-                // Flutter's handler is not armed yet (engine
-                // still booting); keep the action instead of dropping it.
-                // The first pre-ready tap wins; a second tap overwriting it
-                // would silently discard the user's first intent.
-                if (pendingWidgetAction == null) {
-                    pendingWidgetAction = action
-                }
-            }
-        }
-    }
-
-    override fun onDestroy() {
-        widgetExecutor.shutdown()
-        super.onDestroy()
+        collectWidgetAction(intent)
+        // The activity is alive, so its channels exist: deliver what is armed.
+        deliverPending()
     }
 }
