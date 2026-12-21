@@ -84,4 +84,69 @@ void main() {
       reason: 'placeholder not used in message: ${missing.join(', ')}',
     );
   });
+
+  test('every placeholder appears in its Indonesian message', () {
+    final id = loadArb('app_id');
+    final missing = <String>[];
+    for (final key in messageKeys(id)) {
+      final message = id[key];
+      if (message is! String) continue;
+      for (final placeholder in placeholderNames(id, key)) {
+        if (!message.contains('{$placeholder}')) missing.add('$key/$placeholder');
+      }
+    }
+    expect(
+      missing,
+      isEmpty,
+      reason: 'placeholder not used in Indonesian message: ${missing.join(', ')}',
+    );
+  });
+
+  test('placeholder types match between English and Indonesian', () {
+    final en = loadArb('app_en');
+    final id = loadArb('app_id');
+    String typeOf(Map<String, dynamic> arb, String key, String name) {
+      final meta = arb['@$key'];
+      if (meta is! Map) return 'Object';
+      final placeholders = meta['placeholders'];
+      if (placeholders is! Map) return 'Object';
+      final placeholder = placeholders[name];
+      if (placeholder is! Map) return 'Object';
+      return (placeholder['type'] ?? 'Object').toString();
+    }
+
+    final mismatched = <String>[];
+    for (final key in messageKeys(en)) {
+      for (final name in placeholderNames(en, key)) {
+        if (typeOf(en, key, name) != typeOf(id, key, name)) {
+          mismatched.add('$key/$name');
+        }
+      }
+    }
+    expect(
+      mismatched,
+      isEmpty,
+      reason: 'placeholder type mismatch: ${mismatched.join(', ')}',
+    );
+  });
+
+  test('generated localizations are not stale', () {
+    // A committed gen file that lags behind the ARBs silently serves old
+    // strings until someone runs gen-l10n, so every key must be generated.
+    final en = loadArb('app_en');
+    final base = File('lib/l10n/gen/app_localizations.dart').readAsStringSync();
+    final idGen =
+        File('lib/l10n/gen/app_localizations_id.dart').readAsStringSync();
+    final stale = <String>[];
+    for (final key in messageKeys(en)) {
+      final declared = RegExp('String (get )?${RegExp.escape(key)}\\b');
+      if (!declared.hasMatch(base)) stale.add('$key (base)');
+      if (!declared.hasMatch(idGen)) stale.add('$key (id)');
+    }
+    expect(
+      stale,
+      isEmpty,
+      reason: 'run flutter gen-l10n, missing: ${stale.join(', ')}',
+    );
+  });
 }

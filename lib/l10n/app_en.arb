@@ -1847,10 +1847,6 @@
     "@bulkEditApply":  {
                             "description":  "Bulk edit apply button"
                         },
-    "bulkEditAction":  "Bulk edit",
-    "@bulkEditAction":  {
-                             "description":  "Bulk edit action tooltip"
-                         },
     "dispSection":  "Display",
     "@dispSection":  {
                           "description":  "Display settings section"

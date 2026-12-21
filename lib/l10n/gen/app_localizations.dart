@@ -3044,12 +3044,6 @@ abstract class AppLocalizations {
   /// **'Apply to all'**
   String get bulkEditApply;
 
-  /// Bulk edit tooltip
-  ///
-  /// In en, this message translates to:
-  /// **'Bulk edit'**
-  String get bulkEditAction;
-
   /// Display settings section
   ///
   /// In en, this message translates to:
@@ -3247,6 +3241,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Missing lyrics'**
   String get missLyricsEntry;
+
+  /// Bulk edit tooltip
+  ///
+  /// In en, this message translates to:
+  /// **'Bulk edit'**
+  String get bulkEditAction;
 
   /// Select all rows tooltip
   ///

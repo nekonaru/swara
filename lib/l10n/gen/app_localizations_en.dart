@@ -1719,9 +1719,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get bulkEditApply => 'Apply to all';
 
   @override
-  String get bulkEditAction => 'Bulk edit';
-
-  @override
   String get dispSection => 'Display';
 
   @override
@@ -1838,6 +1835,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get missLyricsEntry => 'Missing lyrics';
+
+  @override
+  String get bulkEditAction => 'Bulk edit';
 
   @override
   String get librarySelectAll => 'Select all';
