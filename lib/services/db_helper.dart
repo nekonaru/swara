@@ -1353,6 +1353,9 @@ class DBHelper {
           for (final row in await txn.query(table,
               where: 'songId = ?', whereArgs: [dupId])) {
             final copy = Map<String, Object?>.from(row)..['songId'] = keeperId;
+            // song_bookmarks has its own autoincrement id: keeping it would
+            // collide with the original row and the copy would be dropped.
+            if (table == 'song_bookmarks') copy.remove('id');
             await txn.insert(table, copy,
                 conflictAlgorithm: ConflictAlgorithm.ignore);
           }
