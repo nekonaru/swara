@@ -115,6 +115,9 @@ class EmbeddedArtService {
       if (await file.exists() && await file.length() > 0) {
         final head = await _header(file);
         if (head != null && _looksLikeImage(head)) {
+          // An evict() during the awaits above must win: re-indexing here
+          // would resurrect the stale cover it just removed.
+          if (generation != _evictGeneration) return null;
           _knownPaths[songId] = file.path;
           return file.path;
         }
