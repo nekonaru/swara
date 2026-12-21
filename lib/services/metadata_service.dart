@@ -679,8 +679,10 @@ class MetadataService {
     song.album = _sanitizeField(parsed['album'], song.album);
     final genre = parsed['genre'] as String?;
     song.genre = genre != null ? _sanitizeField(genre, genre) : song.genre;
-    song.albumArtUrl =
-        (parsed['artwork'] as String?)?.replaceAll('100x100', '600x600');
+    final artwork = parsed['artwork'] as String?;
+    if (artwork != null && artwork.isNotEmpty) {
+      song.albumArtUrl = artwork.replaceAll('100x100', '600x600');
+    }
     song.region = _guessRegion(parsed['country']?.toString(), song.artist);
     return true;
   }
