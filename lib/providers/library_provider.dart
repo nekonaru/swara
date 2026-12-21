@@ -787,7 +787,9 @@ class LibraryProvider extends ChangeNotifier {
       } else {
         await prefs.setString(_kVolumeFilter, value);
       }
-    } catch (_) {}
+    } catch (_) {
+      // Best effort: the filter still applies for this session.
+    }
     await loadFromDb();
   }
 

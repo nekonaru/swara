@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:math';
 
 import 'package:crypto/crypto.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
@@ -99,7 +100,9 @@ class SpotifyService {
       } else {
         await prefs.setString(_clientIdKey, clientId);
       }
-    } catch (_) {}
+    } catch (_) {
+      // Best effort: the id still works for this session when unsaved.
+    }
   }
 
   /// A cryptographically random string using the PKCE allowed alphabet.
@@ -128,7 +131,11 @@ class SpotifyService {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString(_stateKey, state);
       await prefs.setString(_verifierKey, verifier);
-    } catch (_) {}
+    } catch (e) {
+      // The callback cannot validate without the saved pair, so record it
+      // instead of letting the login time out silently.
+      debugPrint('Spotify: saving the PKCE state failed: $e');
+    }
     return Uri.https('accounts.spotify.com', '/authorize', {
       'client_id': clientId,
       'response_type': 'code',
@@ -246,7 +253,10 @@ class SpotifyService {
     try {
       final decoded = jsonDecode(res.body);
       if (decoded is Map<String, dynamic>) json = decoded;
-    } catch (_) {}
+    } catch (_) {
+      // A non-JSON body is expected on failures; the status check below
+      // reports it with the generic message.
+    }
     if (res.statusCode != 200) {
       throw SpotifyException(
         (json['error_description'] ?? json['error'] ?? 'Token request failed')
@@ -327,7 +337,9 @@ class SpotifyService {
         if (error is Map && error['message'] != null) {
           detail = error['message'].toString();
         }
-      } catch (_) {}
+      } catch (_) {
+        // A non-JSON error body keeps the HTTP status as the detail.
+      }
       throw SpotifyException(detail, status: res.statusCode);
     }
     return res;

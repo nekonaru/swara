@@ -34,14 +34,18 @@ class SearchHistoryService {
       list.insert(0, value);
       if (list.length > maxEntries) list.removeRange(maxEntries, list.length);
       await prefs.setStringList(_key, list);
-    } catch (_) {}
+    } catch (_) {
+      // Best effort: a failed write only loses this optional preference.
+    }
   }
 
   static Future<void> clear() async {
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.remove(_key);
-    } catch (_) {}
+    } catch (_) {
+      // Best effort: a failed write only loses this optional preference.
+    }
   }
 }
 
@@ -68,7 +72,9 @@ class ListeningGoalService {
       } else {
         await prefs.setInt(_key, minutes);
       }
-    } catch (_) {}
+    } catch (_) {
+      // Best effort: a failed write only loses this optional preference.
+    }
   }
 }
 
@@ -103,7 +109,9 @@ class WidgetSettingsService {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setInt(_queueKey, length.clamp(3, 8));
       queueLengthSync = length.clamp(3, 8);
-    } catch (_) {}
+    } catch (_) {
+      // Best effort: a failed write only loses this optional preference.
+    }
   }
 
   static Future<bool> compact() async {
@@ -120,7 +128,9 @@ class WidgetSettingsService {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setBool(_styleKey, value);
       compactSync = value;
-    } catch (_) {}
+    } catch (_) {
+      // Best effort: a failed write only loses this optional preference.
+    }
   }
 }
 
@@ -262,7 +272,9 @@ class AppIconPreference {
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString(key, value);
-    } catch (_) {}
+    } catch (_) {
+      // Best effort: a failed write only loses this optional preference.
+    }
   }
 }
 
@@ -286,7 +298,9 @@ class NotificationStyleService {
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setBool(key, value);
-    } catch (_) {}
+    } catch (_) {
+      // Best effort: a failed write only loses this optional preference.
+    }
   }
 }
 

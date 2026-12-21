@@ -1713,7 +1713,9 @@ class PlayerService extends ChangeNotifier {
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setBool(_prefsFairShuffleKey, value);
-    } catch (_) {}
+    } catch (_) {
+      // Best effort: the toggle still applies for this session.
+    }
     if (value && _shuffle && currentSong != null) {
       _playOrder = _shuffledTailAfter(_playOrder[_posInOrder]);
       _posInOrder = 0;
@@ -1740,7 +1742,9 @@ class PlayerService extends ChangeNotifier {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setDouble('shuffle_rarity_v8', _rarityWeight);
       await prefs.setDouble('shuffle_freshness_v8', _freshnessWeight);
-    } catch (_) {}
+    } catch (_) {
+      // Best effort: the weights still apply for this session.
+    }
     if (_shuffle && currentSong != null) {
       // A fade in flight captured its target slot before the reorder, so it
       // would land on a different song. Every other order rebuild aborts it

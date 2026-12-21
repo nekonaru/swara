@@ -42,6 +42,8 @@ class RecoveryService {
   Future<void> markOffered() async {
     try {
       await SnapshotService.markAutoRestoreOffered();
-    } catch (_) {}
+    } catch (_) {
+      // Best effort: a failed marker only means the offer shows again.
+    }
   }
 }
