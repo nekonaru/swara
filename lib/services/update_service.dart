@@ -238,7 +238,9 @@ class UpdateService {
       // cache never holds a half-written APK.
       try {
         await apkFile.delete();
-      } catch (_) {}
+      } catch (_) {
+        // Best effort: the download error is reported on the next line.
+      }
       debugPrint('Update download failed: $e');
       return (null, false, false);
     }

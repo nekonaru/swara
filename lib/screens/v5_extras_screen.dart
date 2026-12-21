@@ -122,7 +122,10 @@ class _V5ExtrasScreenState extends State<V5ExtrasScreen> {
         }
       }
       _widgetConfigs = configs;
-    } catch (_) {}
+    } catch (e) {
+      // Best effort: a missing widget channel just leaves the defaults.
+      debugPrint('Widget config load failed: $e');
+    }
     if (mounted) setState(() {});
   }
 

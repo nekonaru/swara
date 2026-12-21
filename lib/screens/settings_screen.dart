@@ -405,7 +405,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
         // linger in the temp directory forever.
         try {
           await File(path).delete();
-        } catch (_) {}
+        } catch (_) {
+          // Best effort: the APK is only a cache once the installer is up.
+        }
         break;
       case 'no_permission':
         // The user was sent to the grant screen. Keep the verified APK and
@@ -430,7 +432,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
     if (status == 'ok') {
       try {
         await File(path).delete();
-      } catch (_) {}
+      } catch (_) {
+        // Best effort: the APK is only a cache once the installer is up.
+      }
     } else {
       _showSnack(AppLocalizations.of(context)!.settingsUpdateInstallFailed);
     }
@@ -850,7 +854,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
       await PlayerService.instance.reapplyAudioSettings();
       try {
         await language.load();
-      } catch (_) {}
+      } catch (_) {
+        // Best effort: the summary below still uses the loaded strings.
+      }
       if (!mounted) return;
       final l10nAfter = AppLocalizations.of(context)!;
       setState(() => _busyData = false);

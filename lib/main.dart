@@ -229,7 +229,10 @@ Future<void> _handleSharedImport(List<String> uris) async {
   if (uris.isEmpty) return;
   try {
     await _WidgetBridge.bootFuture;
-  } catch (_) {}
+  } catch (e) {
+    // Best effort: the import below still works without the widget bridge.
+    debugPrint('Shared import: widget bridge boot failed: $e');
+  }
   final result = await ShareImportService.instance.importUris(uris);
   if (result.imported > 0) {
     await LibraryProvider.instance.scanDevice();
