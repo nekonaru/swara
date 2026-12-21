@@ -562,6 +562,11 @@ class PlayerService extends ChangeNotifier {
   Future<void> _restoreResumeState() async {
     if (_resumeRestored) return;
     _resumeRestored = true;
+    // The restore runs unawaited from init. If the user starts a song while it
+    // is still loading, every later write here would fight the user's own
+    // play: the queue, the source file and the position belong to them now.
+    final playGen = _playGeneration;
+    bool stillOurs() => playGen == _playGeneration && !_disposed;
     try {
       final prefs = await SharedPreferences.getInstance();
       final raw = prefs.getString(_prefsResumeQueueKey);
@@ -578,6 +583,7 @@ class PlayerService extends ChangeNotifier {
       _completionHandled = true;
       _suspendAutoActions = true;
       final songs = await DBHelper.instance.getSongsByIds(ids);
+      if (!stillOurs()) return;
       if (songs.isEmpty) return;
       _queue = List.of(songs);
       _playOrder = List.generate(_queue.length, (i) => i);
@@ -598,11 +604,14 @@ class PlayerService extends ChangeNotifier {
       final song = currentSong;
       if (song == null) return;
       await _player.setFilePath(song.filePath);
+      if (!stillOurs()) return;
       // The resume slice rebuilt the queue, so resolve the restored song's
       // trim now instead of relying on the empty-queue bootstrap.
       await refreshPlaybackSettings();
+      if (!stillOurs()) return;
       applyTrimToPlayer(_player, song);
       await _applyReplayGain(song, _player);
+      if (!stillOurs()) return;
       unawaited(_vol(() => _setVol(_player, 1)));
       final savedMs = prefs.getInt(_prefsResumePositionMsKey) ?? 0;
       final durMs = song.durationMs;
@@ -612,6 +621,7 @@ class PlayerService extends ChangeNotifier {
               ? Duration.zero
               : Duration(milliseconds: savedMs);
       await _player.seek(position);
+      if (!stillOurs()) return;
       // Expose the restored offset so the widget can display it before the
       // platform re-emits a position event; cleared on the first real play.
       _restoredPositionMs = position.inMilliseconds;
@@ -649,6 +659,8 @@ class PlayerService extends ChangeNotifier {
       }
     } catch (e) {
       debugPrint('Failed to restore resume state: $e');
+      // A failure after the user took over must not roll back their session.
+      if (!stillOurs()) return;
       // Roll the phantom session back: an unplayable restored file must not
       // leave a mini player with no source behind it.
       _queue = const <Song>[];
@@ -1219,12 +1231,16 @@ class PlayerService extends ChangeNotifier {
   EffectivePlaybackSettings _effectiveSettingsFor(Song song) =>
       _settingsCache[song.id] ??= settingsFor(song);
 
-  void _maybeAdvanceAtDuration(Duration position) {
-    if (_crossfadeActiveGeneration != -1) return; // fade owns this track's end
+  /// Returns true when the tick was consumed by a track completion, so the
+  /// crossfade trigger does not also start a transition for the same song.
+  bool _maybeAdvanceAtDuration(Duration position) {
+    if (_crossfadeActiveGeneration != -1) return false; // fade owns this track's end
+    if (_completionHandled) return false;
     final dur = _effectiveEnd;
-    if (dur <= Duration.zero) return;
-    if (position < dur - const Duration(milliseconds: 100)) return;
+    if (dur <= Duration.zero) return false;
+    if (position < dur - const Duration(milliseconds: 100)) return false;
     _handleCompletionOnce();
+    return true;
   }
 
   /// Subscribe to the active player's position stream for A-B repeat,
@@ -1237,7 +1253,9 @@ class PlayerService extends ChangeNotifier {
     // The user owns the playhead while dragging: no A-B yank, no crossfade.
     if (_userSeeking) return;
     if (_checkABRepeat(position)) return;
-    _maybeAdvanceAtDuration(position);
+    // The watchdog advances the track synchronously before suspending, so a
+    // crossfade started after it would run a second transition on top.
+    if (_maybeAdvanceAtDuration(position)) return;
     _maybeStartCrossfade(position);
   }
 
