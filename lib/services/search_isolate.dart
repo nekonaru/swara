@@ -103,10 +103,19 @@ class SearchIsolateClient {
   bool _disposed = false;
   Future<void>? _starting;
 
-  Future<void> start() {
-    if (_starting != null) return _starting!;
-    _starting = _start();
-    return _starting!;
+  Future<void> start() async {
+    final pending = _starting;
+    if (pending != null) return pending;
+    final task = _start();
+    _starting = task;
+    try {
+      await task;
+    } catch (_) {
+      // A failed spawn must not be cached, or every later start() would
+      // rethrow it and the client could never spawn an isolate again.
+      if (identical(_starting, task)) _starting = null;
+      rethrow;
+    }
   }
 
   void _onReply(dynamic message) {
