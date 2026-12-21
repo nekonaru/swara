@@ -121,7 +121,9 @@ class EmbeddedArtService {
         // A truncated file from an interrupted copy must not be served.
         try {
           await file.delete();
-        } catch (_) {}
+        } catch (_) {
+          // Best effort: a leftover file is discarded again next time.
+        }
       }
       List<int>? bytes;
       try {
@@ -224,7 +226,9 @@ class EmbeddedArtService {
   static Future<void> _discard(File file) async {
     try {
       if (await file.exists()) await file.delete();
-    } catch (_) {}
+    } catch (_) {
+      // Best effort: cache cleanup must never throw.
+    }
   }
 
   static bool _looksLikeImage(List<int> h) {

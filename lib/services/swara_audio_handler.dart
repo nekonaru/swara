@@ -123,7 +123,9 @@ class SwaraAudioHandler extends BaseAudioHandler {
     _queueRepublishTimer = null;
     try {
       PlayerService.instance.removeListener(_syncState);
-    } catch (_) {}
+    } catch (_) {
+      // Best effort: dispose must not throw on an already detached listener.
+    }
   }
 
   // Memo of art path to notification Uri. _syncState runs on every player

@@ -82,7 +82,9 @@ class _EditMetadataScreenState extends State<EditMetadataScreen> {
             entity.path != file.path) {
           try {
             await entity.delete();
-          } catch (_) {}
+          } catch (_) {
+            // Best effort: the new cover is written below either way.
+          }
         }
       }
       await DBHelper.instance.setAlbumArtPath(widget.song.id, file.path);

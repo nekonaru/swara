@@ -567,7 +567,9 @@ Future<void> showSongDetails(BuildContext context, Song song) async {
   var played = 0;
   try {
     played = await DBHelper.instance.getPlayCountForSong(song.id);
-  } catch (_) {}
+  } catch (_) {
+    // Best effort: a failed count just shows zero in the sheet.
+  }
   if (!context.mounted) return;
 
   String formatBytes(int? bytes) {

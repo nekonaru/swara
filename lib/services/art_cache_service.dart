@@ -105,7 +105,9 @@ class ArtCacheService {
         bytes += await entity.length();
         files++;
       }
-    } catch (_) {}
+    } catch (_) {
+      // Best effort: stats from a partially readable cache are still useful.
+    }
     return (bytes: bytes, files: files);
   }
 
