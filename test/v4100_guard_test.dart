@@ -65,7 +65,6 @@ void main() {
     expect(gradle.contains('Refusing to fall back to the debug key'), isTrue);
     for (final name in [
       '.github/workflows/build.yml',
-      '.github/workflows/build-apk.yml',
     ]) {
       final workflow = read(name);
       expect(workflow.contains('SWARA_KEY_ALIAS'), isTrue);

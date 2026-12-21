@@ -97,7 +97,6 @@ void main() {
     expect(gradle.contains('isNullOrBlank()'), isTrue);
     for (final name in [
       '.github/workflows/build.yml',
-      '.github/workflows/build-apk.yml',
     ]) {
       expect(read(name).contains('//[[:space:]]/'), isTrue);
     }

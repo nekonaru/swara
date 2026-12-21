@@ -36,7 +36,6 @@ void main() {
     expect(gradle.contains('signingConfigs.getByName("release")'), isTrue);
     for (final name in [
       '.github/workflows/build.yml',
-      '.github/workflows/build-apk.yml',
     ]) {
       final workflow = read(name);
       expect(workflow.contains('Decode release signing key'), isTrue);

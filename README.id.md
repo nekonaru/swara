@@ -5,7 +5,7 @@
   plus dashboard analitik kebiasaan mendengarkanmu.</b></p>
 
   <a href="https://github.com/nekonaru/swara/releases"><img src="https://img.shields.io/github/v/release/nekonaru/swara?style=flat-square&color=blue" alt="Release" /></a>
-  <a href="https://github.com/nekonaru/swara/actions/workflows/build-apk.yml"><img src="https://github.com/nekonaru/swara/actions/workflows/build-apk.yml/badge.svg" alt="CI" /></a>
+  <a href="https://github.com/nekonaru/swara/actions/workflows/build.yml"><img src="https://github.com/nekonaru/swara/actions/workflows/build.yml/badge.svg" alt="CI" /></a>
   <img src="https://img.shields.io/badge/Flutter-3.47-02569B?style=flat-square&logo=flutter&logoColor=white" alt="Flutter" />
   <img src="https://img.shields.io/badge/Platform-Android-3DDC84?style=flat-square&logo=android&logoColor=white" alt="Platform" />
   <img src="https://img.shields.io/badge/License-MIT-green?style=flat-square" alt="License" />
@@ -378,7 +378,6 @@ swara/
 │   └── release_body.py           # merakit body rilis dari CHANGELOG
 ├── .github/
 │   └── workflows/
-│       ├── build-apk.yml         # CI: build APK di setiap push ke main
 │       └── build.yml             # CI: build APK di setiap push, publish rilis GitHub saat tag v*
 ├── pubspec.yaml
 ├── CHANGELOG.md                  # riwayat versi (Inggris)
@@ -427,7 +426,6 @@ Lint ditegakkan lewat `analysis_options.yaml` (flutter_lints plus `prefer_single
 
 | Workflow | Fungsi |
 |----------|--------|
-| `build-apk.yml` | Build APK di setiap push ke main |
 | `build.yml` | Build APK di setiap push ke main, publish rilis GitHub yang dirakit dari changelog saat tag v* |
 
 Workflow rilis membuild proyek `android/` yang sudah dikomit dan melampirkan APK split ke rilis. Ikon notifikasi tersimpan di `android/app/src/main/res/drawable/`.

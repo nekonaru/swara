@@ -5,7 +5,7 @@
   plus an analytics dashboard of your listening habits.</b></p>
 
   <a href="https://github.com/nekonaru/swara/releases"><img src="https://img.shields.io/github/v/release/nekonaru/swara?style=flat-square&color=blue" alt="Release" /></a>
-  <a href="https://github.com/nekonaru/swara/actions/workflows/build-apk.yml"><img src="https://github.com/nekonaru/swara/actions/workflows/build-apk.yml/badge.svg" alt="CI" /></a>
+  <a href="https://github.com/nekonaru/swara/actions/workflows/build.yml"><img src="https://github.com/nekonaru/swara/actions/workflows/build.yml/badge.svg" alt="CI" /></a>
   <img src="https://img.shields.io/badge/Flutter-3.47-02569B?style=flat-square&logo=flutter&logoColor=white" alt="Flutter" />
   <img src="https://img.shields.io/badge/Platform-Android-3DDC84?style=flat-square&logo=android&logoColor=white" alt="Platform" />
   <img src="https://img.shields.io/badge/License-MIT-green?style=flat-square" alt="License" />
@@ -378,7 +378,6 @@ swara/
 │   └── release_body.py           # assembles the release body from the changelogs
 ├── .github/
 │   └── workflows/
-│       ├── build-apk.yml         # CI: build APK on every push to main
 │       └── build.yml             # CI: build APK on every push, publish the GitHub release on v* tags
 ├── pubspec.yaml
 ├── CHANGELOG.md                  # version history (English)
@@ -427,7 +426,6 @@ Lints are enforced through `analysis_options.yaml` (flutter_lints plus `prefer_s
 
 | Workflow | Purpose |
 |----------|---------|
-| `build-apk.yml` | Build APK on every push to main |
 | `build.yml` | Build APK on every push to main, publish the GitHub release assembled from the changelogs on v* tags |
 
 The release workflow builds the committed `android/` project and attaches the split APKs to the release. The notification icons live in `android/app/src/main/res/drawable/`.
