@@ -87,12 +87,15 @@ object SwaraAudioImport {
                 MediaStore.MediaColumns.IS_PENDING,
             )
             val selection = "${MediaStore.MediaColumns.DISPLAY_NAME}=? AND " +
-                "${MediaStore.MediaColumns.RELATIVE_PATH}=?"
+                "${MediaStore.MediaColumns.RELATIVE_PATH} IN (?, ?)"
             val existing = context.contentResolver.query(
                 collection,
                 projection,
                 selection,
-                arrayOf(name, swaraDir),
+                // MediaProvider stores RELATIVE_PATH with a trailing slash,
+                // so matching only the bare form never found a previous
+                // import: duplicates were inserted and pending rows orphaned.
+                arrayOf(name, swaraDir, "$swaraDir/"),
                 null,
             )
             var committed = false
