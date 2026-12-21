@@ -73,12 +73,25 @@ class _QueueScreenState extends State<QueueScreen> {
   // Remove one queue entry by stable slot id. Resolves the live position
   // first; a null result means the entry is already gone, so ignore it.
   Future<void> _removeSlot(int slotId, String path) async {
+    // Rebuilds the row with a fresh Dismissible key. A swipe that removes
+    // nothing would otherwise leave a dismissed widget in the tree, which
+    // Flutter rejects on the next build.
+    void restoreRow() {
+      if (mounted) setState(() => _dismissEpoch++);
+    }
+
     final int? pos = _player.queuePosForSlot(slotId);
-    if (pos == null) return;
+    if (pos == null) {
+      restoreRow();
+      return;
+    }
     // Slot ids are index based and change after earlier removals. Verify the
     // file path before removing so a swipe never deletes the wrong song.
     final song = _player.songAtOrderIndex(pos);
-    if (song?.filePath != path) return;
+    if (song?.filePath != path) {
+      restoreRow();
+      return;
+    }
     final l = AppLocalizations.of(context)!;
     final ok = await showDialog<bool>(
       context: context,
@@ -98,7 +111,7 @@ class _QueueScreenState extends State<QueueScreen> {
       ),
     );
     if (ok != true) {
-      if (mounted) setState(() => _dismissEpoch++);
+      restoreRow();
       return;
     }
     if (!mounted) return;
@@ -106,9 +119,13 @@ class _QueueScreenState extends State<QueueScreen> {
     final current = _player.queuePosForSlot(slotId);
     if (current == null ||
         _player.songAtOrderIndex(current)?.filePath != path) {
+      restoreRow();
       return;
     }
     _player.removeFromQueue(current);
+    // removeFromQueue refuses the playing entry and a pending crossfade
+    // target, so the row may still be there and needs its fresh key.
+    if (_player.queuePosForSlot(slotId) != null) restoreRow();
   }
 
   // Save the current queue (in playback order) as a new playlist.
