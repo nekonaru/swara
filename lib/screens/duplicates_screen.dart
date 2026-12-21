@@ -320,6 +320,9 @@ class _DuplicatesScreenState extends State<DuplicatesScreen> {
                 : SnackBarAction(
                     label: l10n.dataSnapshotRestore,
                     onPressed: () async {
+                      // The snackbar outlives the screen, so the action may
+                      // run after it was popped.
+                      if (!mounted) return;
                       try {
                         // The rows were deleted but the audio files were
                         // not: bring them back first, so the snapshot can
@@ -415,6 +418,9 @@ class _DuplicatesScreenState extends State<DuplicatesScreen> {
                 : SnackBarAction(
                     label: l10n.dataSnapshotRestore,
                     onPressed: () async {
+                      // The snackbar outlives the screen, so the action may
+                      // run after it was popped.
+                      if (!mounted) return;
                       try {
                         // The rows were deleted but the audio files were
                         // not: bring them back first, so the snapshot can

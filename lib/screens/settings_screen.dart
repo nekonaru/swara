@@ -504,7 +504,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   Future<void> _refreshArtCache() async {
-    if (_loadingArt) return;
+    if (!mounted || _loadingArt) return;
     setState(() => _loadingArt = true);
     try {
       final usage = await BackupService.artCacheUsage();
@@ -512,7 +512,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
       setState(() => _artUsage = usage);
     } catch (e) {
       debugPrint('Backup measure failed: $e');
-      _showSnack(AppLocalizations.of(context)!.dataFailedGeneric);
+      // The context check comes first: resolving the strings on a disposed
+      // context throws before _showSnack's own guard can run.
+      if (mounted) _showSnack(AppLocalizations.of(context)!.dataFailedGeneric);
     } finally {
       if (mounted) setState(() => _loadingArt = false);
     }
