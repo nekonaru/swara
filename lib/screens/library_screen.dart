@@ -575,10 +575,12 @@ class _LibraryScreenState extends State<LibraryScreen> {
         ],
       ),
     );
+    final labelText = controller.text.trim();
+    controller.dispose();
     if (ok != true || !mounted) return;
     final lib = context.read<LibraryProvider>();
     await lib.setLabels({
-      for (final song in songs) song.id: controller.text.trim(),
+      for (final song in songs) song.id: labelText,
     });
     _exitMultiSelect();
     if (!mounted) return;

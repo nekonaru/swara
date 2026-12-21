@@ -60,6 +60,8 @@ class _LabelManagerScreenState extends State<LabelManagerScreen> {
   }
 
   Future<void> _afterChange() async {
+    // Callers run this after an awaited DB write; the screen may be gone.
+    if (!mounted) return;
     await context.read<LibraryProvider>().loadFromDb();
     await _load();
   }
@@ -122,8 +124,9 @@ class _LabelManagerScreenState extends State<LabelManagerScreen> {
                               ],
                             ),
                           );
-                          if (ok != true || !mounted) return;
                           final next = controller.text.trim();
+                          controller.dispose();
+                          if (ok != true || !mounted) return;
                           if (next.isEmpty || next == label) return;
                           await DBHelper.instance.renameLabel(label, next);
                           await _afterChange();

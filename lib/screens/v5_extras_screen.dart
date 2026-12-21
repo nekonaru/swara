@@ -678,8 +678,9 @@ class _V5ExtrasScreenState extends State<V5ExtrasScreen> {
         ],
       ),
     );
-    if (ok != true) return;
     final minutes = int.tryParse(controller.text.trim()) ?? 0;
+    controller.dispose();
+    if (ok != true) return;
     await ListeningGoalService.setTargetMinutes(minutes < 0 ? 0 : minutes);
     await _load();
   }
