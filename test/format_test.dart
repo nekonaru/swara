@@ -92,6 +92,19 @@ void main() {
       expect(compareTitles('さくら', 'Zebra'), greaterThan(0));
     });
 
+    test('accented latin stays in the latin tier', () {
+      // É is one rune above ASCII; it is Latin, not another script.
+      expect(compareTitles('Édith Piaf', 'さくら'), lessThan(0));
+      expect(compareTitles('Motörhead', '日本語'), lessThan(0));
+      expect(titleSortRank('Édith Piaf'), 2);
+      expect(titleSortRank('Motörhead'), 2);
+    });
+
+    test('emoji keeps the symbol tier', () {
+      expect(titleSortRank('🎵 mix'), 0);
+      expect(compareTitles('🎵 mix', 'Apple'), lessThan(0));
+    });
+
     test('symbol sorts before CJK', () {
       expect(compareTitles('#mix', '中文歌曲'), lessThan(0));
     });

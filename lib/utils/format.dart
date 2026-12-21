@@ -1,17 +1,36 @@
 // Sort-tier category: symbols/icons first, then digits, then latin letters,
 // finally other scripts (Korean/Chinese/Japanese/etc).
 
+// Latin letters beyond ASCII (accented Latin-1, Extended-A/B, Additional):
+// Beyonce with an accent or Motorhead with an umlaut is still Latin.
+bool _isLatinLetter(int r) =>
+    (r >= 0x00C0 && r <= 0x024F) ||
+    (r >= 0x1E00 && r <= 0x1EFF) ||
+    (r >= 0x2C60 && r <= 0x2C7F) ||
+    (r >= 0xA720 && r <= 0xA7FF);
+
+// Emoji and pictograph blocks: symbols, so they keep the first tier instead
+// of sorting with CJK titles.
+bool _isPictograph(int r) =>
+    (r >= 0x1F000 && r <= 0x1FAFF) ||
+    (r >= 0x2600 && r <= 0x27BF) ||
+    (r >= 0x2B00 && r <= 0x2BFF);
+
 int _sortRank(String s) {
   if (s.isEmpty) return 0;
-  final c = s.codeUnitAt(0);
+  // The first rune, not the first code unit: an accented letter or an emoji
+  // must be classified as one character, and a surrogate half is no character.
+  final r = s.runes.first;
   // ASCII ranges checked directly: identical to the old [a-zA-Z] and [0-9]
   // regex tests, but without running the regex engine on every comparison.
-  if ((c >= 0x41 && c <= 0x5A) || (c >= 0x61 && c <= 0x7A)) {
+  if ((r >= 0x41 && r <= 0x5A) || (r >= 0x61 && r <= 0x7A)) {
     return 2; // latin letter
   }
-  if (c >= 0x30 && c <= 0x39) return 1; // digit
-  if (c > 127) return 3; // non-latin script (CJK, etc)
-  return 0; // symbol/icon (#, [, etc)
+  if (r >= 0x30 && r <= 0x39) return 1; // digit
+  if (r < 128) return 0; // symbol/icon (#, [, etc)
+  if (_isLatinLetter(r)) return 2;
+  if (_isPictograph(r)) return 0;
+  return 3; // non-latin script (CJK, etc)
 }
 
 /// Sort tier for one title, exposed so callers can precompute a sort key per
