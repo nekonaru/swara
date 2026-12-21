@@ -135,12 +135,15 @@ void main() {
     // strings until someone runs gen-l10n, so every key must be generated.
     final en = loadArb('app_en');
     final base = File('lib/l10n/gen/app_localizations.dart').readAsStringSync();
+    final enGen =
+        File('lib/l10n/gen/app_localizations_en.dart').readAsStringSync();
     final idGen =
         File('lib/l10n/gen/app_localizations_id.dart').readAsStringSync();
     final stale = <String>[];
     for (final key in messageKeys(en)) {
       final declared = RegExp('String (get )?${RegExp.escape(key)}\\b');
       if (!declared.hasMatch(base)) stale.add('$key (base)');
+      if (!declared.hasMatch(enGen)) stale.add('$key (en)');
       if (!declared.hasMatch(idGen)) stale.add('$key (id)');
     }
     expect(
