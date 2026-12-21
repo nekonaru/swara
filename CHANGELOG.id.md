@@ -1,5 +1,14 @@
 # Changelog
 
+## v8.9.5
+
+Rilis pemeliharaan kecil: error yang ditelan kini dijelaskan, dan tiga penjaga sumber menjadi tes perilaku.
+
+## Peningkatan
+
+- **Setiap error yang ditelan kini punya alasan.** Catch kosong dan handler onError kosong di seluruh aplikasi mencatat kegagalan atau membawa komentar singkat yang menjelaskan jalur best-effort, dan tes penjaga baru menolak yang diam.
+- **Lebih banyak pemeriksaan menjalankan kode sungguhan.** Penyimpanan posisi lagu dan cascade hapusnya, penyimpanan profil EQ, dan envelope backup terenkripsi (error bertipe, batas KDF, format lama) diuji terhadap kode sungguhan, bukan teks sumber.
+
 ## v8.9.4
 
 Rilis pemeliharaan: kelas string lama terakhir pindah ke berkas ARB, dan helper database dipecah menjadi berkas yang lebih fokus.

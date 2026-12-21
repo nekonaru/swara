@@ -1,5 +1,14 @@
 # Changelog
 
+## v8.9.5
+
+Small maintenance release: swallowed errors are now explained, and three more source guards became behavior tests.
+
+## Improvements
+
+- **Every swallowed error now says why.** Empty catches and empty onError handlers across the app either log the failure or carry a short comment explaining the best-effort path, and a new guard test rejects a silent one.
+- **More checks run real code.** Song position storage and its delete cascade, EQ profile storage, and the encrypted backup envelope (typed errors, KDF bounds, legacy format) are tested against real code instead of source text.
+
 ## v8.9.4
 
 A maintenance release: the last legacy string classes moved into the ARB files, and the database helper is split into smaller focused files.
