@@ -596,7 +596,9 @@ class _TabSettingsSheetState extends State<_TabSettingsSheet> {
                     trailing: Semantics(
                       label: _labelOf(context, _defs[i]),
                       checked: _defs[i].visible,
+                      button: true,
                       child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
                       onTap: () {
                         // At least 1 tab must stay enabled
                         final enabledCount =
@@ -614,24 +616,32 @@ class _TabSettingsSheetState extends State<_TabSettingsSheet> {
                         }
                         setState(() => _defs[i].visible = !_defs[i].visible);
                       },
-                      child: AnimatedContainer(
-                        duration: const Duration(milliseconds: 200),
-                        width: 24,
-                        height: 24,
-                        decoration: BoxDecoration(
-                          color: _defs[i].visible ? cs.primary : Colors.transparent,
-                          borderRadius: BorderRadius.circular(6),
-                          border: Border.all(
-                            color: _defs[i].visible
-                                ? cs.primary
-                                : cs.outline.withValues(alpha: 0.5),
-                            width: 2,
+                      // A 48 dp hit area around the 24 dp visual, so the
+                      // toggle meets the minimum touch target.
+                      child: SizedBox(
+                        width: 48,
+                        height: 48,
+                        child: Center(
+                          child: AnimatedContainer(
+                            duration: const Duration(milliseconds: 200),
+                            width: 24,
+                            height: 24,
+                            decoration: BoxDecoration(
+                              color: _defs[i].visible ? cs.primary : Colors.transparent,
+                              borderRadius: BorderRadius.circular(6),
+                              border: Border.all(
+                                color: _defs[i].visible
+                                    ? cs.primary
+                                    : cs.outline.withValues(alpha: 0.5),
+                                width: 2,
+                              ),
+                            ),
+                            child: _defs[i].visible
+                                ? Icon(Icons.check,
+                                    size: 14, color: cs.onPrimary)
+                                : null,
                           ),
                         ),
-                        child: _defs[i].visible
-                            ? Icon(Icons.check,
-                                size: 14, color: cs.onPrimary)
-                            : null,
                       ),
                       ),
                     ),
