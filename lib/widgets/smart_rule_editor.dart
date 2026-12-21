@@ -49,6 +49,10 @@ Future<SmartRule?> showSmartRuleEditor(
                 const SizedBox(height: 8),
                 for (var i = 0; i < rows.length; i++)
                   _CriterionTile(
+                    // Keyed by row identity: without this, removing a row
+                    // makes the next TextFormField reuse the removed row's
+                    // controller state and show the wrong value.
+                    key: ObjectKey(rows[i]),
                     row: rows[i],
                     onRemove: () => setState(() => rows.removeAt(i)),
                     onChanged: () => setState(() {}),
@@ -238,6 +242,7 @@ class _CriterionTile extends StatelessWidget {
   final VoidCallback onChanged;
 
   const _CriterionTile({
+    super.key,
     required this.row,
     required this.onRemove,
     required this.onChanged,
