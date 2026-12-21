@@ -2909,7 +2909,9 @@ class DBHelper {
         final song = (jsonDecode(raw) as Map)['song'] as Map?;
         final path = song?['filePath'] as String?;
         if (path != null && path.isNotEmpty) out.add(path);
-      } catch (_) {}
+      } catch (_) {
+        // A malformed stored payload is skipped, not fatal.
+      }
     }
     return out;
   }
@@ -2929,7 +2931,9 @@ class DBHelper {
           final song = (jsonDecode(raw) as Map)['song'] as Map?;
           title = song?['title'] as String? ?? '';
           path = song?['filePath'] as String? ?? '';
-        } catch (_) {}
+        } catch (_) {
+          // A malformed stored payload keeps the defaults above.
+        }
       }
       out.add({
         'songId': row['songId'],

@@ -1747,7 +1747,9 @@ class BackupService {
       try {
         await const MethodChannel('swara/widget')
             .invokeMethod<void>('clearArtMemo');
-      } catch (_) {}
+      } catch (_) {
+        // Best effort: the widget memo also clears on the next push.
+      }
       // Nudge every listener so the in-memory queue snapshots and the home
       // widget both forget the deleted art immediately.
       PlayerService.instance.rebroadcastState();

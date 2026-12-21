@@ -130,7 +130,11 @@ extension DBHelperHistory on DBHelper {
         }
       });
       await DBHelper.invalidateDashboardCache();
-    } catch (_) {}
+    } catch (e) {
+      // A failed marker write must never abort the bulk action, but it is
+      // logged like markPlayed so a silent database failure stays visible.
+      debugPrint('DBHelper: markPlayedBulk failed: $e');
+    }
     return updated;
   }
 

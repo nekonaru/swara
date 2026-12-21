@@ -257,7 +257,9 @@ class LibraryScanner {
     int? dbCountForMove;
     try {
       dbCountForMove = await DBHelper.instance.getSongCount();
-    } catch (_) {}
+    } catch (_) {
+      // A null count falls back to the conservative repath check below.
+    }
     final safeToRepath = allDeviceIdsOnMain.isNotEmpty &&
         (dbCountForMove == null ||
             dbCountForMove == 0 ||

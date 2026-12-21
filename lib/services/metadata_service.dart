@@ -353,7 +353,9 @@ class MetadataService {
       // with no result). Cache it so later scans skip the network.
       try {
         await DBHelper.instance.putMetadataCache(cacheKey, _cacheMissMarker);
-      } catch (_) {}
+      } catch (_) {
+        // Best effort: a failed cache write only costs one later lookup.
+      }
     } else {
       final body = itunesResult['body'] as String?;
       if (body == null || !(await _applyItunesResponseBody(song, body))) {
@@ -365,7 +367,9 @@ class MetadataService {
         // same format _applyItunesResponseBody already understands.
         try {
           await DBHelper.instance.putMetadataCache(cacheKey, body);
-        } catch (_) {}
+        } catch (_) {
+          // Best effort: a failed cache write only costs one later lookup.
+        }
       }
     }
     if (rateLimited) {
@@ -536,7 +540,9 @@ class MetadataService {
       song.lyrics = lyrics;
       try {
         await DBHelper.instance.putMetadataCache(lyricsKey, lyrics);
-      } catch (_) {}
+      } catch (_) {
+        // Best effort: the lyrics are already applied in memory.
+      }
       return true;
     }
     if (result['rateLimited'] == true) {
@@ -549,7 +555,9 @@ class MetadataService {
       // so a captive portal or a 5xx cannot lock the lyrics out.
       try {
         await DBHelper.instance.putMetadataCache(lyricsKey, _cacheMissMarker);
-      } catch (_) {}
+      } catch (_) {
+        // Best effort: a failed cache write only costs one later lookup.
+      }
     }
     return false;
   }
@@ -596,7 +604,9 @@ class MetadataService {
   Future<void> _cacheLyrics(String lyricsKey, String plain) async {
     try {
       await DBHelper.instance.putMetadataCache(lyricsKey, _capLyrics(plain));
-    } catch (_) {}
+    } catch (_) {
+      // Best effort: the fetch already succeeded, only the cache write failed.
+    }
   }
 
   /// Cache key for a song: "artist|title", lowercase and trimmed.
