@@ -78,6 +78,7 @@ class SpotifyService {
   static const String _verifierKey = 'spotify_pkce_verifier_v9';
   Completer<bool>? _loginCompleter;
   bool _listening = false;
+  bool _handlingCallback = false;
 
   bool get isLoggedIn => _accessToken != null;
   bool get hasClientId => clientId.isNotEmpty;
@@ -191,10 +192,12 @@ class SpotifyService {
   }
 
   Future<void> _handleCallback(Map<String, dynamic> data) async {
+    if (_handlingCallback) return;
     String? expected;
     String? verifier;
+    SharedPreferences? prefs;
     try {
-      final prefs = await SharedPreferences.getInstance();
+      prefs = await SharedPreferences.getInstance();
       expected = prefs.getString(_stateKey);
       verifier = prefs.getString(_verifierKey);
       // Validate first, for error callbacks too: a stale or spoofed redirect
@@ -204,32 +207,50 @@ class SpotifyService {
           data['state'] != expected) {
         return;
       }
-      // One shot: clear before the exchange so a replay is ignored.
-      await prefs.remove(_stateKey);
-      await prefs.remove(_verifierKey);
     } catch (_) {
       return;
     }
+    // The stored pair stays in prefs until the exchange succeeds, so a cold
+    // start after process death can still finish. This flag makes handling
+    // one-shot within the process and prevents a replayed redirect from
+    // starting a second exchange.
+    _handlingCallback = true;
     // Capture the completer of this attempt, not whatever exists later.
     final completer = _loginCompleter;
     void finish(bool value) {
       if (completer != null && !completer.isCompleted) completer.complete(value);
     }
 
-    if (data['error'] != null) {
-      finish(false);
-      return;
-    }
-    final code = data['code'] as String?;
-    if (code == null) {
-      finish(false);
-      return;
-    }
     try {
+      if (data['error'] != null) {
+        finish(false);
+        return;
+      }
+      final code = data['code'] as String?;
+      if (code == null) {
+        finish(false);
+        return;
+      }
+      // A callback that cold-starts the app reaches this path before the
+      // export screen has had a chance to load the configured client ID.
+      if (clientId.isEmpty) await loadClientId();
+      if (clientId.isEmpty) {
+        finish(false);
+        return;
+      }
       await _exchangeCode(code, verifier);
+      try {
+        await prefs.remove(_stateKey);
+        await prefs.remove(_verifierKey);
+      } catch (_) {
+        // The login already succeeded; a stale pair is rejected next time
+        // because Spotify codes are single-use.
+      }
       finish(true);
     } catch (_) {
       finish(false);
+    } finally {
+      _handlingCallback = false;
     }
   }
 
