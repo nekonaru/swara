@@ -37,7 +37,7 @@ dependencies:
   http: ^1.7.0
 
   # Storage permission
-  permission_handler: ^12.0.1
+  permission_handler: ^13.1.1
 
   # Date formatting for the dashboard
   intl: ^0.20.3
