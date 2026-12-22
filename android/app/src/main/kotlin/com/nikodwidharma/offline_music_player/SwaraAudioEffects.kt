@@ -4,6 +4,8 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.pm.PackageInfo
+import android.content.pm.PackageManager
 import android.media.AudioManager
 import android.media.audiofx.AudioEffect
 import android.media.audiofx.Equalizer
@@ -562,11 +564,66 @@ class SwaraAudioEffects : FlutterPlugin, MethodChannel.MethodCallHandler {
     // report "no_permission" so the UI can say so. Returns "ok" when the
     // installer intent was launched, "no_permission" when the grant screen
     // was opened, or "error" otherwise.
+    private fun sha256Hex(bytes: ByteArray): String {
+        val md = java.security.MessageDigest.getInstance("SHA-256")
+        return md.digest(bytes).joinToString("") { "%02x".format(it) }
+    }
+
+    private fun signingDigests(info: PackageInfo?): Set<String> {
+        if (info == null) return emptySet()
+        val digests = mutableSetOf<String>()
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                val signingInfo = info.signingInfo ?: return emptySet()
+                val signers = if (signingInfo.hasMultipleSigners()) {
+                    signingInfo.apkContentsSigners
+                } else {
+                    signingInfo.signingCertificateHistory
+                }
+                signers?.forEach { signature ->
+                    digests.add(sha256Hex(signature.toByteArray()))
+                }
+            } else {
+                @Suppress("DEPRECATION")
+                info.signatures?.forEach { signature ->
+                    digests.add(sha256Hex(signature.toByteArray()))
+                }
+            }
+        } catch (_: Exception) {
+            return emptySet()
+        }
+        return digests
+    }
+
+    private fun hasMatchingSigningCertificate(context: Context, file: File): Boolean {
+        return try {
+            val pm = context.packageManager
+            @Suppress("DEPRECATION")
+            val flags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                PackageManager.GET_SIGNING_CERTIFICATES
+            } else {
+                PackageManager.GET_SIGNATURES
+            }
+            @Suppress("DEPRECATION")
+            val archiveInfo = pm.getPackageArchiveInfo(file.absolutePath, flags) ?: return false
+            if (archiveInfo.packageName != context.packageName) return false
+            @Suppress("DEPRECATION")
+            val currentInfo = pm.getPackageInfo(context.packageName, flags)
+            val current = signingDigests(currentInfo)
+            current.isNotEmpty() && signingDigests(archiveInfo).any { it in current }
+        } catch (_: Exception) {
+            false
+        }
+    }
+
     private fun installApk(path: String?): String {
         val context = appContext ?: return "error"
         if (path.isNullOrEmpty()) return "error"
         val file = File(path)
         if (!file.exists()) return "error"
+        // The published digest proves the download matches the release asset;
+        // the signing certificate proves the asset belongs to this app key.
+        if (!hasMatchingSigningCertificate(context, file)) return "error"
         // On Android 8+ installing an unknown-source package requires the
         // per-app "Install unknown apps" special access; the manifest alone
         // is not enough.
