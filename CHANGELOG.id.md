@@ -1,5 +1,26 @@
 # Changelog
 
+## v8.9.6
+
+Rilis perbaikan: tepi pemutaran, impor, privasi media, dan keamanan update diperketat, dan aksi CI dipin.
+
+## Peningkatan
+
+- **Berkas yang dibuka diputar di tempat.** Membuka berkas audio dengan Swara memutar lagu perpustakaan yang sudah ada, bukan menyalinnya lagi, dan impor bersama melewatkan hanya berkas bernama sama dengan ukuran sama.
+- **Acak selalu mulai dari tempat baru.** Setiap tindakan acak kini lewat satu jalur yang memilih lagu pertama secara acak, bukan selalu mulai dari lagu pertama.
+- **Previous mengikuti aturan umum.** Menekan previous di awal lagu pergi ke lagu sebelumnya, sedangkan menekan lebih lambat memulai ulang lagu saat ini.
+- **Diagnostik menyembunyikan path perangkat.** Path penyimpanan dan URI konten diredaksi sebelum entri log disimpan atau dibagikan.
+
+## Perbaikan bug
+
+- **Lagu terakhir kini benar-benar berhenti.** Saat lagu terakhir berakhir dengan repeat mati, pemutaran jeda dan kembali ke awal, bukan melaporkan memutar dalam diam.
+- **Repeat one menjaga ekornya.** Crossfade tidak lagi memotong detik terakhir lagu yang diulang, dan lagu yang masuk lewat fade tercatat di riwayat sesi serta melanjutkan dari posisi tersimpan.
+- **Satu berkas hilang tidak lagi menghapus antrean.** Memulihkan sesi melewatkan berkas yang tidak bisa diputar dan menyimpan urutan asli maupun urutan acak.
+- **Login Spotify selamat dari cold start.** Callback memuat client ID lebih dulu dan hanya menghapus state sekali pakainya setelah pertukaran berhasil.
+- **Hanya split update yang bisa dipasang yang ditawarkan.** Updater tidak lagi mundur ke APK untuk arsitektur perangkat lain.
+- **ID media tidak lagi membocorkan path berkas.** ID antrean Android Auto dan notifikasi kini hanya membawa ID lagu dan slot.
+- **Update unduhan dicek sertifikatnya.** Installer hanya membuka APK yang ditandatangani kunci yang sama dengan aplikasi berjalan.
+
 ## v8.9.5
 
 Rilis pemeliharaan kecil: error yang ditelan kini dijelaskan, dan tiga penjaga sumber menjadi tes perilaku.

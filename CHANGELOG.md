@@ -1,5 +1,26 @@
 # Changelog
 
+## v8.9.6
+
+A correction release: playback edges, imports, media privacy and update safety are tightened, and CI actions are pinned.
+
+## Improvements
+
+- **Opened files play in place.** Opening an audio file with Swara plays the library song when it already exists instead of copying it again, and share imports skip only same-name files with the same size.
+- **Shuffle always starts somewhere new.** Every shuffle action now goes through one path that picks a random first song instead of always starting at the first track.
+- **Previous follows the usual rule.** Pressing previous near the start of a song goes to the previous track, while pressing it later restarts the current song.
+- **Diagnostics hide device paths.** Storage paths and content URIs are redacted before log entries are stored or shared.
+
+## Bug fixes
+
+- **The last song now really stops.** When the final track ends with repeat off, playback pauses and rewinds instead of reporting playing in silence.
+- **Repeat one keeps its tail.** Crossfade no longer cuts the last seconds of a repeated song, and songs faded in are recorded in session history and resume at their saved position.
+- **A missing file no longer loses the queue.** Restoring a session skips unplayable files and keeps both the original and shuffled orders.
+- **Spotify login survives a cold start.** The callback loads the client ID first and only clears its one-time state after a successful exchange.
+- **Only installable update splits are offered.** The updater no longer falls back to an APK for a different device architecture.
+- **Media ids no longer leak file paths.** Android Auto and notification queue ids now carry song and slot ids only.
+- **Downloaded updates are certificate-checked.** The installer only opens an APK signed by the same key as the running app.
+
 ## v8.9.5
 
 Small maintenance release: swallowed errors are now explained, and three more source guards became behavior tests.
