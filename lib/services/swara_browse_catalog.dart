@@ -30,7 +30,7 @@ class SwaraBrowseCatalog {
   static String _category(String id) => 'cat_$id';
 
   static MediaItem _leaf(Song song, {String? id}) => MediaItem(
-        id: id ?? 'queue_-1_${song.filePath}',
+        id: id ?? 'song:${song.id}',
         title: song.title,
         artist: song.artist,
         album: song.album,
@@ -245,8 +245,7 @@ class SwaraBrowseCatalog {
         final song = service.songAtOrderIndex(i);
         if (song == null) continue;
         final slot = service.queueSlotIdAt(i);
-        out.add(_leaf(song,
-            id: 'queue_${slot ?? -1}_${song.filePath}'));
+        out.add(_leaf(song, id: 'queue:$slot:${song.id}'));
       }
       return out;
     }

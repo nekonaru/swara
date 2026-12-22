@@ -18,11 +18,14 @@ void main() {
       expect(catalog.contains("'$id'"), isTrue, reason: 'missing $id');
     }
     expect(catalog.contains('playable: false'), isTrue);
-    expect(catalog.contains('queue_-1_'), isTrue);
+    expect(catalog.contains("'song:\${song.id}'"), isTrue);
+    expect(catalog.contains('song.filePath'), isFalse,
+        reason: 'media ids must not publish absolute file paths');
     final handler = read('lib/services/swara_audio_handler.dart');
     expect(handler.contains('Future<List<MediaItem>> getChildren('), isTrue);
     expect(handler.contains('Future<List<MediaItem>> search('), isTrue);
-    expect(handler.contains('getSongByFilePath(path)'), isTrue);
+    expect(handler.contains('getSongsByIds([songId])'), isTrue);
+    expect(handler.contains("'\${song.filePath}'"), isFalse);
     expect(handler.contains('lookupAppLocalizations(LanguageProvider.instance.locale).queueTitle'), isTrue);
     final db = read('lib/services/db_helper.dart');
     expect(db.contains('getSongByFilePath(String filePath)'), isTrue);

@@ -185,7 +185,7 @@ class SwaraAudioHandler extends BaseAudioHandler {
       final song = ps.songAtOrderIndex(i);
       if (song == null) continue;
       items.add(MediaItem(
-        id: 'queue_${ps.queueSlotIdAt(i) ?? i}_${song.filePath}',
+        id: 'queue:${ps.queueSlotIdAt(i) ?? i}:${song.id}',
         title: song.title,
         artist: song.artist,
         album: song.album,
@@ -249,7 +249,7 @@ class SwaraAudioHandler extends BaseAudioHandler {
     final currentItem = song == null
         ? null
         : MediaItem(
-            id: 'queue_${ps.queueSlotIdAt(currentIndex) ?? 0}_${song.filePath}',
+            id: 'queue:${ps.queueSlotIdAt(currentIndex) ?? 0}:${song.id}',
             title: song.title,
             artist: song.artist,
             album: song.album,
@@ -404,7 +404,8 @@ class SwaraAudioHandler extends BaseAudioHandler {
   }
 
   /// Android Auto, Wear and Assistant tap a browse item through
-  /// playFromMediaId, with the same `queue_<slotId>_<path>` id we publish.
+  /// playFromMediaId, with the same `queue:<slotId>:<songId>` or
+  /// `song:<songId>` id we publish. File paths never enter a media id.
   @override
   Future<void> playFromMediaId(String mediaId, [Map<String, dynamic>? extras]) async {
     try {
@@ -415,41 +416,45 @@ class SwaraAudioHandler extends BaseAudioHandler {
   }
 
   Future<void> _playMediaItem(String mediaId) async {
-    if (!mediaId.startsWith('queue_')) return;
-    final rest = mediaId.substring('queue_'.length);
-    final separator = rest.indexOf('_');
-    if (separator <= 0) return;
-    final slotId = int.tryParse(rest.substring(0, separator));
-    final path = rest.substring(separator + 1);
-    if (slotId == null || path.isEmpty) return;
+    int? slotId;
+    int? songId;
+    if (mediaId.startsWith('song:')) {
+      songId = int.tryParse(mediaId.substring('song:'.length));
+    } else if (mediaId.startsWith('queue:')) {
+      final parts = mediaId.split(':');
+      if (parts.length != 3) return;
+      slotId = int.tryParse(parts[1]);
+      songId = int.tryParse(parts[2]);
+    } else {
+      return;
+    }
+    if (songId == null || songId <= 0) return;
     final ps = PlayerService.instance;
-    final pos = ps.queuePosForSlot(slotId);
-    // Only trust the slot when it still points at the same file. A queue
-    // mutation or a cold restore can otherwise remap the id to a new song.
-    if (pos != null && pos >= 0 && pos < ps.queueOrderLength) {
-      if (ps.songAtOrderIndex(pos)?.filePath == path) {
+    if (slotId != null) {
+      final pos = ps.queuePosForSlot(slotId);
+      // Only trust the slot when it still points at the same song. A queue
+      // mutation or a cold restore can otherwise remap the id.
+      if (pos != null &&
+          pos >= 0 &&
+          pos < ps.queueOrderLength &&
+          ps.songAtOrderIndex(pos)?.id == songId) {
         await ps.playAtQueueIndex(pos);
         return;
       }
     }
-    // Browse leaves from the DB carry slot -1. Never replace the queue here:
-    // an Android Auto tap must leave the user's playlist and order intact.
+    // Browse leaves carry only a song id. Never replace the queue here: an
+    // Android Auto tap must leave the user's playlist and order intact.
     // Under shuffle the queue index is not a play-order index. Search play
     // order directly so a browse tap plays the song the user selected.
-    var inQueue = -1;
     for (var i = 0; i < ps.queueOrderLength; i++) {
-      if (ps.songAtOrderIndex(i)?.filePath == path) {
-        inQueue = i;
-        break;
+      if (ps.songAtOrderIndex(i)?.id == songId) {
+        await ps.playAtQueueIndex(i);
+        return;
       }
     }
-    if (inQueue >= 0) {
-      await ps.playAtQueueIndex(inQueue);
-      return;
-    }
-    final song = await DBHelper.instance.getSongByFilePath(path);
-    if (song == null) return;
-    await ps.addToQueueEnd(song);
+    final songs = await DBHelper.instance.getSongsByIds([songId]);
+    if (songs.isEmpty) return;
+    await ps.addToQueueEnd(songs.first);
     await ps.playAtQueueIndex(ps.queueOrderLength - 1);
   }
 
