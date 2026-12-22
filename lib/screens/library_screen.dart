@@ -1,4 +1,3 @@
-import 'dart:math';
 import '../utils/motion.dart';
 import '../utils/row_layout.dart';
 import 'package:flutter/material.dart';
@@ -287,6 +286,15 @@ class _LibraryScreenState extends State<LibraryScreen> {
 
   Future<void> _playSong(List<Song> queue, int index) async {
     await PlayerService.instance.setQueueAndPlay(queue, index);
+    _showPlayErrorIfAny();
+  }
+
+  Future<void> _playShuffled(List<Song> queue) async {
+    await PlayerService.instance.playShuffled(queue);
+    _showPlayErrorIfAny();
+  }
+
+  void _showPlayErrorIfAny() {
     final err = PlayerService.instance.lastError;
     if (err != null && mounted) {
       ScaffoldMessenger.of(context)
@@ -891,11 +899,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                 child: OutlinedButton.icon(
                   onPressed: songs.isEmpty
                       ? null
-                      : () async {
-                          final r = Random().nextInt(songs.length);
-                          await _playSong(songs, r);
-                          PlayerService.instance.setShuffle(true);
-                        },
+                      : () => _playShuffled(songs),
                   icon: const Icon(Icons.shuffle, size: 18),
                   label: Text(l.libraryShuffle),
                   style: OutlinedButton.styleFrom(

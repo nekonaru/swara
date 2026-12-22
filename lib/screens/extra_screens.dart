@@ -1,4 +1,3 @@
-import 'dart:math';
 import '../utils/row_layout.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -315,11 +314,8 @@ Widget buildCollectionHeader({
                 onPressed: songs.isEmpty
                     ? null
                     : () async {
-                        final r = Random().nextInt(songs.length);
                         try {
-                          await PlayerService.instance
-                              .setQueueAndPlay(songs, r);
-                          PlayerService.instance.setShuffle(true);
+                          await PlayerService.instance.playShuffled(songs);
                         } catch (e) {
                           if (context.mounted) {
                             ScaffoldMessenger.of(context)
@@ -395,11 +391,8 @@ Widget buildGroupPlayActions(BuildContext context, List<Song> queue) {
         onPressed: queue.isEmpty
             ? null
             : () async {
-                // Same order as the other screens: random start then shuffle.
-                final r = Random().nextInt(queue.length);
                 try {
-                  await PlayerService.instance.setQueueAndPlay(queue, r);
-                  PlayerService.instance.setShuffle(true);
+                  await PlayerService.instance.playShuffled(queue);
                 } catch (e) {
                   if (context.mounted) {
                     ScaffoldMessenger.of(context)
@@ -1959,11 +1952,8 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                   Expanded(
                     child: OutlinedButton.icon(
                       onPressed: favs.isEmpty ? null : () async {
-                        final r = Random().nextInt(favs.length);
                         try {
-                          await PlayerService.instance
-                              .setQueueAndPlay(favs, r);
-                          PlayerService.instance.setShuffle(true);
+                          await PlayerService.instance.playShuffled(favs);
                         } catch (e) {
                           if (context.mounted) {
                             ScaffoldMessenger.of(context)

@@ -1,6 +1,5 @@
 import 'dart:io';
 import '../utils/row_layout.dart';
-import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:swara/l10n/gen/app_localizations.dart';
 import 'package:provider/provider.dart';
@@ -640,11 +639,9 @@ class _PlaylistDetailScreenState extends State<PlaylistDetailScreen> {
                       const SizedBox(width: 8),
                       Expanded(
                         child: OutlinedButton.icon(
-                          onPressed: displayed.isEmpty ? null : () async {
-                            final randomStart = Random().nextInt(displayed.length);
-                            await PlayerService.instance.setQueueAndPlay(displayed, randomStart);
-                            PlayerService.instance.setShuffle(true);
-                          },
+                          onPressed: displayed.isEmpty
+                              ? null
+                              : () => PlayerService.instance.playShuffled(displayed),
                           icon: const Icon(Icons.shuffle),
                           label: Text(l.playlistShuffle),
                         ),
