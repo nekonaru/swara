@@ -54,7 +54,8 @@ void main() {
     expect(kotlin.contains('Build.VERSION.SDK_INT == 29'), isTrue);
     expect(kotlin.contains('getSdkInt'), isTrue);
     final manifest = read('android/app/src/main/AndroidManifest.xml');
-    expect(manifest.contains('requestLegacyExternalStorage="true"'), isTrue);
+    expect(manifest.contains('requestLegacyExternalStorage'), isFalse,
+        reason: 'the attribute is ignored on targetSdk 30 and above');
     final service = read('lib/services/file_rename_service.dart');
     expect(service.contains('sdk <= 29'), isTrue);
   });
