@@ -164,7 +164,7 @@ void main() {
 
   test('every favorite surface shares one toggle path', () {
     final player = read('lib/services/player_service.dart');
-    expect(player.contains('Future<bool> toggleCurrentFavorite()'), isTrue);
+    expect(player.contains('Future<bool?> toggleCurrentFavorite()'), isTrue);
     final handler = read('lib/services/swara_audio_handler.dart');
     expect(handler.contains('toggleCurrentFavorite'), isTrue);
     // No second copy of the DB write in the handler.

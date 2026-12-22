@@ -49,9 +49,9 @@ void main() {
     // The shuffle twins awaited the same call bare, so a throw became an
     // unhandled async error and shuffle never got enabled.
     for (final call in const <String>[
-      'setQueueAndPlay(songs, r)',
-      'setQueueAndPlay(queue, r)',
-      'setQueueAndPlay(favs, r)',
+      'playShuffled(songs)',
+      'playShuffled(queue)',
+      'playShuffled(favs)',
     ]) {
       final at = extras.indexOf(call);
       expect(at, greaterThanOrEqualTo(0), reason: 'missing shuffle: $call');

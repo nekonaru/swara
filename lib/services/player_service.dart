@@ -265,6 +265,8 @@ class PlayerService extends ChangeNotifier {
   // minute:second the user left the app at. The queue is stored as the play
   // order song ids, which covers shuffle order as well.
   static const String _prefsResumeQueueKey = 'resume_queue_ids';
+  static const String _prefsResumeOriginalQueueKey =
+      'resume_queue_original_ids';
   static const String _prefsResumeIndexKey = 'resume_pos_in_order';
   static const String _prefsResumePositionMsKey = 'resume_position_ms';
   static const String _prefsResumeSongIdKey = 'resume_current_song_id';
@@ -287,6 +289,7 @@ class PlayerService extends ChangeNotifier {
   // thousands of ids into a string on every tick.
   int _resumeSavedQueueVersion = -1;
   String? _resumeQueueKeyCache;
+  String? _resumeOriginalQueueKeyCache;
   static const Duration _resumeSaveInterval = Duration(seconds: 5);
   double _speed = 1.0;
   double _pitch = 1.0;
@@ -506,18 +509,26 @@ class PlayerService extends ChangeNotifier {
       // The queue can be huge; persist it only when it changed since the
       // last write to avoid hammering the preferences file on every 5s tick.
       final String queueKey;
+      final String originalQueueKey;
       if (_resumeQueueKeyCache != null &&
+          _resumeOriginalQueueKeyCache != null &&
           _resumeSavedQueueVersion == queueVersion) {
         queueKey = _resumeQueueKeyCache!;
+        originalQueueKey = _resumeOriginalQueueKeyCache!;
       } else {
         queueKey = <int>[
           for (final i in _playOrder) _queue[i].id,
         ].join(',');
+        originalQueueKey = <int>[
+          for (final song in _queue) song.id,
+        ].join(',');
         _resumeQueueKeyCache = queueKey;
+        _resumeOriginalQueueKeyCache = originalQueueKey;
         _resumeSavedQueueVersion = queueVersion;
       }
       final prefs = await SharedPreferences.getInstance();
       await _putChanged(prefs, _prefsResumeQueueKey, queueKey);
+      await _putChanged(prefs, _prefsResumeOriginalQueueKey, originalQueueKey);
       await _putChanged(prefs, _prefsResumeIndexKey, idx);
       // Save the song id alongside its index so a library change that drops
       // one song before it does not shift the resume position by one.
@@ -569,12 +580,13 @@ class PlayerService extends ChangeNotifier {
     bool stillOurs() => playGen == _playGeneration && !_disposed;
     try {
       final prefs = await SharedPreferences.getInstance();
-      final raw = prefs.getString(_prefsResumeQueueKey);
-      if (raw == null || raw.isEmpty) return;
-      final ids = <int>[
-        for (final token in raw.split(','))
-          if (int.tryParse(token) != null) int.parse(token),
-      ];
+      List<int> parseIds(String? value) => <int>[
+            for (final token in (value ?? '').split(','))
+              if (int.tryParse(token) != null) int.parse(token),
+          ];
+      final ids = parseIds(prefs.getString(_prefsResumeQueueKey));
+      final originalIds =
+          parseIds(prefs.getString(_prefsResumeOriginalQueueKey));
       if (ids.isEmpty) return;
       // The paused track must never trigger anything on its own while we
       // rebuild the session; set the guards BEFORE the restore writes the
@@ -585,25 +597,94 @@ class PlayerService extends ChangeNotifier {
       final songs = await DBHelper.instance.getSongsByIds(ids);
       if (!stillOurs()) return;
       if (songs.isEmpty) return;
-      _queue = List.of(songs);
-      _playOrder = List.generate(_queue.length, (i) => i);
+      // Rebuild both orders: _queue follows the saved original order, while
+      // _playOrder follows the saved playback order. Older resumes have no
+      // original-order key and fall back to treating playback order as the
+      // queue order.
+      final byId = <int, Song>{for (final song in songs) song.id: song};
+      final playCounts = <int, int>{};
+      for (final id in ids) {
+        playCounts[id] = (playCounts[id] ?? 0) + 1;
+      }
+      final restoredQueue = <Song>[];
+      final originalOccurrences = <int, List<int>>{};
+      final includedOriginal = <int, int>{};
+      for (final id in originalIds) {
+        final included = includedOriginal[id] ?? 0;
+        if (included >= (playCounts[id] ?? 0)) continue;
+        final song = byId[id];
+        if (song == null) continue;
+        (originalOccurrences[id] ??= <int>[]).add(restoredQueue.length);
+        restoredQueue.add(song);
+        includedOriginal[id] = included + 1;
+      }
+      final restoredPlayOrder = <int>[];
+      final usedOccurrences = <int, int>{};
+      for (final id in ids) {
+        final song = byId[id];
+        if (song == null) continue;
+        final used = usedOccurrences[id] ?? 0;
+        final occurrences = originalOccurrences[id];
+        if (occurrences != null && used < occurrences.length) {
+          restoredPlayOrder.add(occurrences[used]);
+        } else {
+          final queueIndex = restoredQueue.length;
+          restoredQueue.add(song);
+          (originalOccurrences[id] ??= <int>[]).add(queueIndex);
+          restoredPlayOrder.add(queueIndex);
+        }
+        usedOccurrences[id] = used + 1;
+      }
+      if (restoredQueue.isEmpty || restoredPlayOrder.isEmpty) return;
+      _queue = restoredQueue;
+      _playOrder = restoredPlayOrder;
       // Shuffle and repeat come from their own persistent keys (loaded in
       // init), not from the resume slice, so the settings the user changed
       // survive a cold start even when there is no restore data.
-      // Prefer the stored song id to locate the index inside the restored
-      // queue; the raw index breaks when a song was deleted or moved.
+      // Prefer the stored song id to locate the position inside the restored
+      // playback order; the raw index breaks when a song was deleted or moved.
       final storedSongId = prefs.getInt(_prefsResumeSongIdKey);
       final restoredIndex = storedSongId == null
           ? -1
-          : _playOrder.indexWhere((i) => _queue[i].id == storedSongId);
+          : _playOrder.indexWhere(
+              (queueIndex) => _queue[queueIndex].id == storedSongId);
       _posInOrder = restoredIndex >= 0
           ? restoredIndex
           : (prefs.getInt(_prefsResumeIndexKey) ?? 0)
-              .clamp(0, _queue.length - 1);
+              .clamp(0, _playOrder.length - 1);
       queueVersion++;
-      final song = currentSong;
-      if (song == null) return;
-      await _player.setFilePath(song.filePath);
+      final initialSong = currentSong;
+      if (initialSong == null) return;
+      var song = initialSong;
+      var restorePositionApplies = true;
+      while (true) {
+        try {
+          await _player.setFilePath(song.filePath);
+          break;
+        } catch (e) {
+          debugPrint('Restore song unavailable, skipping it: $e');
+          if (!stillOurs()) return;
+          final nextIndex = _posInOrder + 1;
+          if (nextIndex >= _playOrder.length) {
+            // Keep the rebuilt queue. One missing file must not erase the
+            // whole restored session; the user can skip or remove it.
+            _restoredPositionMs = null;
+            _suspendAutoActions = false;
+            _completionHandled = false;
+            lastError =
+                lookupAppLocalizations(LanguageProvider.instance.locale)
+                    .coreRestoreFailed;
+            queueVersion++;
+            notifyListeners();
+            return;
+          }
+          restorePositionApplies = false;
+          _posInOrder = nextIndex;
+          final nextSong = currentSong;
+          if (nextSong == null) return;
+          song = nextSong;
+        }
+      }
       if (!stillOurs()) return;
       // The resume slice rebuilt the queue, so resolve the restored song's
       // trim now instead of relying on the empty-queue bootstrap.
@@ -613,7 +694,9 @@ class PlayerService extends ChangeNotifier {
       await _applyReplayGain(song, _player);
       if (!stillOurs()) return;
       unawaited(_vol(() => _setVol(_player, 1)));
-      final savedMs = prefs.getInt(_prefsResumePositionMsKey) ?? 0;
+      final savedMs = restorePositionApplies
+          ? (prefs.getInt(_prefsResumePositionMsKey) ?? 0)
+          : 0;
       final durMs = song.durationMs;
       final position = savedMs <= 0
           ? Duration.zero
@@ -752,6 +835,9 @@ class PlayerService extends ChangeNotifier {
       switch (event.type) {
         case AudioInterruptionType.duck:
           if (!player.playing) return;
+          // A fade in flight owns both players' volumes. Abort it first so
+          // its next step cannot overwrite the duck level.
+          if (isCrossfadeActive) _abortCrossfadeForQueueEdit();
           _interruptionDucked = true;
           unawaited(_vol(() => _setVol(_activePlayer, 0.3)));
         case AudioInterruptionType.pause:
@@ -796,15 +882,18 @@ class PlayerService extends ChangeNotifier {
   ///
   /// Shared by the notification action, the widget star and the in-app
   /// controls, so the three can never diverge on what a favorite is.
-  Future<bool> toggleCurrentFavorite() async {
+  /// Returns the new favorite state, or null when there is no current song
+  /// or the write failed. Callers can tell failure apart from turning the
+  /// favorite off.
+  Future<bool?> toggleCurrentFavorite() async {
     final song = currentSong;
-    if (song == null) return false;
+    if (song == null) return null;
     final next = !song.isFavorite;
     try {
       await DBHelper.instance.setFavorite(song.id, next);
     } catch (e) {
       debugPrint('Favorite toggle failed: $e');
-      return false;
+      return null;
     }
     song.isFavorite = next;
     // Queue copies (and the current object via the forced notify) must show
@@ -851,7 +940,9 @@ class PlayerService extends ChangeNotifier {
     });
     _crossfadeStateSub?.cancel();
     _crossfadeStateSub = created.playerStateStream.listen((state) {
-      if (state.processingState == ProcessingState.completed && _usingCrossfadePlayer) {
+      if (state.processingState == ProcessingState.completed &&
+          _usingCrossfadePlayer &&
+          _crossfadeActiveGeneration == -1) {
         _handleCompletionOnce();
       }
     });
@@ -1287,7 +1378,14 @@ class PlayerService extends ChangeNotifier {
   void _maybeStartCrossfade(Duration position) {
     // Trigger only once per song: an in flight fade is marked by a
     // non idle _crossfadeActiveGeneration, so later position ticks skip.
-    if (!crossfadeEnabled || _crossfadeActiveGeneration != -1) return;
+    // Repeat-one owns the natural end; starting completion work here would
+    // cut the outgoing tail by the whole crossfade window.
+    if (!crossfadeEnabled ||
+        _crossfadeActiveGeneration != -1 ||
+        _interruptionDucked ||
+        _repeatMode == SwaraRepeatMode.one) {
+      return;
+    }
     final dur = _effectiveEnd;
     if (dur <= Duration.zero) return;
     final remaining = dur - position;
@@ -1299,14 +1397,9 @@ class PlayerService extends ChangeNotifier {
   Future<void> _startCrossfadeToNext() async {
     if (_disposed) return;
     if (_playOrder.isEmpty) return;
-    // Repeat one must replay this song. Crossfading here would flip to the
-    // next track, so hand the natural end to the normal handler instead.
-    if (_repeatMode == SwaraRepeatMode.one) {
-      // Route through the once-only handler so repeat loops still record
-      // listening history and cannot re-enter on every position tick.
-      _handleCompletionOnce();
-      return;
-    }
+    // Defensive guard for direct callers: repeat-one must reach its natural
+    // end, where the completion handler reloads the same song.
+    if (_repeatMode == SwaraRepeatMode.one) return;
     final playGen = _playGeneration;
     final nextPos = _computeNextPosition();
     if (nextPos == null) return;
@@ -1332,6 +1425,24 @@ class PlayerService extends ChangeNotifier {
       applyTrimToPlayer(incoming, nextSong);
       final introMs = settingsFor(nextSong).skipStartMs;
       if (introMs > 0) await incoming.seek(Duration(milliseconds: introMs));
+      if (playGen != _playGeneration || fadeGen != _crossfadeGeneration || _disposed) return;
+      // Match the normal load path: a remembered position is restored for
+      // the incoming song instead of always fading in from zero.
+      final skipRestore = _skipRestoreSongId == nextSong.id;
+      if (skipRestore) _skipRestoreSongId = null;
+      if (_rememberPosition && !skipRestore) {
+        final savedMs = await DBHelper.instance.getSongPosition(nextSong.id);
+        if (playGen != _playGeneration || fadeGen != _crossfadeGeneration || _disposed) return;
+        final resumeMs = resumePositionMs(
+          savedMs: savedMs ?? 0,
+          durationMs: nextSong.durationMs,
+          introSkipMs: introMs,
+        );
+        if (resumeMs > 0) {
+          await incoming.seek(Duration(milliseconds: resumeMs));
+        }
+      }
+      if (playGen != _playGeneration || fadeGen != _crossfadeGeneration || _disposed) return;
       await _applyReplayGain(nextSong, incoming);
       if (playGen != _playGeneration || fadeGen != _crossfadeGeneration || _disposed) return;
       await _vol(() => _setVol(incoming, 0));
@@ -1399,6 +1510,7 @@ class PlayerService extends ChangeNotifier {
       _accumulatedListenedMs = 0;
       _crossfadeActiveGeneration = -1;
       _markSongPlayed(nextSong);
+      _recordHistory(nextSong);
       unawaited(DBHelper.instance.markPlayed(nextSong.id));
       unawaited(SmartPlaylistService.instance
           .rebuildAll(playStatsOnly: true)
@@ -1666,6 +1778,16 @@ class PlayerService extends ChangeNotifier {
     // notifies again when the new track is actually ready.
     notifyListeners();
     await _playCurrent();
+  }
+
+  /// Replace the queue with [songs] shuffled and start at a random song.
+  /// Centralizes the shortcut and screen shuffle actions so every entry
+  /// point gets the same random-start behavior.
+  Future<void> playShuffled(List<Song> songs) async {
+    if (_disposed || songs.isEmpty) return;
+    _shuffle = true;
+    unawaited(_persistShuffleRepeat());
+    await setQueueAndPlay(songs, Random().nextInt(songs.length));
   }
 
   List<int> _buildShuffledOrder(int length, int startIndex) {
@@ -2159,29 +2281,33 @@ class PlayerService extends ChangeNotifier {
   static const _previousDoubleTapWindow = Duration(seconds: 3);
 
   /// Smart "previous" logic shared by the player screen and the
-  /// notification button: one press restarts the song, a second press
-  /// within 3 seconds actually moves to the previous song.
+  /// notification button: past the first few seconds one press restarts
+  /// the song; near its start, or on a quick second press after a restart,
+  /// it moves to the previous song.
   Future<void> smartPrevious() async {
     final now = DateTime.now();
-    if (_lastPreviousPressAt != null && now.difference(_lastPreviousPressAt!) < _previousDoubleTapWindow) {
+    final withinDoubleTap = _lastPreviousPressAt != null &&
+        now.difference(_lastPreviousPressAt!) < _previousDoubleTapWindow;
+    final position = _activePlayer.position;
+    if (position <= const Duration(seconds: 3) || withinDoubleTap) {
       _lastPreviousPressAt = null;
       await previous();
-    } else {
-      _lastPreviousPressAt = now;
-      try {
-        // A previous press on a cold-restored session is an explicit user
-        // action; the guard that keeps the restored track silent must lift,
-        // or a later play can never advance on its own. A restore still in
-        // flight is cancelled first, so it cannot seek back to the saved
-        // offset and re-arm the guard afterwards.
-        if (_suspendAutoActions) _playGeneration++;
-        if (!_disposed) await _activePlayer.seek(Duration.zero);
-        _suspendAutoActions = false;
-      } catch (e) {
-        debugPrint('smartPrevious seek failed: $e');
-      }
-      notifyListeners();
+      return;
     }
+    _lastPreviousPressAt = now;
+    try {
+      // A previous press on a cold-restored session is an explicit user
+      // action; the guard that keeps the restored track silent must lift,
+      // or a later play can never advance on its own. A restore still in
+      // flight is cancelled first, so it cannot seek back to the saved
+      // offset and re-arm the guard afterwards.
+      if (_suspendAutoActions) _playGeneration++;
+      if (!_disposed) await _activePlayer.seek(Duration.zero);
+      _suspendAutoActions = false;
+    } catch (e) {
+      debugPrint('smartPrevious seek failed: $e');
+    }
+    notifyListeners();
   }
 
   Future<void> playAtQueueIndex(int posInOrder) async {
@@ -2994,9 +3120,45 @@ class PlayerService extends ChangeNotifier {
       });
       return;
     }
+    // Nothing follows the last song with repeat off: pause instead of
+    // leaving the player completed but reported as still playing.
+    if (_computeNextPosition() == null) {
+      unawaited(_stopAtQueueEnd());
+      return;
+    }
     next().then((_) {}, onError: (Object e) {
       debugPrint('Failed next: $e');
     });
+  }
+
+  /// The last song finished and nothing follows: pause both players and
+  /// rewind, so the UI, the notification and the widget stop claiming
+  /// playback and the next Play starts the song from the beginning.
+  Future<void> _stopAtQueueEnd() async {
+    if (_disposed) return;
+    _cancelPauseFade();
+    _cancelCrossfade();
+    _pendingSleepStop = false;
+    _usingCrossfadePlayer = false;
+    _completionHandled = true;
+    try {
+      await _vol(() async {
+        await _player.pause();
+        await _setVol(_player, 1);
+        final standby = _crossfadePlayer;
+        if (standby != null) {
+          await standby.pause();
+          await _setVol(standby, 1);
+        }
+      });
+      await _player.seek(Duration.zero);
+    } catch (e) {
+      debugPrint('Queue end stop failed: $e');
+    }
+    await _unsubscribePosition();
+    _suspendAutoActions = false;
+    unawaited(_saveResumeState());
+    notifyListeners();
   }
 
   void _logListening() {
