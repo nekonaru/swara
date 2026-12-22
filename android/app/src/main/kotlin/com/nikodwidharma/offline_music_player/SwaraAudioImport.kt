@@ -17,6 +17,7 @@ import java.util.concurrent.Executors
 object SwaraAudioImport {
     private enum class Outcome { COPIED, DUPLICATE, FAILED }
     private data class CopyResult(val outcome: Outcome, val path: String? = null)
+    private data class SourceInfo(val name: String, val size: Long?)
 
     private const val BUFFER = 8192
     private val executor = Executors.newSingleThreadExecutor()
@@ -32,12 +33,12 @@ object SwaraAudioImport {
             val paths = ArrayList<String>()
             for (uri in uris) {
                 try {
-                    val name = displayName(context, uri)
-                    if (name == null || !extensions.containsMatchIn(name)) {
+                    val info = sourceInfo(context, uri)
+                    if (info == null || !extensions.containsMatchIn(info.name)) {
                         failed++
                         continue
                     }
-                    val result = copy(context, uri, name)
+                    val result = copy(context, uri, info.name, info.size)
                     when (result.outcome) {
                         Outcome.COPIED -> {
                             imported++
@@ -63,20 +64,47 @@ object SwaraAudioImport {
         }
     }
 
-    private fun displayName(context: Context, uri: Uri): String? {
-        val projection = arrayOf(OpenableColumns.DISPLAY_NAME)
-        val cursor = context.contentResolver.query(uri, projection, null, null, null)
-        val raw = cursor?.use { c ->
-            if (c.moveToFirst()) {
-                val idx = c.getColumnIndex(OpenableColumns.DISPLAY_NAME)
-                if (idx >= 0) c.getString(idx) else null
-            } else null
+    private fun sourceInfo(context: Context, uri: Uri): SourceInfo? {
+        val projection = arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE)
+        var size: Long? = null
+        val raw = try {
+            context.contentResolver.query(uri, projection, null, null, null)?.use { c ->
+                if (!c.moveToFirst()) {
+                    null
+                } else {
+                    val nameIdx = c.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                    val sizeIdx = c.getColumnIndex(OpenableColumns.SIZE)
+                    if (sizeIdx >= 0 && !c.isNull(sizeIdx)) {
+                        size = c.getLong(sizeIdx).takeIf { it > 0 }
+                    }
+                    if (nameIdx >= 0) c.getString(nameIdx) else null
+                }
+            }
+        } catch (_: Exception) {
+            null
         } ?: uri.lastPathSegment
         if (raw.isNullOrEmpty()) return null
-        return raw.replace("/", "_").replace("\\", "_").trim()
+        val name = raw.replace("/", "_").replace("\\", "_").trim()
+        return if (name.isEmpty()) null else SourceInfo(name, size)
     }
 
-    private fun copy(context: Context, uri: Uri, name: String): CopyResult {
+    private fun resolveDataPath(context: Context, uri: Uri): String? {
+        return try {
+            val projection = arrayOf(MediaStore.MediaColumns.DATA)
+            context.contentResolver.query(uri, projection, null, null, null)?.use { c ->
+                if (!c.moveToFirst()) {
+                    null
+                } else {
+                    val idx = c.getColumnIndex(MediaStore.MediaColumns.DATA)
+                    if (idx >= 0) c.getString(idx)?.takeIf { it.isNotEmpty() } else null
+                }
+            }
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    private fun copy(context: Context, uri: Uri, name: String, sourceSize: Long?): CopyResult {
         if (Build.VERSION.SDK_INT >= 29) {
             val collection = MediaStore.Audio.Media.EXTERNAL_CONTENT_URI
             // Never delete a pre-existing MediaStore row. A row left pending
@@ -85,6 +113,7 @@ object SwaraAudioImport {
             val projection = arrayOf(
                 MediaStore.MediaColumns._ID,
                 MediaStore.MediaColumns.IS_PENDING,
+                MediaStore.MediaColumns.SIZE,
             )
             val selection = "${MediaStore.MediaColumns.DISPLAY_NAME}=? AND " +
                 "${MediaStore.MediaColumns.RELATIVE_PATH} IN (?, ?)"
@@ -104,11 +133,22 @@ object SwaraAudioImport {
                 while (cursor.moveToNext()) {
                     val pending = cursor.getInt(
                         cursor.getColumnIndexOrThrow(MediaStore.MediaColumns.IS_PENDING))
-                    if (pending == 0) {
-                        committed = true
-                        break
+                    val sizeIdx = cursor.getColumnIndex(MediaStore.MediaColumns.SIZE)
+                    val rowSize = if (sizeIdx >= 0 && !cursor.isNull(sizeIdx)) {
+                        cursor.getLong(sizeIdx)
+                    } else {
+                        0L
                     }
-                    if (pendingUri == null) {
+                    // Name alone is not identity: two different songs can
+                    // share a file name. A pending row with no size yet is
+                    // the interrupted copy of this import, so it may be reused.
+                    val sizeMatches = sourceSize == null || rowSize <= 0L || rowSize == sourceSize
+                    if (pending == 0) {
+                        if (sizeMatches) {
+                            committed = true
+                            break
+                        }
+                    } else if (pendingUri == null && sizeMatches) {
                         val id = cursor.getLong(
                             cursor.getColumnIndexOrThrow(MediaStore.MediaColumns._ID))
                         pendingUri = android.content.ContentUris.withAppendedId(collection, id)
@@ -146,7 +186,7 @@ object SwaraAudioImport {
                 // A row that stays pending never appears in the library, so
                 // reporting success would lie to the user.
                 if (updated <= 0) return CopyResult(Outcome.FAILED)
-                return CopyResult(Outcome.COPIED, target.toString())
+                return CopyResult(Outcome.COPIED, resolveDataPath(context, target) ?: target.toString())
             } catch (e: Exception) {
                 // Leave the row pending. The next share of the same file
                 // reuses it, so no file is ever removed without consent.
@@ -159,11 +199,24 @@ object SwaraAudioImport {
             "Swara Imports",
         )
         if (!dir.exists()) dir.mkdirs()
-        val target = File(dir, name)
-        if (target.exists()) return CopyResult(Outcome.DUPLICATE)
+        var target = File(dir, name)
+        var suffix = 0
+        while (target.exists()) {
+            if (sourceSize != null && target.length() == sourceSize) {
+                return CopyResult(Outcome.DUPLICATE)
+            }
+            suffix++
+            val dot = name.lastIndexOf('.')
+            val candidateName = if (dot > 0) {
+                "${name.substring(0, dot)} ($suffix)${name.substring(dot)}"
+            } else {
+                "$name ($suffix)"
+            }
+            target = File(dir, candidateName)
+        }
         // Copy to a part file first: a failure halfway must not leave a
         // truncated file that later looks like a finished duplicate.
-        val partial = File(dir, "$name.part")
+        val partial = File(dir, "${target.name}.part")
         try {
             context.contentResolver.openInputStream(uri)?.use { input ->
                 FileOutputStream(partial).use { output ->

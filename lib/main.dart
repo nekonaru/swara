@@ -13,6 +13,7 @@ import 'providers/language_provider.dart';
 import 'providers/library_provider.dart';
 import 'providers/playlist_provider.dart';
 import 'providers/theme_provider.dart';
+import 'models/song.dart';
 import 'services/db_helper.dart';
 import 'services/audio_enhancements_service.dart';
 import 'services/extra_features_service.dart';
@@ -253,16 +254,77 @@ Future<void> _handleSharedImport(List<String> uris) async {
     ));
 }
 
+Future<void> _handleViewPlay(List<Map<String, String>> items) async {
+  if (items.isEmpty) return;
+  try {
+    await _WidgetBridge.bootFuture;
+  } catch (e) {
+    debugPrint('View play: player boot failed: $e');
+  }
+  try {
+    for (final item in items) {
+      final uri = item['uri'] ?? '';
+      var path = item['path'] ?? '';
+      if (path.isEmpty && uri.startsWith('file://')) {
+        path = Uri.parse(uri).toFilePath();
+      }
+      Song? song;
+      if (path.isNotEmpty) {
+        song = await DBHelper.instance.getSongByFilePath(path);
+        if (song == null) {
+          await LibraryProvider.instance.scanDevice();
+          song = await DBHelper.instance.getSongByFilePath(path);
+        }
+      }
+      if (song != null) {
+        await PlayerService.instance.playSongAgain(song);
+        return;
+      }
+      if (uri.isEmpty) continue;
+      // The provider exposed no usable path. Importing is the fallback; it
+      // releases the temporary grant when the copy finishes.
+      final result = await ShareImportService.instance.importUris([uri]);
+      if (result.imported > 0) {
+        await LibraryProvider.instance.scanDevice();
+      }
+      for (final importedPath in result.paths) {
+        if (importedPath.startsWith('content://')) continue;
+        song = await DBHelper.instance.getSongByFilePath(importedPath);
+        if (song != null) break;
+      }
+      if (song != null) {
+        await PlayerService.instance.playSongAgain(song);
+        return;
+      }
+    }
+  } catch (e) {
+    debugPrint('View play failed: $e');
+  }
+}
+
 void _startShareImportBridge() {
   ShareImportService.channel.setMethodCallHandler((call) async {
     if (call.method == 'onImportUris') {
       final uris = (call.arguments as List?)?.cast<String>() ?? const <String>[];
       unawaited(_handleSharedImport(uris));
+    } else if (call.method == 'onPlayUris') {
+      final raw = (call.arguments as List?) ?? const <dynamic>[];
+      final items = <Map<String, String>>[
+        for (final item in raw)
+          if (item is Map)
+            <String, String>{
+              'uri': item['uri']?.toString() ?? '',
+              'path': item['path']?.toString() ?? '',
+            },
+      ];
+      unawaited(_handleViewPlay(items));
     }
   });
   unawaited(ShareImportService.channel.invokeMethod<void>('notifyHandlerReady'));
   unawaited(ShareImportService.instance.getInitialImport()
       .then((uris) => _handleSharedImport(uris)));
+  unawaited(ShareImportService.instance.getInitialPlay()
+      .then((items) => _handleViewPlay(items)));
 }
 
 void _startAutoSnapshots() {
@@ -334,10 +396,7 @@ Future<void> _handleAppShortcut(String shortcutType) async {
     if (shortcutType == 'shuffle_favorites') {
       final favs = await DBHelper.instance.getFavorites();
       if (favs.isEmpty) return;
-      // Enable shuffle BEFORE building the queue so setQueueAndPlay
-      // creates a shuffled play order starting from the first song.
-      PlayerService.instance.setShuffle(true);
-      await PlayerService.instance.setQueueAndPlay(favs, 0);
+      await PlayerService.instance.playShuffled(favs);
     } else if (shortcutType == 'continue_listening') {
       final recent =
           await DBHelper.instance.getRecentlyPlayed(limit: 20);

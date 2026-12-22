@@ -34,6 +34,7 @@ class MainActivity : AudioServiceFragmentActivity() {
         // widget taps.
         private var pendingSpotifyCallback: Map<String, String>? = null
         private val pendingImportUris = ArrayList<String>()
+        private val pendingPlayItems = ArrayList<HashMap<String, String>>()
         // A widget tap that lands before the Flutter handler is armed is kept
         // here instead of being dropped; getInitialAction replays it.
         private var pendingWidgetAction: String? = null
@@ -96,6 +97,13 @@ class MainActivity : AudioServiceFragmentActivity() {
             pendingImportUris.clear()
             shareChannel?.invokeMethod("onImportUris", uris)
         }
+        if (shareChannel != null && shareHandlerReady &&
+            pendingPlayItems.isNotEmpty()
+        ) {
+            val items = ArrayList(pendingPlayItems)
+            pendingPlayItems.clear()
+            shareChannel?.invokeMethod("onPlayUris", items)
+        }
         if (spotifyChannel != null && spotifyHandlerReady) {
             val callback = pendingSpotifyCallback
             if (callback != null) {
@@ -115,6 +123,25 @@ class MainActivity : AudioServiceFragmentActivity() {
         pendingSpotifyCallback = callback
         // Consume the redirect so a later cold start does not replay it.
         intent.data = null
+    }
+
+    private fun resolveAudioPath(uri: android.net.Uri): String? {
+        if (uri.scheme == "file") {
+            return uri.path?.takeIf { it.isNotEmpty() }
+        }
+        return try {
+            val projection = arrayOf(android.provider.MediaStore.MediaColumns.DATA)
+            contentResolver.query(uri, projection, null, null, null)?.use { c ->
+                if (!c.moveToFirst()) {
+                    null
+                } else {
+                    val idx = c.getColumnIndex(android.provider.MediaStore.MediaColumns.DATA)
+                    if (idx >= 0) c.getString(idx)?.takeIf { it.isNotEmpty() } else null
+                }
+            }
+        } catch (_: Exception) {
+            null
+        }
     }
 
     private fun collectImportIntent(intent: android.content.Intent?) {
@@ -153,6 +180,7 @@ class MainActivity : AudioServiceFragmentActivity() {
                 }
             }
         }
+        val isView = action == android.content.Intent.ACTION_VIEW
         for (uri in uris) {
             // An explicit intent from another app bypasses the manifest mime
             // filter. Only audio documents are imported; an unknown type is
@@ -164,6 +192,32 @@ class MainActivity : AudioServiceFragmentActivity() {
                     null
                 }
                 if (type != null && !type.startsWith("audio/")) continue
+            }
+            if (isView) {
+                // Opening one file should play it, not copy it into the
+                // library. Resolve a real path when the provider offers one;
+                // Dart plays that song directly and only falls back to an
+                // import for providers that do not expose a path.
+                val resolvedPath = resolveAudioPath(uri)
+                if (resolvedPath == null && uri.scheme == "content") {
+                    val flags = intent.flags and
+                        android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION
+                    if (flags != 0) {
+                        try {
+                            applicationContext.contentResolver.takePersistableUriPermission(uri, flags)
+                        } catch (_: Exception) {
+                            // The fallback import reads immediately, so this
+                            // is not fatal.
+                        }
+                    }
+                }
+                val item = HashMap<String, String>()
+                item["uri"] = uri.toString()
+                item["path"] = resolvedPath ?: ""
+                if (pendingPlayItems.none { it["uri"] == item["uri"] }) {
+                    pendingPlayItems.add(item)
+                }
+                continue
             }
             // Import only reads the shared file; never take a write grant.
             val flags = intent.flags and
@@ -316,6 +370,11 @@ class MainActivity : AudioServiceFragmentActivity() {
                         val uris = ArrayList(pendingImportUris)
                         pendingImportUris.clear()
                         result.success(uris)
+                    }
+                    "getInitialPlay" -> {
+                        val items = ArrayList(pendingPlayItems)
+                        pendingPlayItems.clear()
+                        result.success(items)
                     }
                     "notifyHandlerReady" -> {
                         shareHandlerReady = true
