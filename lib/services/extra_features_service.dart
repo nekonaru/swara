@@ -152,9 +152,23 @@ class DiagnosticsService {
   Future<void> _writeChain = Future<void>.value();
   static bool _handlersInstalled = false;
 
+  static final RegExp _storagePath =
+      RegExp(r'/(?:storage/emulated/\d+|sdcard)/[^\s\)\]]*');
+  static final RegExp _appDataPath = RegExp(
+      r'/data/(?:user/\d+/[^/\s\)\]]+|data/[^/\s\)\]]+)/[^\s\)\]]*');
+  static final RegExp _contentUri = RegExp(r'content://[^\s\)\]]+');
+
+  /// Remove device-specific locations from a log entry before it is stored
+  /// or shared. Song titles can appear in file names, so the whole path is
+  /// replaced rather than only its storage root.
+  static String redact(String input) => input
+      .replaceAll(_storagePath, '<storage>')
+      .replaceAll(_appDataPath, '<app-data>')
+      .replaceAll(_contentUri, '<content-uri>');
+
   void add(String tag, String message) {
     final stamp = DateTime.now().toIso8601String().substring(11, 19);
-    final line = '$stamp $tag: $message';
+    final line = '$stamp $tag: ${redact(message)}';
     _lines.add(line);
     if (_lines.length > maxLines) _lines.removeAt(0);
     _appendEntry(line);
@@ -162,7 +176,8 @@ class DiagnosticsService {
 
   List<String> get lines => List<String>.unmodifiable(_lines);
 
-  String exportText() => _lines.isEmpty ? 'No diagnostics' : _lines.join('\n');
+  String exportText() =>
+      _lines.isEmpty ? 'No diagnostics' : redact(_lines.join('\n'));
 
   void clear() => _lines.clear();
 
@@ -170,9 +185,10 @@ class DiagnosticsService {
   /// on-disk log. Called from the global error handlers in [main].
   void recordError(Object error, StackTrace? stack, {String source = 'error'}) {
     final stamp = DateTime.now().toIso8601String();
-    final entry = StringBuffer('$stamp [$source] $error');
-    if (stack != null) entry.write('\n$stack');
-    _lines.add('$source: $error');
+    final safeError = redact('$error');
+    final entry = StringBuffer('$stamp [$source] $safeError');
+    if (stack != null) entry.write('\n${redact(stack.toString())}');
+    _lines.add('$source: $safeError');
     if (_lines.length > maxLines) _lines.removeAt(0);
     _appendEntry(entry.toString());
   }
@@ -205,6 +221,26 @@ class DiagnosticsService {
   /// The on-disk log file. It is created on the first write; callers should
   /// check [File.exists] before sharing it.
   Future<File?> logFile() => _resolveLogFile();
+
+  /// A shareable copy of the on-disk log with device paths redacted. Older
+  /// logs may contain paths written before redaction, so the file content is
+  /// scrubbed here as well as at ingestion.
+  Future<File?> redactedLogFile() async {
+    final source = await _resolveLogFile();
+    if (source == null) return null;
+    try {
+      await _writeChain;
+      if (!await source.exists()) return source;
+      final text = await source.readAsString();
+      final dir = await getTemporaryDirectory();
+      final out = File(p.join(dir.path, 'swara_diagnostics_redacted.log'));
+      await out.writeAsString(redact(text), flush: true);
+      return out;
+    } catch (e) {
+      debugPrint('Diagnostics log redaction failed: $e');
+      return source;
+    }
+  }
 
   /// Await pending writes. Tests only: production never blocks on the log.
   @visibleForTesting

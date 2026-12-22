@@ -70,11 +70,25 @@ void main() {
     expect(main.contains("source: 'zone'"), isTrue);
   });
 
+  test('log redaction removes storage paths and content URIs', () {
+    final redacted = DiagnosticsService.redact(
+        'failed /storage/emulated/0/Music/Secret Song.mp3 '
+        'and /data/user/0/com.example.swara/cache/art.jpg '
+        'and content://media/external/audio/media/42');
+    expect(redacted, contains('<storage>'));
+    expect(redacted, contains('<app-data>'));
+    expect(redacted, contains('<content-uri>'));
+    expect(redacted, isNot(contains('/storage/emulated/0')));
+    expect(redacted, isNot(contains('Secret Song')));
+    expect(redacted, isNot(contains('content://media')));
+  });
+
   test('settings offers sharing the on-disk log', () {
     final extras = File('lib/screens/v5_extras_screen.dart')
         .readAsStringSync()
         .replaceAll('\r\n', '\n');
-    expect(extras.contains('DiagnosticsService.instance.logFile()'), isTrue);
+    expect(extras.contains('DiagnosticsService.instance.redactedLogFile()'),
+        isTrue);
     expect(extras.contains('ShareParams(files: [XFile(file.path)])'), isTrue);
   });
 }

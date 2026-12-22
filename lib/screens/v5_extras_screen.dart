@@ -537,7 +537,8 @@ class _V5ExtrasScreenState extends State<V5ExtrasScreen> {
                 final messenger = ScaffoldMessenger.of(context);
                 final l = AppLocalizations.of(context)!;
                 try {
-                  final file = await DiagnosticsService.instance.logFile();
+                  final file =
+                      await DiagnosticsService.instance.redactedLogFile();
                   if (file == null || !await file.exists()) {
                     messenger
                       ..hideCurrentSnackBar()
