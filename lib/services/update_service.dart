@@ -257,18 +257,10 @@ class UpdateService {
     // Without an ABI report, guessing arm64 can hand a 32-bit device an
     // incompatible split. Fail closed instead.
     if (abis.isEmpty) return null;
-    final lower = abis.map((a) => a.toLowerCase()).toSet();
-    final wantsArm64 = lower.contains('arm64-v8a');
-    final wantsArmv7 = lower.contains('armeabi-v7a') &&
-        !lower.contains('arm64-v8a') &&
-        !lower.contains('x86_64');
 
-    // Preference order per device class. x86_64 desktop-class environments
-    // fall back to arm64, mirroring what CI builds and publishes.
     (String, String, int?)? arm64Pick;
     (String, String, int?)? armv7Pick;
     (String, String, int?)? x86_64Pick;
-    (String, String, int?)? anyPick;
 
     for (final raw in assets) {
       if (raw is! Map) continue;
@@ -282,17 +274,26 @@ class UpdateService {
       // Skip anything unverifiable or off GitHub before considering it.
       if (digest == null || !isAllowedDownloadUrl(url)) continue;
       final pick = (url, digest, size);
-      anyPick ??= pick;
       if (name == 'app-arm64-v8a-release.apk') arm64Pick = pick;
       if (name == 'app-armeabi-v7a-release.apk') armv7Pick = pick;
       if (name == 'app-x86_64-release.apk') x86_64Pick = pick;
     }
-    if (lower.contains('x86_64')) return x86_64Pick ?? arm64Pick ?? armv7Pick ?? anyPick;
-    if (wantsArm64) return arm64Pick ?? armv7Pick ?? x86_64Pick ?? anyPick;
-    if (wantsArmv7) return armv7Pick ?? arm64Pick ?? x86_64Pick ?? anyPick;
-    if (arm64Pick != null) return arm64Pick;
-    if (armv7Pick != null) return armv7Pick;
-    return anyPick;
+
+    // Android reports supported ABIs in preference order. Only a split for
+    // one of those ABIs may be offered; never fall back to another ABI just
+    // because it is the only asset in the release.
+    for (final rawAbi in abis) {
+      switch (rawAbi.toLowerCase()) {
+        case 'arm64-v8a':
+          if (arm64Pick != null) return arm64Pick;
+        case 'armeabi-v7a':
+        case 'armeabi':
+          if (armv7Pick != null) return armv7Pick;
+        case 'x86_64':
+          if (x86_64Pick != null) return x86_64Pick;
+      }
+    }
+    return null;
   }
 
   /// Compare two semver-ish version strings like `v3.10.0` and `3.4.0`.

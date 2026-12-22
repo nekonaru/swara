@@ -103,6 +103,15 @@ void main() {
     expect(picked.$3, 1234);
   });
 
+  test('a missing ABI split is not replaced by another ABI', () {
+    final assets = [
+      asset('app-arm64-v8a-release.apk'),
+      asset('app-x86_64-release.apk'),
+    ];
+    expect(UpdateService.pickApkAsset(assets, const ['armeabi-v7a']), isNull);
+    expect(UpdateService.pickApkAsset(assets, const ['x86']), isNull);
+  });
+
   test('x86_64 and 32-bit devices get their own split', () {
     final assets = [
       asset('app-armeabi-v7a-release.apk'),
