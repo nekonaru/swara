@@ -92,7 +92,7 @@ dependencies {
     // MediaBrowserCompat/MediaControllerCompat for the Quick Settings tile.
     implementation("androidx.media:media:1.7.0")
     // Required for the Theme.AppCompat.* themes in styles.xml (AudioServiceFragmentActivity).
-    implementation("androidx.appcompat:appcompat:1.7.0")
+    implementation("androidx.appcompat:appcompat:1.8.0")
     // Android 12+ splash screen API (navy tile + brand glyph at cold start).
     implementation("androidx.core:core-splashscreen:1.0.1")
 }
