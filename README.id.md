@@ -196,7 +196,7 @@
 |-------|-----------|
 | **Antarmuka Inggris dan Indonesia** | Bahasa Inggris secara default; ganti ke Bahasa Indonesia di Pengaturan |
 | **Tema** | Terang, gelap, atau ikuti sistem, Material You (Android 12+), plus 10 warna aksen, semuanya distyling dari satu tema bersama |
-| **Animasi halus** | Satu transisi halus di semua layar, plus sampul mini player yang melayang ke player |
+| **Animasi halus** | Satu transisi halus di semua layar, sampul mini player yang melayang ke player, dan player yang mewarnai dirinya mengikuti sampul yang diputar |
 | **AMOLED hitam** | Opsi tema gelap hitam pekat |
 
 ### Performa

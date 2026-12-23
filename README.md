@@ -196,7 +196,7 @@
 |---------|-------------|
 | **English and Indonesian UI** | English by default; switch to Bahasa Indonesia in Settings |
 | **Themes** | Light, dark, or follow system, Material You (Android 12+), plus 10 accent colors, all styled from one shared theme |
-| **Smooth motion** | One calm page transition everywhere, plus the mini player artwork flying into the player |
+| **Smooth motion** | One calm page transition everywhere, the mini player artwork flying into the player, and the player tinting itself to the playing cover |
 | **AMOLED black** | Pure-black dark theme option |
 
 ### Performance
