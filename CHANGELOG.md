@@ -1,5 +1,24 @@
 # Changelog
 
+## v8.10.0
+
+A design release: Swara gets its own typeface, a softer and more tactile interface, and a player that takes its colour from the album you are playing.
+
+## New features
+
+- **The player takes the cover's colour.** The background wash and the artwork glow are tinted from the current album art, decoded off the main thread and cached, falling back to the theme accent when a cover has no usable colour.
+
+## Improvements
+
+- **Plus Jakarta Sans is the app typeface.** Five weights are bundled with the app, so the new look renders fully offline.
+- **One visual language across the app.** Shared spacing, corner and motion tokens drive the theme: capsule tabs, a rounded navigation bar, tonal chips, pill buttons, softer dialogs and sheets, and one calm page transition.
+- **The mini player floats.** It is now a rounded card with a smoothly animated progress line, and swiping up opens the player.
+- **The player is calmer and more responsive.** Artwork scales with the screen instead of a fixed size, lyrics glide between lines, the seek thumb grows while dragging, and a sheet handle plus sheet-style top bar make it read as one surface over the app.
+- **Rows and grids feel lighter.** Cover art is rounded everywhere, the playing song gets a soft accent wash, and album, playlist and collection tiles share one corner family.
+- **The queue and empty states agree.** The now playing row is a card with a numbered badge, and the remaining empty lists use the shared empty state with a tonal medallion.
+- **The dashboard charts move.** Bars grow into place with a gradient and rounded caps, and the genre donut has rounded segments with breathing room.
+- **Haptics and motion respect you.** Selection ticks and springy press feedback are added, while the OS reduce-motion setting still turns every animation off.
+
 ## v8.9.6
 
 A correction release: playback edges, imports, media privacy and update safety are tightened, and CI actions are pinned.

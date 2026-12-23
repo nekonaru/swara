@@ -1,7 +1,7 @@
 name: swara
 description: Swara - Offline music player with automatic metadata, lyrics, and listening analytics dashboard.
 publish_to: 'none'
-version: 8.9.6+136
+version: 8.10.0+137
 
 environment:
   sdk: '>=3.3.0 <4.0.0'

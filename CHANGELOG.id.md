@@ -1,5 +1,24 @@
 # Changelog
 
+## v8.10.0
+
+Rilis desain: Swara kini punya tipografi sendiri, tampilan yang lebih lembut dan taktil, dan player yang mengambil warna dari album yang sedang diputar.
+
+## Fitur baru
+
+- **Player mengikuti warna sampul.** Latar ambient dan glow artwork diwarnai dari sampul lagu aktif, didekode di luar main thread dan di-cache, lalu kembali ke warna aksen tema jika sampul tidak punya warna yang layak.
+
+## Peningkatan
+
+- **Plus Jakarta Sans jadi typeface aplikasi.** Lima bobot dibundel bersama aplikasi, jadi tampilan baru tetap tampil penuh secara offline.
+- **Satu bahasa visual di seluruh aplikasi.** Token jarak, sudut dan gerak bersama menggerakkan tema: tab kapsul, nav bar membulat, chip tonal, tombol pill, dialog dan sheet lebih lembut, serta satu transisi halaman yang tenang.
+- **Mini player mengambang.** Kini berupa kartu membulat dengan progress yang beranimasi halus, dan geser ke atas membuka player.
+- **Player lebih tenang dan responsif.** Artwork menyesuaikan ukuran layar, bukan ukuran tetap, lirik bergerak halus antar baris, thumb seek membesar saat digeser, dan handle plus top bar gaya sheet membuatnya terasa satu permukaan di atas aplikasi.
+- **Baris dan grid terasa lebih ringan.** Sampul membulat di semua tempat, lagu yang diputar mendapat sapuan aksen lembut, dan tile album, playlist serta koleksi memakai satu keluarga sudut.
+- **Queue dan empty state konsisten.** Baris kini-putar menjadi kartu dengan badge nomor, dan daftar kosong lainnya memakai empty state bersama dengan medali tonal.
+- **Grafik dashboard bergerak.** Bar tumbuh saat tampil dengan gradien dan ujung membulat, dan donut genre punya segmen membulat dengan jeda.
+- **Haptik dan gerak menghormati pengguna.** Tick seleksi dan feedback tekan pegas ditambahkan, sementara pengaturan reduce motion dari OS tetap mematikan semua animasi.
+
 ## v8.9.6
 
 Rilis perbaikan: tepi pemutaran, impor, privasi media, dan keamanan update diperketat, dan aksi CI dipin.
