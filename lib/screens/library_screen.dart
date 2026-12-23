@@ -16,6 +16,7 @@ import '../widgets/az_scrollbar.dart';
 import '../widgets/playing_indicator.dart';
 import '../widgets/song_art_image.dart';
 import '../widgets/sort_chip.dart';
+import '../widgets/swara_empty_state.dart';
 import '../utils/song_options.dart';
 import '../utils/format.dart';
 import '../providers/language_provider.dart';
@@ -933,38 +934,32 @@ class _LibraryScreenState extends State<LibraryScreen> {
       if (lib.songs.isEmpty) {
         final error = lib.scanError;
         return Center(
-            child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-          Icon(Icons.library_music_outlined, size: 72, color: Theme.of(context).colorScheme.outline),
-          const SizedBox(height: 16),
-          Text(l.libraryNoMusic,
-              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
-          // Surface why the last scan found nothing instead of failing
-          // silently. Without this a denied permission or a MediaStore error
-          // looked identical to an empty library.
-          if (error != null) ...[
-            const SizedBox(height: 12),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 32),
-              child: Text(error,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 13, color: Theme.of(context).colorScheme.onSurfaceVariant)),
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                SwaraEmptyState(
+                  icon: Icons.library_music_outlined,
+                  title: l.libraryNoMusic,
+                  // Surface why the last scan found nothing instead of failing
+                  // silently. Without this a denied permission or a MediaStore
+                  // error looked identical to an empty library.
+                  message: error,
+                  actionLabel: l.libraryScanMusic,
+                  onAction: () => lib.forceScanDevice(),
+                ),
+                // A permanently denied permission can never be granted from
+                // the in-app dialog, so offer a direct jump to the app
+                // settings.
+                if (lib.permissionDenied)
+                  OutlinedButton.icon(
+                      onPressed: () => openAppSettings(),
+                      icon: const Icon(Icons.settings),
+                      label: Text(l.libraryOpenSettings)),
+              ],
             ),
-          ],
-          const SizedBox(height: 20),
-          FilledButton.icon(
-              onPressed: () => lib.forceScanDevice(),
-              icon: const Icon(Icons.search),
-              label: Text(l.libraryScanMusic)),
-          // A permanently denied permission can never be granted from the
-          // in-app dialog, so offer a direct jump to the app settings.
-          if (lib.permissionDenied) ...[
-            const SizedBox(height: 12),
-            OutlinedButton.icon(
-                onPressed: () => openAppSettings(),
-                icon: const Icon(Icons.settings),
-                label: Text(l.libraryOpenSettings)),
-          ],
-        ]));
+          ),
+        );
       }
 
       // One list, no paging. The sliver below has a fixed item extent so

@@ -1846,7 +1846,8 @@ class _SectionHeader extends StatelessWidget {
       child: Text(title,
           style: TextStyle(
               fontSize: 12,
-              fontWeight: FontWeight.bold,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 0.6,
               color: Theme.of(context).colorScheme.primary)),
     );
   }
