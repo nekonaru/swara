@@ -15,6 +15,7 @@ import '../services/db_helper.dart';
 import '../models/song.dart';
 import '../services/player_service.dart';
 import '../utils/format.dart';
+import '../utils/motion.dart';
 import '../widgets/swara_empty_state.dart';
 
 class DashboardScreen extends StatefulWidget {
@@ -1217,14 +1218,23 @@ class DashboardScreenState extends State<DashboardScreen> {
       children: [
         Expanded(
           child: RepaintBoundary(
-            child: CustomPaint(
-              size: Size.infinite,
-              painter: _WeekBarsPainter(
-                values: values,
-                barColor: cs.primary,
-                todayBarColor: cs.tertiary,
-                gridColor: cs.outlineVariant.withValues(alpha: 0.4),
-                todayIndex: todayIndex,
+            // One-shot growth on first paint: the bars rise into place
+            // instead of appearing fully drawn.
+            child: TweenAnimationBuilder<double>(
+              tween: Tween(begin: 0, end: 1),
+              duration: motionDuration(
+                  context, const Duration(milliseconds: 550)),
+              curve: SwaraMotion.emphasized,
+              builder: (context, progress, _) => CustomPaint(
+                size: Size.infinite,
+                painter: _WeekBarsPainter(
+                  values: values,
+                  barColor: cs.primary,
+                  todayBarColor: cs.tertiary,
+                  gridColor: cs.outlineVariant.withValues(alpha: 0.4),
+                  todayIndex: todayIndex,
+                  progress: progress,
+                ),
               ),
             ),
           ),
@@ -1596,12 +1606,14 @@ class _WeekBarsPainter extends CustomPainter {
   final Color todayBarColor;
   final Color gridColor;
   final int todayIndex;
+  final double progress;
   const _WeekBarsPainter({
     required this.values,
     required this.barColor,
     required this.todayBarColor,
     required this.gridColor,
     required this.todayIndex,
+    required this.progress,
   });
 
   @override
@@ -1619,15 +1631,29 @@ class _WeekBarsPainter extends CustomPainter {
     const gap = 8.0;
     final n = values.length;
     final barW = (size.width - gap * (n - 1)) / n;
+    // Same drawn width for every bar, centered in its slot, so a wide
+    // screen keeps a tidy rhythm instead of left-aligned stubs.
+    final drawnW = barW.clamp(8.0, 48.0);
     for (int i = 0; i < n; i++) {
-      final h = (values[i] / safeMax * (size.height - 12)).clamp(4.0, size.height);
-      final x = i * (barW + gap);
+      final raw = values[i] / safeMax * (size.height - 12);
+      final h = (raw * progress).clamp(0.0, size.height);
+      if (h <= 0) continue;
+      final x = i * (barW + gap) + (barW - drawnW) / 2;
+      final top = size.height - h;
+      final color = i == todayIndex ? todayBarColor : barColor;
       final rect = RRect.fromRectAndRadius(
-        Rect.fromLTWH(x, size.height - h, barW.clamp(8.0, 48.0), h),
-        const Radius.circular(6),
+        Rect.fromLTWH(x, top, drawnW, h),
+        Radius.circular(drawnW / 2),
       );
       canvas.drawRRect(
-          rect, Paint()..color = i == todayIndex ? todayBarColor : barColor);
+        rect,
+        Paint()
+          ..shader = ui.Gradient.linear(
+            Offset(0, top),
+            Offset(0, size.height),
+            [color.withValues(alpha: 0.55), color],
+          ),
+      );
     }
   }
 
@@ -1635,7 +1661,8 @@ class _WeekBarsPainter extends CustomPainter {
   bool shouldRepaint(covariant _WeekBarsPainter old) =>
       old.values != values ||
       old.todayIndex != todayIndex ||
-      old.barColor != barColor;
+      old.barColor != barColor ||
+      old.progress != progress;
 }
 
 /// Vertical 24 hour bars with grid lines, painted without any chart package.
@@ -1674,10 +1701,18 @@ class _HourlyBarsPainter extends CustomPainter {
       final x = i * (barW + gap);
       final rect = RRect.fromRectAndRadius(
         Rect.fromLTWH(x, size.height - h, barW, h),
-        const Radius.circular(3),
+        Radius.circular(math.min(barW / 2, 4)),
       );
+      final color = i == peakIndex ? peakBarColor : barColor;
       canvas.drawRRect(
-          rect, Paint()..color = i == peakIndex ? peakBarColor : barColor);
+        rect,
+        Paint()
+          ..shader = ui.Gradient.linear(
+            Offset(0, size.height - h),
+            Offset(0, size.height),
+            [color.withValues(alpha: 0.55), color],
+          ),
+      );
     }
   }
 
@@ -1730,7 +1765,11 @@ class _GenreDonutPainter extends CustomPainter {
     final total = values.fold<double>(0, (a, b) => a + b);
     final center = size.center(Offset.zero);
     final radius = math.min(size.width, size.height) / 2;
-    final paint = Paint()..style = PaintingStyle.stroke..strokeWidth = 22;
+    final paint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 22
+      // Rounded ends make each slice read as a deliberate segment.
+      ..strokeCap = StrokeCap.round;
     if (total <= 0) {
       paint.color = colors.isNotEmpty
           ? colors.first.withValues(alpha: 0.25)
@@ -1739,13 +1778,18 @@ class _GenreDonutPainter extends CustomPainter {
       return;
     }
     var start = -math.pi / 2;
+    // One small pause between segments so the ring reads as separate
+    // slices instead of one continuous stroke.
+    final gap = values.length > 1 ? 0.05 : 0.0;
     for (int i = 0; i < values.length; i++) {
       final sweep = values[i] / total * math.pi * 2;
+      if (sweep <= 0) continue;
       paint.color = colors[i % colors.length];
+      final drawn = math.max(sweep - gap, 0.02);
       canvas.drawArc(
           Rect.fromCircle(center: center, radius: radius - 11),
-          start,
-          sweep < 0.02 && values[i] > 0 ? 0.02 : sweep,
+          start + gap / 2,
+          drawn,
           false,
           paint);
       start += sweep;
