@@ -897,13 +897,13 @@ class _LibraryScreenState extends State<LibraryScreen> {
               ),
               const SizedBox(width: 8),
               Expanded(
-                child: OutlinedButton.icon(
+                child: FilledButton.tonalIcon(
                   onPressed: songs.isEmpty
                       ? null
                       : () => _playShuffled(songs),
                   icon: const Icon(Icons.shuffle, size: 18),
                   label: Text(l.libraryShuffle),
-                  style: OutlinedButton.styleFrom(
+                  style: FilledButton.styleFrom(
                       padding: const EdgeInsets.symmetric(vertical: 10)),
                 ),
               ),

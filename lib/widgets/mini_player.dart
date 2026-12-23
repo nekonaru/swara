@@ -170,7 +170,6 @@ class _MiniPlayerState extends State<MiniPlayer> {
                                 ),
                               ),
                               IconButton(
-                                visualDensity: VisualDensity.compact,
                                 icon: const Icon(Icons.skip_previous),
                                 tooltip: AppLocalizations.of(context)!
                                     .playerPrevious,
@@ -199,7 +198,6 @@ class _MiniPlayerState extends State<MiniPlayer> {
                                   final playing = snapshot.data?.playing ??
                                       player.activePlayer.playing;
                                   return IconButton(
-                                    visualDensity: VisualDensity.compact,
                                     icon: AnimatedSwitcher(
                                       duration: SwaraMotion.of(
                                           context, SwaraMotion.feedback),
@@ -239,7 +237,6 @@ class _MiniPlayerState extends State<MiniPlayer> {
                                 },
                               ),
                               IconButton(
-                                visualDensity: VisualDensity.compact,
                                 icon: const Icon(Icons.skip_next),
                                 tooltip:
                                     AppLocalizations.of(context)!.playerNext,

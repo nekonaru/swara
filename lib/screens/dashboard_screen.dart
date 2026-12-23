@@ -15,6 +15,7 @@ import '../services/db_helper.dart';
 import '../models/song.dart';
 import '../services/player_service.dart';
 import '../utils/format.dart';
+import '../widgets/swara_empty_state.dart';
 
 class DashboardScreen extends StatefulWidget {
   // When false, the screen skips the automatic load in initState so the
@@ -489,35 +490,12 @@ class DashboardScreenState extends State<DashboardScreen> {
 
     if (_error != null) {
       return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(Icons.error_outline, size: 64, color: Theme.of(context).colorScheme.outline),
-              const SizedBox(height: 20),
-              Text(
-                l.dashboardLoadFailedTitle,
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                    color: Theme.of(context).colorScheme.onSurfaceVariant),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                _error!,
-                textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 13, color: Theme.of(context).colorScheme.onSurfaceVariant),
-              ),
-              const SizedBox(height: 24),
-              FilledButton.icon(
-                onPressed: _load,
-                icon: const Icon(Icons.refresh),
-                label: Text(l.dashboardRetry),
-              ),
-            ],
-          ),
+        child: SwaraEmptyState(
+          icon: Icons.error_outline,
+          title: l.dashboardLoadFailedTitle,
+          message: _error,
+          actionLabel: l.dashboardRetry,
+          onAction: _load,
         ),
       );
     }

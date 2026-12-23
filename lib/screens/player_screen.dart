@@ -1598,7 +1598,13 @@ class _PlayerScreenState extends State<PlayerScreen>
               const SizedBox(height: 6),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 24),
-                child: Text(song.artist,
+                child: Text(
+                    [
+                      song.artist,
+                      if (song.album.trim().isNotEmpty &&
+                          song.album.trim() != song.title)
+                        song.album.trim(),
+                    ].join(' \u00B7 '),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(fontSize: 14, color: cs.onSurfaceVariant)),
@@ -1735,11 +1741,13 @@ class _PlayerScreenState extends State<PlayerScreen>
   }
 
   Widget _buildControls(Song song, bool isFavorite) {
-    // Hoisted out of the position-tick StreamBuilder so the theme copy is
-    // built once per control-tree rebuild instead of per tick.
+    // While dragging, the track thickens and the thumb grows, so the finger
+    // gets a bigger target and the seek reads as a deliberate gesture.
+    final dragging = _dragMs != null;
     final sliderThemeData = SliderTheme.of(context).copyWith(
-      trackHeight: 3,
-      thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 6),
+      trackHeight: dragging ? 5 : 3,
+      thumbShape: RoundSliderThumbShape(enabledThumbRadius: dragging ? 9 : 6),
+      overlayShape: RoundSliderOverlayShape(overlayRadius: dragging ? 26 : 18),
     );
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),

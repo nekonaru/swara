@@ -1426,7 +1426,7 @@ class _PlaylistTileArtState extends State<PlaylistTileArt> {
       height: 44,
       decoration: BoxDecoration(
         color: isAuto ? cs.secondaryContainer : cs.primaryContainer,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(12),
       ),
       child: Icon(
         isAuto ? Icons.auto_awesome_outlined : Icons.queue_music,
@@ -1440,7 +1440,7 @@ class _PlaylistTileArtState extends State<PlaylistTileArt> {
         final file = snapshot.data;
         if (file == null) return fallback;
         return ClipRRect(
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(12),
           child: Image.file(
             file,
             width: 44,
@@ -1478,10 +1478,10 @@ class _QuickCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Material(
       color: bgColor,
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(20),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(20),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
           child: Row(

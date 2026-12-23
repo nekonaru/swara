@@ -313,7 +313,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   PreferredSizeWidget _buildLibraryTabBar() {
     final enabledTabs = _allTabDefs.where((t) => t.visible).toList();
     return PreferredSize(
-      preferredSize: const Size.fromHeight(52),
+      preferredSize: const Size.fromHeight(58),
       child: Row(
         children: [
           Expanded(
@@ -324,6 +324,9 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                   ? TabAlignment.start
                   : TabAlignment.fill,
               padding: const EdgeInsets.fromLTRB(8, 4, 8, 8),
+              // The capsule indicator glides with a little elasticity
+              // between tabs instead of cutting across.
+              indicatorAnimation: TabIndicatorAnimation.elastic,
               // A tiny tick on every tab change: the same tactile answer the
               // rest of the app gives on selection.
               onTap: (_) => HapticFeedback.selectionClick(),
@@ -410,7 +413,31 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
       },
       child: Scaffold(
         appBar: AppBar(
-          title: Text(_groupTitle(context)),
+          title: AnimatedSwitcher(
+            duration: motionDuration(
+                context, const Duration(milliseconds: 220)),
+            switchInCurve: Curves.easeOut,
+            switchOutCurve: Curves.easeIn,
+            transitionBuilder: (child, anim) => FadeTransition(
+              opacity: anim,
+              child: SlideTransition(
+                position: Tween<Offset>(
+                        begin: const Offset(0, 0.25), end: Offset.zero)
+                    .animate(anim),
+                child: child,
+              ),
+            ),
+            // Keep both titles pinned left during the crossfade: the default
+            // stack centers them, which would make the heading jump sideways.
+            layoutBuilder: (currentChild, previousChildren) => Stack(
+              alignment: Alignment.centerLeft,
+              children: [
+                ...previousChildren,
+                if (currentChild != null) currentChild,
+              ],
+            ),
+            child: Text(_groupTitle(context), key: ValueKey(_groupIndex)),
+          ),
           actions: [
             IconButton(
               icon: const Icon(Icons.search_outlined),

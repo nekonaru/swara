@@ -228,7 +228,7 @@ ThemeData _buildSwaraTheme({
     // The bottom shell: a quiet tonal bar with a capsule indicator, labels
     // always visible so the three destinations never shift position.
     navigationBarTheme: NavigationBarThemeData(
-      height: 68,
+      height: 72,
       elevation: 0,
       backgroundColor: scheme.surfaceContainer,
       indicatorColor: scheme.primaryContainer,

@@ -874,7 +874,7 @@ class _PlaylistHeaderArtState extends State<PlaylistHeaderArt> {
         width: 160,
         height: 160,
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(24),
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
@@ -928,7 +928,7 @@ class _PlaylistHeaderArtState extends State<PlaylistHeaderArt> {
         final file = snapshot.data;
         if (file == null) return fallback;
         return ClipRRect(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(24),
           child: Image.file(
             file,
             width: 160,
