@@ -338,12 +338,6 @@ abstract class AppLocalizations {
   /// **'Language'**
   String get languageSection;
 
-  /// Subtitle for the language section
-  ///
-  /// In en, this message translates to:
-  /// **'Application language'**
-  String get languageSubtitle;
-
   /// Label for the English language option
   ///
   /// In en, this message translates to:

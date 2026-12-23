@@ -181,10 +181,6 @@
     "@languageSection":  {
                              "description":  "Section header for language selection"
                          },
-    "languageSubtitle":  "Application language",
-    "@languageSubtitle":  {
-                              "description":  "Subtitle for the language section"
-                          },
     "languageEnglish":  "English",
     "@languageEnglish":  {
                              "description":  "Label for the English language option"

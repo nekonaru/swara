@@ -1127,12 +1127,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
               children: [
                 RadioListTile<String>(
                   title: Text(l10n.languageEnglish),
-                  subtitle: Text(l10n.languageSubtitle),
                   value: 'en',
                 ),
                 RadioListTile<String>(
                   title: Text(l10n.languageIndonesian),
-                  subtitle: Text(l10n.languageSubtitle),
                   value: 'id',
                 ),
               ],

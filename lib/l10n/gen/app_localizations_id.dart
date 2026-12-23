@@ -141,9 +141,6 @@ class AppLocalizationsId extends AppLocalizations {
   String get languageSection => 'Bahasa';
 
   @override
-  String get languageSubtitle => 'Bahasa aplikasi';
-
-  @override
   String get languageEnglish => 'English';
 
   @override
