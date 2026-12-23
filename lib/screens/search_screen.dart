@@ -12,6 +12,7 @@ import '../providers/playlist_provider.dart';
 import '../services/db_helper.dart';
 import '../services/player_service.dart';
 import '../services/search_isolate.dart';
+import '../theme/app_theme.dart';
 import '../utils/format.dart';
 import '../utils/song_options.dart';
 import '../widgets/playing_indicator.dart';
@@ -961,7 +962,8 @@ class _SearchScreenState extends State<SearchScreen> {
 
   // Artwork used when this row is not the current song.
   // Embedded art wins over network fetch; see SongArtImage.
-  Widget _artFallback(Song song) => ClipOval(
+  Widget _artFallback(Song song) => ClipRRect(
+        borderRadius: BorderRadius.circular(SwaraRadius.chip),
         child: SongArtImage(
           song: song,
           width: 40,
@@ -969,8 +971,13 @@ class _SearchScreenState extends State<SearchScreen> {
           fit: BoxFit.cover,
           // Decode thumbnail size only to save image memory.
           cacheWidth: 88,
-          fallback: const CircleAvatar(
-            child: Icon(Icons.music_note, size: 20),
+          fallback: Container(
+            width: 40,
+            height: 40,
+            color: Theme.of(context).colorScheme.surfaceContainerHighest,
+            child: Icon(Icons.music_note,
+                size: 20,
+                color: Theme.of(context).colorScheme.onSurfaceVariant),
           ),
         ),
       );
@@ -1152,6 +1159,10 @@ class _SearchScreenState extends State<SearchScreen> {
                 style: const TextStyle(fontSize: 16),
                 decoration: InputDecoration(
                   hintText: l.searchHint,
+                  // The search field lives in the app bar: it keeps the bare
+                  // inline look instead of the filled box the shared input
+                  // theme gives dialog fields.
+                  filled: false,
                   border: InputBorder.none,
                   contentPadding:
                       const EdgeInsets.symmetric(horizontal: 4),
@@ -1250,7 +1261,7 @@ class _SearchNowPlayingIcon extends StatelessWidget {
             alignment: Alignment.center,
             decoration: BoxDecoration(
               color: cs.primary.withValues(alpha: 0.15),
-              shape: BoxShape.circle,
+              borderRadius: BorderRadius.circular(SwaraRadius.chip),
             ),
             child: Selector<PlayerService, bool>(
               selector: (_, ps) => ps.player.playing,

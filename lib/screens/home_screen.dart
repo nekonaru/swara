@@ -313,7 +313,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   PreferredSizeWidget _buildLibraryTabBar() {
     final enabledTabs = _allTabDefs.where((t) => t.visible).toList();
     return PreferredSize(
-      preferredSize: const Size.fromHeight(48),
+      preferredSize: const Size.fromHeight(52),
       child: Row(
         children: [
           Expanded(
@@ -323,6 +323,10 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
               tabAlignment: enabledTabs.length > 3
                   ? TabAlignment.start
                   : TabAlignment.fill,
+              padding: const EdgeInsets.fromLTRB(8, 4, 8, 8),
+              // A tiny tick on every tab change: the same tactile answer the
+              // rest of the app gives on selection.
+              onTap: (_) => HapticFeedback.selectionClick(),
               tabs: enabledTabs.map((t) => Tab(text: _tabLabel(context, t))).toList(),
             ),
           ),
@@ -454,6 +458,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
             NavigationBar(
               selectedIndex: _groupIndex,
               onDestinationSelected: (i) {
+                HapticFeedback.selectionClick();
                 setState(() => _groupIndex = i);
                 if (i == 2) _openDashboardTab();
               },

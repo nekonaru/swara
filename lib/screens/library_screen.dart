@@ -11,6 +11,7 @@ import '../providers/playlist_provider.dart';
 import '../services/player_service.dart';
 import '../services/db_helper.dart';
 import '../services/m3u_service.dart';
+import '../theme/app_theme.dart';
 import '../widgets/az_scrollbar.dart';
 import '../widgets/playing_indicator.dart';
 import '../widgets/song_art_image.dart';
@@ -1202,7 +1203,7 @@ class _NowPlayingIcon extends StatelessWidget {
             alignment: Alignment.center,
             decoration: BoxDecoration(
                 color: cs.primary.withValues(alpha: 0.15),
-                shape: BoxShape.circle),
+                borderRadius: BorderRadius.circular(SwaraRadius.chip)),
             // Inner selector so play and pause only rebuild the bars.
             child: Selector<PlayerService, bool>(
               selector: (_, ps) => ps.player.playing,
@@ -1238,7 +1239,8 @@ class _SongTile extends StatelessWidget {
     final cs = Theme.of(context).colorScheme;
     // Normal artwork shown when this row is not the current song.
     // Embedded art wins over network fetch; see SongArtImage.
-    final Widget artFallback = ClipOval(
+    final Widget artFallback = ClipRRect(
+      borderRadius: BorderRadius.circular(SwaraRadius.chip),
       child: SongArtImage(
         song: song,
         width: 40,
@@ -1246,8 +1248,12 @@ class _SongTile extends StatelessWidget {
         fit: BoxFit.cover,
         // Decode thumbnail size only to save image memory.
         cacheWidth: 88,
-        fallback: const CircleAvatar(
-          child: Icon(Icons.music_note, size: 20),
+        fallback: Container(
+          width: 40,
+          height: 40,
+          color: cs.surfaceContainerHighest,
+          child: Icon(Icons.music_note,
+              size: 20, color: cs.onSurfaceVariant),
         ),
       ),
     );
@@ -1263,10 +1269,24 @@ class _SongTile extends StatelessWidget {
       onTap: onTap,
       onLongPress: onLongPress,
       child: Container(
-        color: isSelected
-            ? cs.primaryContainer.withValues(alpha: 0.5)
+        // Selected rows read as a filled block; the current song gets a
+        // soft accent wash that fades out to the right instead of a second
+        // solid colour competing with the selection.
+        decoration: isSelected
+            ? BoxDecoration(
+                color: cs.primaryContainer.withValues(alpha: 0.5),
+              )
             : isPlaying
-                ? cs.primaryContainer.withValues(alpha: 0.25)
+                ? BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.centerLeft,
+                      end: Alignment.centerRight,
+                      colors: [
+                        cs.primary.withValues(alpha: 0.14),
+                        cs.primary.withValues(alpha: 0),
+                      ],
+                    ),
+                  )
                 : null,
         padding: const EdgeInsets.symmetric(horizontal: 16),
         height: scaledRowHeight(context, 72),
@@ -1299,29 +1319,35 @@ class _SongTile extends StatelessWidget {
                       textScaler: _rowTextScaler(context),
                       style: TextStyle(
                           fontSize: 16,
+                          letterSpacing: -0.1,
                           fontWeight: isPlaying
-                              ? FontWeight.bold
-                              : FontWeight.normal,
+                              ? FontWeight.w700
+                              : FontWeight.w500,
                           color: isPlaying ? cs.primary : null)),
                   const SizedBox(height: 2),
                   Text(
-                      '${song.artist} \u00B7 ${song.genre ?? ""}',
+                      [
+                        song.artist,
+                        if ((song.genre ?? '').trim().isNotEmpty)
+                          song.genre!.trim(),
+                      ].join(' \u00B7 '),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       textScaler: _rowTextScaler(context),
                       style: TextStyle(
-                          fontSize: 12, color: Theme.of(context).colorScheme.onSurfaceVariant)),
+                          fontSize: 12, color: cs.onSurfaceVariant)),
                 ],
               ),
             ),
             Text(formatDuration(song.durationMs),
                 textScaler: _rowTextScaler(context),
-                style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurfaceVariant)),
+                style: TextStyle(
+                    fontSize: 11.5, color: cs.onSurfaceVariant)),
             if (!isMultiSelect)
               IconButton(
                   constraints:
                       const BoxConstraints(minWidth: 48, minHeight: 48),
-                  icon: const Icon(Icons.more_vert),
+                  icon: const Icon(Icons.more_vert, size: 20),
                   tooltip: AppLocalizations.of(context)!.moreOptions,
                   onPressed: () => onOptions?.call(song) ??
                       showSongOptions(context, song)),

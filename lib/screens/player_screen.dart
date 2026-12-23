@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 import 'package:flutter/services.dart';
 import 'package:just_audio/just_audio.dart';
 import '../utils/motion.dart';
@@ -16,6 +17,7 @@ import '../utils/format.dart';
 import '../providers/library_provider.dart';
 import '../providers/playlist_provider.dart';
 import '../utils/song_options.dart';
+import '../theme/app_theme.dart';
 import '../widgets/marquee_text.dart';
 import '../widgets/song_art_image.dart';
 import '../widgets/sleep_timer_sheet.dart';
@@ -1106,31 +1108,80 @@ class _PlayerScreenState extends State<PlayerScreen>
       child: ValueListenableBuilder<double>(
         valueListenable: _dragOffset,
         child: Scaffold(
-            body: SafeArea(
+            body: Stack(
+              children: [
+                // Ambient wash: the accent colour breathing at the top of the
+                // screen and fading out before the controls. It reads the
+                // active scheme, so every accent and AMOLED black just work.
+                Positioned.fill(
+                  child: IgnorePointer(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: RadialGradient(
+                          center: const Alignment(0, -0.6),
+                          radius: 1.15,
+                          colors: [
+                            Theme.of(context)
+                                .colorScheme
+                                .primary
+                                .withValues(alpha: 0.16),
+                            Theme.of(context)
+                                .colorScheme
+                                .surface
+                                .withValues(alpha: 0),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                SafeArea(
               child: Column(
                 children: [
-                  // The top area is kept empty and clean, only a
-                  // minimize button to go back to the mini player,
-                  // without a title or other icons.
+                  // Minimal top area: a sheet handle in the middle, the
+                  // minimize button on the left and the one overflow menu
+                  // on the right. No title, no extra icons.
                   Padding(
                     padding: const EdgeInsets.fromLTRB(4, 4, 4, 0),
-                    child: Row(
-                      children: [
-                        IconButton(
-                          icon: const Icon(Icons.keyboard_arrow_down),
-                          tooltip: AppLocalizations.of(context)!
-                              .playerMinimize,
-                          onPressed: () => Navigator.pop(context),
-                        ),
-                        const Spacer(),
-                        // Secondary actions moved off the control rows live
-                        // in this one menu.
-                        IconButton(
-                          icon: const Icon(Icons.more_horiz),
-                          tooltip: AppLocalizations.of(context)!.more,
-                          onPressed: () => _showMoreSheet(song),
-                        ),
-                      ],
+                    child: SizedBox(
+                      height: 48,
+                      child: Stack(
+                        alignment: Alignment.center,
+                        children: [
+                          IgnorePointer(
+                            child: Container(
+                              width: 36,
+                              height: 4,
+                              decoration: BoxDecoration(
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .onSurfaceVariant
+                                    .withValues(alpha: 0.35),
+                                borderRadius: BorderRadius.circular(2),
+                              ),
+                            ),
+                          ),
+                          Align(
+                            alignment: Alignment.centerLeft,
+                            child: IconButton(
+                              icon: const Icon(Icons.keyboard_arrow_down),
+                              tooltip: AppLocalizations.of(context)!
+                                  .playerMinimize,
+                              onPressed: () => Navigator.pop(context),
+                            ),
+                          ),
+                          Align(
+                            alignment: Alignment.centerRight,
+                            // Secondary actions moved off the control rows
+                            // live in this one menu.
+                            child: IconButton(
+                              icon: const Icon(Icons.more_horiz),
+                              tooltip: AppLocalizations.of(context)!.more,
+                              onPressed: () => _showMoreSheet(song),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                   Expanded(
@@ -1151,6 +1202,8 @@ class _PlayerScreenState extends State<PlayerScreen>
                   _buildControls(song, isFavorite),
                 ],
               ),
+            ),
+              ],
             ),
           ),
         builder: (context, offset, child) => Transform.translate(
@@ -1328,28 +1381,34 @@ class _PlayerScreenState extends State<PlayerScreen>
         itemBuilder: (context, i) {
           final line = _lrcLines[i];
           final active = i == lrcIndex;
+          final cs = Theme.of(context).colorScheme;
           return Container(
-          alignment: Alignment.center,
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: _karaokeMode ? () => _stampSyncedLine(i) : null,
-            child: Text(
-            line.text,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              // Fixed size so the row height never depends on the content.
-              fontSize: _karaokeMode ? 26 : 16,
-              height: 1.25,
-              fontWeight: active ? FontWeight.bold : FontWeight.normal,
-              color: active
-                  ? Theme.of(context).colorScheme.primary
-                  : Theme.of(context).colorScheme.onSurfaceVariant,
+            alignment: Alignment.center,
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: _karaokeMode ? () => _stampSyncedLine(i) : null,
+              // The active line glides between weight and colour instead of
+              // snapping, which keeps the follow calm while scrolling.
+              child: AnimatedDefaultTextStyle(
+                duration: SwaraMotion.of(context, SwaraMotion.small),
+                curve: SwaraMotion.emphasized,
+                style: TextStyle(
+                  // Fixed size so the row height never depends on the
+                  // content.
+                  fontSize: _karaokeMode ? 26 : 16,
+                  height: 1.25,
+                  fontWeight: active ? FontWeight.w700 : FontWeight.w400,
+                  color: active ? cs.primary : cs.onSurfaceVariant,
+                ),
+                child: Text(
+                  line.text,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
+                ),
+              ),
             ),
-            ),
-          ),
-        );
+          );
         },
       ),
     );
@@ -1429,83 +1488,125 @@ class _PlayerScreenState extends State<PlayerScreen>
   }
 
   Widget _buildArtView(Song song) {
-    return Center(
+    final cs = Theme.of(context).colorScheme;
+    return LayoutBuilder(
       key: ValueKey('art_${song.id}'),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Semantics(
-            button: true,
-            label: AppLocalizations.of(context)!.playerViewLyrics,
-            child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: () => _setShowLyrics(true),
-            child: StreamBuilder(
-              // Key on the active player: after a crossfade flip the
-              // audible player is a different instance; without a key this
-              // keeps the outgoing player's state stream forever.
-              key: ValueKey('art_state_${_player.activePlayer.hashCode}_${song.id}'),
-              stream: _playerStateStream,
-              builder: (context, snapshot) {
-                final playing = snapshot.data?.playing ?? false;
-                return AnimatedScale(
-                  duration: const Duration(milliseconds: 250),
-                  curve: Curves.easeOutCubic,
-                  scale: playing ? 1.0 : 0.92,
-                  // Isolate cover and glow repaints from the rest of the screen.
-                  child: RepaintBoundary(
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 250),
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(16),
-                        boxShadow: playing
-                            ? [
+      builder: (context, constraints) {
+        // The cover is the hero of the screen, but it must never overflow a
+        // short window: it takes the smaller of the width budget and the
+        // height left after the two text lines (which grow with the text
+        // scale), capped at 300.
+        final textScale = MediaQuery.textScalerOf(context).scale(1.0);
+        final reserved = 30 + 35 * textScale;
+        final side = math
+            .max(
+                72.0,
+                math.min(
+                    math.min(constraints.maxWidth - 80,
+                        constraints.maxHeight - reserved),
+                    300.0))
+            .toDouble();
+        return Center(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Semantics(
+                button: true,
+                label: AppLocalizations.of(context)!.playerViewLyrics,
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => _setShowLyrics(true),
+                  child: StreamBuilder(
+                    // Key on the active player: after a crossfade flip the
+                    // audible player is a different instance; without a key
+                    // this keeps the outgoing player's state stream forever.
+                    key: ValueKey(
+                        'art_state_${_player.activePlayer.hashCode}_${song.id}'),
+                    stream: _playerStateStream,
+                    builder: (context, snapshot) {
+                      final playing = snapshot.data?.playing ?? false;
+                      return AnimatedScale(
+                        duration:
+                            SwaraMotion.of(context, SwaraMotion.small),
+                        curve: SwaraMotion.emphasized,
+                        scale: playing ? 1.0 : 0.94,
+                        // Isolate cover and glow repaints from the rest of
+                        // the screen.
+                        child: RepaintBoundary(
+                          child: AnimatedContainer(
+                            duration:
+                                SwaraMotion.of(context, SwaraMotion.small),
+                            curve: SwaraMotion.emphasized,
+                            decoration: BoxDecoration(
+                              borderRadius:
+                                  BorderRadius.circular(SwaraRadius.hero),
+                              boxShadow: [
                                 BoxShadow(
-                                  color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.35),
-                                  blurRadius: 28,
-                                  spreadRadius: 2,
-                                )
-                              ]
-                            : [],
-                      ),
-                      child: Hero(
-                        // Pairs with the mini player cover: the small artwork
-                        // flies up into this big one when the player opens.
-                        tag: 'swara_art_${song.id}',
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(16),
-                          child: SongArtImage(
-                            song: song,
-                            width: 260, height: 260, fit: BoxFit.cover,
-                            // Decode near display size to save image memory.
-                            cacheWidth: 520,
-                            fallback: Container(
-                              width: 260, height: 260, color: Theme.of(context).colorScheme.surfaceContainerHighest,
-                              child: Icon(Icons.music_note, size: 80,
-                                  color: Theme.of(context).colorScheme.onSurfaceVariant),
+                                  color: cs.primary.withValues(
+                                      alpha: playing ? 0.32 : 0.14),
+                                  blurRadius: playing ? 36 : 22,
+                                  spreadRadius: playing ? 4 : 0,
+                                  offset: const Offset(0, 10),
+                                ),
+                              ],
+                            ),
+                            child: Hero(
+                              // Pairs with the mini player cover: the small
+                              // artwork flies up into this big one when the
+                              // player opens.
+                              tag: 'swara_art_${song.id}',
+                              child: ClipRRect(
+                                borderRadius:
+                                    BorderRadius.circular(SwaraRadius.hero),
+                                child: SongArtImage(
+                                  song: song,
+                                  width: side,
+                                  height: side,
+                                  fit: BoxFit.cover,
+                                  // Decode near display size to save image
+                                  // memory.
+                                  cacheWidth: (side * 2).round(),
+                                  fallback: Container(
+                                    width: side,
+                                    height: side,
+                                    color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                                    child: Icon(Icons.music_note,
+                                        size: side * 0.3,
+                                        color: cs.onSurfaceVariant),
+                                  ),
+                                ),
+                              ),
                             ),
                           ),
                         ),
-                      ),
-                    ),
+                      );
+                    },
                   ),
-                );
-              },
-            ),
+                ),
+              ),
+              const SizedBox(height: 24),
+              SizedBox(
+                width: math.min(side + 20, 340),
+                child: MarqueeText(
+                  song.title,
+                  style: const TextStyle(
+                      fontSize: 21,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: -0.2),
+                ),
+              ),
+              const SizedBox(height: 6),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 24),
+                child: Text(song.artist,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 14, color: cs.onSurfaceVariant)),
+              ),
+            ],
           ),
-          ),
-          const SizedBox(height: 24),
-          SizedBox(
-            width: 280,
-            child: MarqueeText(
-              song.title,
-              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-            ),
-          ),
-          const SizedBox(height: 6),
-          Text(song.artist, style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)),
-        ],
-      ),
+        );
+      },
     );
   }
 
@@ -1700,8 +1801,20 @@ class _PlayerScreenState extends State<PlayerScreen>
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text(_fmt(Duration(milliseconds: shownMs.toInt()))),
-                        Text(_fmt(dur)),
+                        Text(_fmt(Duration(milliseconds: shownMs.toInt())),
+                            style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w500,
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .onSurfaceVariant)),
+                        Text(_fmt(dur),
+                            style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w500,
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .onSurfaceVariant)),
                       ],
                     ),
                   ),
@@ -1762,7 +1875,9 @@ class _PlayerScreenState extends State<PlayerScreen>
             stream: _playerStateStream,
             builder: (context, snapshot) {
               final playing = snapshot.data?.playing ?? false;
-              return SizedBox(
+              return SwaraPressable(
+                pressedScale: 0.9,
+                child: SizedBox(
                 width: 72,
                 height: 72,
                 child: IconButton.filledTonal(
@@ -1790,6 +1905,7 @@ class _PlayerScreenState extends State<PlayerScreen>
                           e, 'toggle', messenger, failedText);
                     });
                   },
+                ),
                 ),
               );
             },
@@ -1918,15 +2034,21 @@ class PlayerSecondaryControls extends StatelessWidget {
     required VoidCallback onPressed,
     bool active = false,
   }) {
-    final color = active
-        ? Theme.of(context).colorScheme.primary
-        : Theme.of(context).colorScheme.onSurfaceVariant;
+    final cs = Theme.of(context).colorScheme;
+    final color = active ? cs.onSecondaryContainer : cs.onSurfaceVariant;
     return SizedBox(
       width: 48,
       height: 48,
       child: IconButton(
         color: color,
         iconSize: 24,
+        // An active toggle becomes a filled capsule, so the state reads at
+        // a glance instead of relying on the icon colour alone.
+        style: ButtonStyle(
+          backgroundColor: WidgetStatePropertyAll(
+            active ? cs.secondaryContainer : Colors.transparent,
+          ),
+        ),
         tooltip: tooltip,
         onPressed: onPressed,
         icon: icon,

@@ -4,7 +4,9 @@ import 'package:provider/provider.dart';
 import 'package:swara/l10n/gen/app_localizations.dart';
 import '../providers/playlist_provider.dart';
 import '../services/player_service.dart';
+import '../theme/app_theme.dart';
 import '../widgets/playing_indicator.dart';
+import '../widgets/swara_empty_state.dart';
 
 // Queue rows keep the effective text scale; the list extent grows with it.
 Widget _clampQueueRowText(BuildContext context, Widget child) => child;
@@ -329,15 +331,9 @@ class _QueueScreenState extends State<QueueScreen> {
           ),
           body: queue.isEmpty
               ? Center(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(Icons.queue_music_outlined,
-                          size: 64, color: Theme.of(context).colorScheme.outline),
-                      const SizedBox(height: 16),
-                      Text(AppLocalizations.of(context)!.queueEmpty,
-                          textAlign: TextAlign.center),
-                    ],
+                  child: SwaraEmptyState(
+                    icon: Icons.queue_music_outlined,
+                    title: AppLocalizations.of(context)!.queueEmpty,
                   ),
                 )
               : Column(
@@ -377,19 +373,34 @@ class _QueueScreenState extends State<QueueScreen> {
                               direction: isPlaying ? DismissDirection.none : DismissDirection.endToStart,
                               onDismissed: (_) => _removeSlot(slotId, song.filePath),
                               background: Container(
-                                color: Theme.of(context).colorScheme.error,
+                                margin: const EdgeInsets.symmetric(horizontal: 8),
+                                decoration: BoxDecoration(
+                                  color: Theme.of(context).colorScheme.error,
+                                  borderRadius:
+                                      BorderRadius.circular(SwaraRadius.tile),
+                                ),
                                 alignment: Alignment.centerRight,
                                 padding: const EdgeInsets.symmetric(horizontal: 20),
-                                child: const Icon(Icons.delete, color: Colors.white),
+                                child: Icon(Icons.delete,
+                                    color:
+                                        Theme.of(context).colorScheme.onError),
                               ),
                               child: Container(
-                                color: isPlaying
-                                    ? Theme.of(context).colorScheme.primaryContainer.withValues(alpha: 0.4)
-                                    : null,
+                                margin: const EdgeInsets.symmetric(horizontal: 8),
+                                decoration: BoxDecoration(
+                                  color: isPlaying
+                                      ? Theme.of(context)
+                                          .colorScheme
+                                          .primaryContainer
+                                          .withValues(alpha: 0.45)
+                                      : null,
+                                  borderRadius:
+                                      BorderRadius.circular(SwaraRadius.tile),
+                                ),
                                 child: _clampQueueRowText(context, ListTile(
                                   contentPadding:
                                       const EdgeInsets.symmetric(
-                                          horizontal: 16),
+                                          horizontal: 12),
                                   // Same now-playing badge as the list
                                   // rows: the bars rest while paused
                                   // instead of always looking live.
@@ -398,16 +409,49 @@ class _QueueScreenState extends State<QueueScreen> {
                                           selector: (_, ps) =>
                                               ps.player.playing,
                                           builder: (context, playing, _) =>
-                                              PlayingIndicator(
-                                                  isPlaying: playing,
+                                              Container(
+                                            width: 32,
+                                            height: 32,
+                                            alignment: Alignment.center,
+                                            decoration: BoxDecoration(
+                                              shape: BoxShape.circle,
+                                              color: Theme.of(context)
+                                                  .colorScheme
+                                                  .primaryContainer,
+                                            ),
+                                            child: PlayingIndicator(
+                                                isPlaying: playing,
+                                                color: Theme.of(context)
+                                                    .colorScheme
+                                                    .primary),
+                                          ),
+                                        )
+                                      : Container(
+                                          width: 32,
+                                          height: 32,
+                                          alignment: Alignment.center,
+                                          decoration: BoxDecoration(
+                                            shape: BoxShape.circle,
+                                            color: Theme.of(context)
+                                                .colorScheme
+                                                .surfaceContainerHighest,
+                                          ),
+                                          child: Text('${i + 1}',
+                                              style: TextStyle(
+                                                  fontSize: 12,
+                                                  fontWeight: FontWeight.w600,
                                                   color: Theme.of(context)
                                                       .colorScheme
-                                                      .primary),
-                                        )
-                                      : Text('${i + 1}', style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)),
+                                                      .onSurfaceVariant)),
+                                        ),
                                   title: Text(song.title, maxLines: 1, overflow: TextOverflow.ellipsis,
-                                      style: TextStyle(fontWeight: isPlaying ? FontWeight.bold : FontWeight.normal)),
-                                  subtitle: Text(song.artist, maxLines: 1, overflow: TextOverflow.ellipsis),
+                                      style: TextStyle(
+                                          fontSize: 14,
+                                          fontWeight: isPlaying
+                                              ? FontWeight.w700
+                                              : FontWeight.w500)),
+                                  subtitle: Text(song.artist, maxLines: 1, overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(fontSize: 12)),
                                   trailing: Row(
                                     mainAxisSize: MainAxisSize.min,
                                     children: [

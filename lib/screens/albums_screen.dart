@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import 'package:swara/l10n/gen/app_localizations.dart';
 import '../models/song.dart';
 import '../providers/library_provider.dart';
+import '../theme/app_theme.dart';
 import '../widgets/mini_player.dart';
 import '../widgets/entrance_fade.dart';
 import '../widgets/sort_chip.dart';
@@ -285,9 +286,9 @@ class _AlbumCard extends StatelessWidget {
         .clamp(maxScaleFactor: _kAlbumCardMaxTextScale);
     return Material(
       color: cs.surfaceContainerHigh,
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(20),
       child: InkWell(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(20),
         onTap: () => Navigator.push(
           context,
           // Standard Material route: on Android this uses the theme's
@@ -303,8 +304,8 @@ class _AlbumCard extends StatelessWidget {
             // call site for the priority order.
             Expanded(
               child: ClipRRect(
-                borderRadius:
-                    const BorderRadius.vertical(top: Radius.circular(16)),
+                borderRadius: const BorderRadius.vertical(
+                    top: Radius.circular(SwaraRadius.card)),
                 child: SongArtImage(
                   song: coverSong,
                   fit: BoxFit.cover,

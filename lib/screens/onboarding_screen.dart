@@ -5,6 +5,7 @@ import 'package:swara/l10n/gen/app_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../services/permission_service.dart';
+import '../utils/motion.dart';
 import 'home_screen.dart';
 
 // Storage key marking that onboarding was completed or skipped.
@@ -137,15 +138,26 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     final content = Column(
       mainAxisSize: MainAxisSize.min,
       children: [
+        // Layered medallion: a soft tonal disc, a hairline ring, and the
+        // glyph. It reads as one deliberate object instead of a plain
+        // circle with an icon dropped in it.
         Container(
           width: iconSide,
           height: iconSide,
+          padding: const EdgeInsets.all(10),
           decoration: BoxDecoration(
-            color: cs.primaryContainer,
             shape: BoxShape.circle,
+            color: cs.primaryContainer.withValues(alpha: 0.55),
+            border: Border.all(color: cs.primary.withValues(alpha: 0.25)),
           ),
-          child: Icon(page.icon,
-              size: iconSide * 0.46, color: cs.onPrimaryContainer),
+          child: Container(
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: cs.primaryContainer,
+            ),
+            child: Icon(page.icon,
+                size: iconSide * 0.4, color: cs.onPrimaryContainer),
+          ),
         ),
         const SizedBox(height: 32),
         Text(
@@ -154,7 +166,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           style: Theme.of(context)
               .textTheme
               .headlineMedium
-              ?.copyWith(fontWeight: FontWeight.w700),
+              ?.copyWith(fontWeight: FontWeight.w700, letterSpacing: -0.4),
         ),
         const SizedBox(height: 12),
         Text(
@@ -240,7 +252,27 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               ),
           ],
         ),
-        body: SafeArea(
+        body: Stack(
+          children: [
+            // Ambient wash behind the intro, matching the player: the accent
+            // colour glows from the top and fades into the surface.
+            Positioned.fill(
+              child: IgnorePointer(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: RadialGradient(
+                      center: const Alignment(0, -0.5),
+                      radius: 1.1,
+                      colors: [
+                        cs.primary.withValues(alpha: 0.12),
+                        cs.surface.withValues(alpha: 0),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            SafeArea(
           child: Column(
             children: [
               Expanded(
@@ -281,16 +313,27 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 padding: const EdgeInsets.symmetric(horizontal: 24),
                 child: SizedBox(
                   width: double.infinity,
+                  height: 52,
                   child: FilledButton(
                     onPressed: () => _next(reduceMotion),
-                    child: Text(
-                        isLast ? l10n.onboardGetStarted : l10n.onboardNext),
+                    child: AnimatedSwitcher(
+                      duration:
+                          SwaraMotion.of(context, SwaraMotion.small),
+                      switchInCurve: SwaraMotion.emphasized,
+                      switchOutCurve: SwaraMotion.exit,
+                      child: Text(
+                        isLast ? l10n.onboardGetStarted : l10n.onboardNext,
+                        key: ValueKey(isLast),
+                      ),
+                    ),
                   ),
                 ),
               ),
               const SizedBox(height: 24),
             ],
           ),
+            ),
+          ],
         ),
       ),
     );

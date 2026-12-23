@@ -9,6 +9,7 @@ import '../providers/playlist_provider.dart';
 import '../services/player_service.dart';
 import '../services/metadata_service.dart';
 import '../services/db_helper.dart';
+import '../theme/app_theme.dart';
 import '../utils/song_options.dart';
 import '../utils/format.dart';
 import '../providers/language_provider.dart';
@@ -124,7 +125,8 @@ Widget buildSongTile(
 }) {
   // Normal artwork shown when this row is not the current song.
   // Embedded art wins over network fetch; see SongArtImage.
-  final Widget artFallback = ClipOval(
+  final Widget artFallback = ClipRRect(
+    borderRadius: BorderRadius.circular(SwaraRadius.chip),
     child: SongArtImage(
       song: song,
       width: 40,
@@ -132,8 +134,12 @@ Widget buildSongTile(
       fit: BoxFit.cover,
       // Decode thumbnail size only to save image memory.
       cacheWidth: 88,
-      fallback: const CircleAvatar(
-        child: Icon(Icons.music_note, size: 20),
+      fallback: Container(
+        width: 40,
+        height: 40,
+        color: Theme.of(context).colorScheme.surfaceContainerHighest,
+        child: Icon(Icons.music_note,
+            size: 20, color: Theme.of(context).colorScheme.onSurfaceVariant),
       ),
     ),
   );
@@ -2315,7 +2321,8 @@ class _RecentlyAddedScreenState extends State<RecentlyAddedScreen> {
               (context, i) {
                 final song = _songs[i];
                 return buildSongTile(context, song, _songs, i,
-                    leading: ClipOval(
+                    leading: ClipRRect(
+                        borderRadius: BorderRadius.circular(SwaraRadius.chip),
                         child: SongArtImage(
                           song: song,
                           width: 40,
@@ -2323,8 +2330,17 @@ class _RecentlyAddedScreenState extends State<RecentlyAddedScreen> {
                           fit: BoxFit.cover,
                           // Decode thumbnail size only to save image memory.
                           cacheWidth: 88,
-                          fallback: const CircleAvatar(
-                            child: Icon(Icons.music_note, size: 20),
+                          fallback: Container(
+                            width: 40,
+                            height: 40,
+                            color: Theme.of(context)
+                                .colorScheme
+                                .surfaceContainerHighest,
+                            child: Icon(Icons.music_note,
+                                size: 20,
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .onSurfaceVariant),
                           ),
                         ),
                       ));
@@ -2425,7 +2441,8 @@ class _MostPlayedScreenState extends State<MostPlayedScreen> {
                     child: Stack(
                       alignment: Alignment.center,
                       children: [
-                        ClipOval(
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(SwaraRadius.chip),
                           child: SongArtImage(
                             song: _songs[i],
                             width: 40,
@@ -2433,9 +2450,17 @@ class _MostPlayedScreenState extends State<MostPlayedScreen> {
                             fit: BoxFit.cover,
                             // Decode thumbnail size only to save image memory.
                             cacheWidth: 88,
-                            fallback: const CircleAvatar(
-                              child:
-                                  Icon(Icons.music_note, size: 18),
+                            fallback: Container(
+                              width: 40,
+                              height: 40,
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .surfaceContainerHighest,
+                              child: Icon(Icons.music_note,
+                                  size: 18,
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurfaceVariant),
                             ),
                           ),
                         ),

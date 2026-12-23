@@ -153,33 +153,97 @@ class _WrappedScreenState extends State<WrappedScreen> {
   }
 
   Widget _hero(ThemeData theme, WrappedSummary summary) {
+    final cs = theme.colorScheme;
     return Container(
-      padding: const EdgeInsets.all(20),
+      clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(24),
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            theme.colorScheme.primaryContainer,
-            theme.colorScheme.surfaceContainerHigh,
+            cs.primaryContainer,
+            cs.surfaceContainerHigh,
           ],
         ),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Stack(
         children: [
-          Text('${summary.year}',
-              style: theme.textTheme.headlineMedium
-                  ?.copyWith(fontWeight: FontWeight.w700)),
-          const SizedBox(height: 4),
-          Text(
-            formatDurationLong(summary.totalMs, indonesian: LanguageProvider.instance.isIndonesian),
-            style: theme.textTheme.headlineSmall,
+          // Decorative rings: a soft echo of the brand mark behind the
+          // numbers, painted from the scheme so every accent works.
+          Positioned(
+            right: -46,
+            top: -46,
+            child: Container(
+              width: 170,
+              height: 170,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(
+                    color: cs.primary.withValues(alpha: 0.14), width: 26),
+              ),
+            ),
           ),
-          const SizedBox(height: 8),
-          Text(AppLocalizations.of(context)!.wrappedSongs(summary.uniqueSongs)),
-          Text(AppLocalizations.of(context)!.wrappedEntries(summary.entries)),
+          Positioned(
+            right: 26,
+            bottom: -54,
+            child: Container(
+              width: 120,
+              height: 120,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: cs.primary.withValues(alpha: 0.07),
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('${summary.year}',
+                    style: theme.textTheme.headlineMedium?.copyWith(
+                        fontWeight: FontWeight.w800, letterSpacing: -0.8)),
+                const SizedBox(height: 6),
+                Text(
+                  formatDurationLong(summary.totalMs,
+                      indonesian: LanguageProvider.instance.isIndonesian),
+                  style: theme.textTheme.headlineSmall
+                      ?.copyWith(fontWeight: FontWeight.w700),
+                ),
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 6,
+                  children: [
+                    _heroPill(cs, Icons.music_note,
+                        AppLocalizations.of(context)!.wrappedSongs(summary.uniqueSongs)),
+                    _heroPill(cs, Icons.repeat,
+                        AppLocalizations.of(context)!.wrappedEntries(summary.entries)),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _heroPill(ColorScheme cs, IconData icon, String text) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(
+        color: cs.surface.withValues(alpha: 0.45),
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 13, color: cs.onSurfaceVariant),
+          const SizedBox(width: 5),
+          Text(text,
+              style: TextStyle(fontSize: 11.5, color: cs.onSurfaceVariant)),
         ],
       ),
     );
