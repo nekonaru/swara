@@ -1197,7 +1197,7 @@ class _PlayerScreenState extends State<PlayerScreen>
                           Align(
                             alignment: Alignment.centerLeft,
                             child: IconButton(
-                              icon: const Icon(Icons.keyboard_arrow_down),
+                              icon: const Icon(Icons.keyboard_arrow_down_rounded),
                               tooltip: AppLocalizations.of(context)!
                                   .playerMinimize,
                               onPressed: () => Navigator.pop(context),
@@ -1208,7 +1208,7 @@ class _PlayerScreenState extends State<PlayerScreen>
                             // Secondary actions moved off the control rows
                             // live in this one menu.
                             child: IconButton(
-                              icon: const Icon(Icons.more_horiz),
+                              icon: const Icon(Icons.more_horiz_rounded),
                               tooltip: AppLocalizations.of(context)!.more,
                               onPressed: () => _showMoreSheet(song),
                             ),
@@ -1907,7 +1907,7 @@ class _PlayerScreenState extends State<PlayerScreen>
           IconButton(
             iconSize: 32,
             constraints: const BoxConstraints.tightFor(width: 56, height: 56),
-            icon: const Icon(Icons.skip_previous),
+            icon: const Icon(Icons.skip_previous_rounded),
             tooltip: l.playerPrevious,
             onPressed: _onPreviousPressed,
           ),
@@ -1958,7 +1958,7 @@ class _PlayerScreenState extends State<PlayerScreen>
           IconButton(
             iconSize: 32,
             constraints: const BoxConstraints.tightFor(width: 56, height: 56),
-            icon: const Icon(Icons.skip_next),
+            icon: const Icon(Icons.skip_next_rounded),
             tooltip: l.playerNext,
             onPressed: () {
               final messenger = ScaffoldMessenger.of(context);
@@ -2122,7 +2122,7 @@ class PlayerSecondaryControls extends StatelessWidget {
               switchInCurve: SwaraMotion.curveOf(context),
               switchOutCurve: SwaraMotion.curveOf(context),
               child: Icon(
-                Icons.shuffle,
+                Icons.shuffle_rounded,
                 key: ValueKey<bool>(isShuffle),
               ),
             ),
@@ -2138,8 +2138,8 @@ class PlayerSecondaryControls extends StatelessWidget {
               switchOutCurve: SwaraMotion.curveOf(context),
               child: Icon(
                 repeatMode == SwaraRepeatMode.one
-                    ? Icons.repeat_one
-                    : Icons.repeat,
+                    ? Icons.repeat_one_rounded
+                    : Icons.repeat_rounded,
                 key: ValueKey<SwaraRepeatMode>(repeatMode),
               ),
             ),
@@ -2154,7 +2154,7 @@ class PlayerSecondaryControls extends StatelessWidget {
               switchInCurve: SwaraMotion.curveOf(context),
               switchOutCurve: SwaraMotion.curveOf(context),
               child: Icon(
-                isFavorite ? Icons.favorite : Icons.favorite_border,
+                isFavorite ? Icons.favorite_rounded : Icons.favorite_border_rounded,
                 key: ValueKey<bool>(isFavorite),
               ),
             ),

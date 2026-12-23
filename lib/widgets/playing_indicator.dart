@@ -97,8 +97,15 @@ class _PlayingIndicatorState extends State<PlayingIndicator> with TickerProvider
               width: 3,
               height: 4 + (c.value * 14),
               decoration: BoxDecoration(
-                color: widget.color,
-                borderRadius: BorderRadius.circular(1),
+                gradient: LinearGradient(
+                  begin: Alignment.bottomCenter,
+                  end: Alignment.topCenter,
+                  colors: [
+                    widget.color,
+                    widget.color.withValues(alpha: 0.55),
+                  ],
+                ),
+                borderRadius: BorderRadius.circular(1.5),
               ),
             ),
           );

@@ -170,7 +170,7 @@ class _MiniPlayerState extends State<MiniPlayer> {
                                 ),
                               ),
                               IconButton(
-                                icon: const Icon(Icons.skip_previous),
+                                icon: const Icon(Icons.skip_previous_rounded),
                                 tooltip: AppLocalizations.of(context)!
                                     .playerPrevious,
                                 onPressed: () {
@@ -212,8 +212,8 @@ class _MiniPlayerState extends State<MiniPlayer> {
                                       ),
                                       child: Icon(
                                         playing
-                                            ? Icons.pause
-                                            : Icons.play_arrow,
+                                            ? Icons.pause_rounded
+                                            : Icons.play_arrow_rounded,
                                         key: ValueKey<bool>(playing),
                                       ),
                                     ),
@@ -237,7 +237,7 @@ class _MiniPlayerState extends State<MiniPlayer> {
                                 },
                               ),
                               IconButton(
-                                icon: const Icon(Icons.skip_next),
+                                icon: const Icon(Icons.skip_next_rounded),
                                 tooltip:
                                     AppLocalizations.of(context)!.playerNext,
                                 onPressed: () {
