@@ -43,6 +43,20 @@ class MainActivity : AudioServiceFragmentActivity() {
         // after the activity is gone, so the widget must keep updating.
         private val widgetExecutor =
             java.util.concurrent.Executors.newSingleThreadExecutor()
+        // Shared-file intents resolve provider URIs with getType and a
+        // MediaStore query. A slow cloud or SD-card provider can block on
+        // either call, and collectImportIntent runs inside onCreate and
+        // onNewIntent, so both calls stay off the main thread here.
+        // Single thread on purpose: multi-share order reaches the pending
+        // queues in submission order. Process-scoped like the queues,
+        // which are companion state too.
+        private val intentExecutor =
+            java.util.concurrent.Executors.newSingleThreadExecutor()
+        // Executor tasks finish by posting their queue mutation here, so
+        // pendingPlayItems and pendingImportUris are only ever touched on
+        // the main thread, exactly as deliverPending expects.
+        private val mainHandler =
+            android.os.Handler(android.os.Looper.getMainLooper())
     }
 
     override fun onCreate(savedInstanceState: android.os.Bundle?) {
@@ -131,7 +145,9 @@ class MainActivity : AudioServiceFragmentActivity() {
         }
         return try {
             val projection = arrayOf(android.provider.MediaStore.MediaColumns.DATA)
-            contentResolver.query(uri, projection, null, null, null)?.use { c ->
+            // Runs on the intent executor; the application resolver keeps
+            // the task from holding the activity after it is destroyed.
+            applicationContext.contentResolver.query(uri, projection, null, null, null)?.use { c ->
                 if (!c.moveToFirst()) {
                     null
                 } else {
@@ -181,57 +197,85 @@ class MainActivity : AudioServiceFragmentActivity() {
             }
         }
         val isView = action == android.content.Intent.ACTION_VIEW
+        // Read once here: the payload stripping below mutates this intent
+        // on the main thread while executor tasks are still running.
+        val intentFlags = intent.flags
         for (uri in uris) {
-            // An explicit intent from another app bypasses the manifest mime
-            // filter. Only audio documents are imported; an unknown type is
-            // left to the extension allowlist in SwaraAudioImport.
-            if (uri.scheme == "content") {
-                val type = try {
-                    contentResolver.getType(uri)
-                } catch (_: Exception) {
-                    null
-                }
-                if (type != null && !type.startsWith("audio/")) continue
-            }
-            if (isView) {
-                // Opening one file should play it, not copy it into the
-                // library. Resolve a real path when the provider offers one;
-                // Dart plays that song directly and only falls back to an
-                // import for providers that do not expose a path.
-                val resolvedPath = resolveAudioPath(uri)
-                if (resolvedPath == null && uri.scheme == "content") {
-                    val flags = intent.flags and
-                        android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION
-                    if (flags != 0) {
-                        try {
-                            applicationContext.contentResolver.takePersistableUriPermission(uri, flags)
+            // Every provider call below (getType, the MediaStore query,
+            // persistable grants) can block on a slow provider, and this
+            // runs inside onCreate/onNewIntent. They run on the intent
+            // executor instead; each task posts its queue mutation back
+            // to the main handler and re-runs deliverPending there, so
+            // queued work still drains in order once the channel is armed.
+            try {
+                intentExecutor.execute {
+                    // An explicit intent from another app bypasses the
+                    // manifest mime filter. Only audio documents are
+                    // imported; an unknown type is left to the extension
+                    // allowlist in SwaraAudioImport.
+                    var skip = false
+                    if (uri.scheme == "content") {
+                        val type = try {
+                            applicationContext.contentResolver.getType(uri)
                         } catch (_: Exception) {
-                            // The fallback import reads immediately, so this
-                            // is not fatal.
+                            null
+                        }
+                        if (type != null && !type.startsWith("audio/")) skip = true
+                    }
+                    if (!skip) {
+                        if (isView) {
+                            // Opening one file should play it, not copy it
+                            // into the library. Resolve a real path when
+                            // the provider offers one; Dart plays that song
+                            // directly and only falls back to an import for
+                            // providers that do not expose a path.
+                            val resolvedPath = resolveAudioPath(uri)
+                            if (resolvedPath == null && uri.scheme == "content") {
+                                val flags = intentFlags and
+                                    android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION
+                                if (flags != 0) {
+                                    try {
+                                        applicationContext.contentResolver.takePersistableUriPermission(uri, flags)
+                                    } catch (_: Exception) {
+                                        // The fallback import reads immediately, so this
+                                        // is not fatal.
+                                    }
+                                }
+                            }
+                            mainHandler.post {
+                                val item = HashMap<String, String>()
+                                item["uri"] = uri.toString()
+                                item["path"] = resolvedPath ?: ""
+                                if (pendingPlayItems.none { it["uri"] == item["uri"] }) {
+                                    pendingPlayItems.add(item)
+                                }
+                                deliverPending()
+                            }
+                        } else {
+                            // Import only reads the shared file; never take a write grant.
+                            val flags = intentFlags and
+                                android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION
+                            if (flags != 0 && uri.scheme == "content") {
+                                try {
+                                    applicationContext.contentResolver.takePersistableUriPermission(uri, flags)
+                                } catch (_: Exception) {
+                                    // Some providers refuse persistable grants; the copy reads
+                                    // immediately, so this is not fatal.
+                                }
+                            }
+                            val value = uri.toString()
+                            mainHandler.post {
+                                if (!pendingImportUris.contains(value)) {
+                                    pendingImportUris.add(value)
+                                }
+                                deliverPending()
+                            }
                         }
                     }
                 }
-                val item = HashMap<String, String>()
-                item["uri"] = uri.toString()
-                item["path"] = resolvedPath ?: ""
-                if (pendingPlayItems.none { it["uri"] == item["uri"] }) {
-                    pendingPlayItems.add(item)
-                }
-                continue
+            } catch (_: RejectedExecutionException) {
+                // Executor is shut down; this uri cannot be queued anymore.
             }
-            // Import only reads the shared file; never take a write grant.
-            val flags = intent.flags and
-                android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION
-            if (flags != 0 && uri.scheme == "content") {
-                try {
-                    applicationContext.contentResolver.takePersistableUriPermission(uri, flags)
-                } catch (_: Exception) {
-                    // Some providers refuse persistable grants; the copy reads
-                    // immediately, so this is not fatal.
-                }
-            }
-            val value = uri.toString()
-            if (!pendingImportUris.contains(value)) pendingImportUris.add(value)
         }
         if (uris.isNotEmpty()) {
             // Drop the payload from our intent copy: a re-delivery to this
