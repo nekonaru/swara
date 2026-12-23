@@ -311,7 +311,7 @@ class _V5ExtrasScreenState extends State<V5ExtrasScreen> {
             ListTile(
               leading: const Icon(Icons.construction),
               title: Text(AppLocalizations.of(context)!.batchRename),
-              subtitle: const Text('Rename, package, missing files, history'),
+              subtitle: Text(AppLocalizations.of(context)!.toolsRenameSubtitle),
               onTap: () => Navigator.of(context).push(
                 MaterialPageRoute(builder: (_) => const V8ToolsScreen()),
               ),
@@ -356,7 +356,7 @@ class _V5ExtrasScreenState extends State<V5ExtrasScreen> {
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Widget #$id'),
+                  Text(AppLocalizations.of(context)!.widgetInstanceLabel(id)),
                   Slider(
                     // The platform call runs on release, not on every drag
                     // tick: each tick used to rebind the widget twice.

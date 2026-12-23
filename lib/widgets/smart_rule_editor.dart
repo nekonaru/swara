@@ -76,13 +76,13 @@ Future<SmartRule?> showSmartRuleEditor(
                     const SizedBox(width: 12),
                     DropdownButton<String>(
                       value: order.value,
-                      items: const [
-                        DropdownMenuItem(value: 'title_asc', child: Text('Title A-Z')),
-                        DropdownMenuItem(value: 'title_desc', child: Text('Title Z-A')),
-                        DropdownMenuItem(value: 'added_desc', child: Text('Newest')),
-                        DropdownMenuItem(value: 'lastPlayed_asc', child: Text('Least recent')),
-                        DropdownMenuItem(value: 'lastPlayed_desc', child: Text('Most recent')),
-                        DropdownMenuItem(value: 'random_daily', child: Text('Daily mix')),
+                      items: [
+                        DropdownMenuItem(value: 'title_asc', child: Text(AppLocalizations.of(ctx)!.smartOrderTitleAsc)),
+                        DropdownMenuItem(value: 'title_desc', child: Text(AppLocalizations.of(ctx)!.smartOrderTitleDesc)),
+                        DropdownMenuItem(value: 'added_desc', child: Text(AppLocalizations.of(ctx)!.smartOrderNewest)),
+                        DropdownMenuItem(value: 'lastPlayed_asc', child: Text(AppLocalizations.of(ctx)!.smartOrderLeastRecent)),
+                        DropdownMenuItem(value: 'lastPlayed_desc', child: Text(AppLocalizations.of(ctx)!.smartOrderMostRecent)),
+                        DropdownMenuItem(value: 'random_daily', child: Text(AppLocalizations.of(ctx)!.smartOrderDailyMix)),
                       ],
                       onChanged: (v) {
                         if (v != null) setState(() => order.value = v);

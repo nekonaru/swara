@@ -2476,6 +2476,68 @@
     "@playbackSettingsReset":  {
                                    "description":  "Button that removes the override and inherits defaults"
                                },
+    "smartOrderTitleAsc":  "Title A-Z",
+    "@smartOrderTitleAsc":  {
+                                "description":  "Smart playlist order by title ascending"
+                            },
+    "smartOrderTitleDesc":  "Title Z-A",
+    "@smartOrderTitleDesc":  {
+                                 "description":  "Smart playlist order by title descending"
+                             },
+    "smartOrderNewest":  "Newest",
+    "@smartOrderNewest":  {
+                              "description":  "Smart playlist order by newest added"
+                          },
+    "smartOrderLeastRecent":  "Least recent",
+    "@smartOrderLeastRecent":  {
+                                   "description":  "Smart playlist order by oldest last played"
+                               },
+    "smartOrderMostRecent":  "Most recent",
+    "@smartOrderMostRecent":  {
+                                  "description":  "Smart playlist order by most recently played"
+                              },
+    "smartOrderDailyMix":  "Daily mix",
+    "@smartOrderDailyMix":  {
+                                "description":  "Smart playlist order that rotates daily"
+                            },
+    "metadataHistoryTitle":  "Metadata history",
+    "@metadataHistoryTitle":  {
+                                  "description":  "Heading of the metadata change history list"
+                              },
+    "songIdLabel":  "Song #{id}",
+    "@songIdLabel":  {
+                         "description":  "Short label showing a song database id",
+                         "placeholders": {
+                           "id": {"type": "int"}
+                         }
+                     },
+    "artistProfileGain":  "Gain (dB)",
+    "@artistProfileGain":  {
+                               "description":  "Label of the artist profile gain field"
+                           },
+    "artistProfileSkipStart":  "Skip start (seconds)",
+    "@artistProfileSkipStart":  {
+                                    "description":  "Label of the artist profile skip start field in seconds"
+                                },
+    "artistProfileSkipEnd":  "Skip end (seconds)",
+    "@artistProfileSkipEnd":  {
+                                  "description":  "Label of the artist profile skip end field in seconds"
+                              },
+    "toolsRenameSubtitle":  "Rename, package, missing files, history",
+    "@toolsRenameSubtitle":  {
+                                 "description":  "Subtitle of the batch rename tools entry"
+                             },
+    "widgetInstanceLabel":  "Widget #{id}",
+    "@widgetInstanceLabel":  {
+                                 "description":  "Label of one home screen widget instance",
+                                 "placeholders": {
+                                   "id": {"type": "int"}
+                                 }
+                             },
+    "spotifyRedirectUriLabel":  "Redirect URI: ",
+    "@spotifyRedirectUriLabel":  {
+                                     "description":  "Label before the Spotify redirect URI value"
+                                 },
     "settingsNotifications":  "Notifications",
     "@settingsNotifications":  {
                                    "description":  "Settings entry for media notification access"

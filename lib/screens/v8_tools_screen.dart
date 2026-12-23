@@ -319,7 +319,8 @@ class _V8ToolsScreenState extends State<V8ToolsScreen> {
                     dense: true,
                     leading: const Icon(Icons.note_alt_outlined),
                     title: Text(result.$1),
-                    subtitle: Text('song #${result.$2}'),
+                    subtitle: Text(
+                        AppLocalizations.of(context)!.songIdLabel(result.$2)),
                   ),
                 ListTile(
                   leading: const Icon(Icons.edit_note),
@@ -375,7 +376,7 @@ class _V8ToolsScreenState extends State<V8ToolsScreen> {
               children: [
                 Padding(
                   padding: const EdgeInsets.all(16),
-                  child: Text('Metadata history',
+                  child: Text(AppLocalizations.of(context)!.metadataHistoryTitle,
                       style: Theme.of(context).textTheme.titleMedium),
                 ),
                 for (final item in _history.take(30))

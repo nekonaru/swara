@@ -2476,6 +2476,68 @@
     "@playbackSettingsReset":  {
                                    "description":  "Tombol menghapus override dan memakai default"
                                },
+    "smartOrderTitleAsc":  "Judul A-Z",
+    "@smartOrderTitleAsc":  {
+                                "description":  "Urutan daftar putar pintar menurut judul naik"
+                            },
+    "smartOrderTitleDesc":  "Judul Z-A",
+    "@smartOrderTitleDesc":  {
+                                 "description":  "Urutan daftar putar pintar menurut judul turun"
+                             },
+    "smartOrderNewest":  "Terbaru",
+    "@smartOrderNewest":  {
+                              "description":  "Urutan daftar putar pintar menurut penambahan terbaru"
+                          },
+    "smartOrderLeastRecent":  "Paling lama tidak diputar",
+    "@smartOrderLeastRecent":  {
+                                   "description":  "Urutan daftar putar pintar menurut terakhir diputar terlama"
+                               },
+    "smartOrderMostRecent":  "Paling baru diputar",
+    "@smartOrderMostRecent":  {
+                                  "description":  "Urutan daftar putar pintar menurut terakhir diputar terbaru"
+                              },
+    "smartOrderDailyMix":  "Campuran harian",
+    "@smartOrderDailyMix":  {
+                                "description":  "Urutan daftar putar pintar yang berganti setiap hari"
+                            },
+    "metadataHistoryTitle":  "Riwayat metadata",
+    "@metadataHistoryTitle":  {
+                                  "description":  "Judul daftar riwayat perubahan metadata"
+                              },
+    "songIdLabel":  "Lagu #{id}",
+    "@songIdLabel":  {
+                         "description":  "Label singkat berisi id lagu di basis data",
+                         "placeholders": {
+                           "id": {"type": "int"}
+                         }
+                     },
+    "artistProfileGain":  "Gain (dB)",
+    "@artistProfileGain":  {
+                               "description":  "Label kolom gain profil artis"
+                           },
+    "artistProfileSkipStart":  "Lewati awal (detik)",
+    "@artistProfileSkipStart":  {
+                                    "description":  "Label kolom lewati awal profil artis dalam detik"
+                                },
+    "artistProfileSkipEnd":  "Lewati akhir (detik)",
+    "@artistProfileSkipEnd":  {
+                                  "description":  "Label kolom lewati akhir profil artis dalam detik"
+                              },
+    "toolsRenameSubtitle":  "Ganti nama, paket, berkas hilang, riwayat",
+    "@toolsRenameSubtitle":  {
+                                 "description":  "Subjudul entri alat ganti nama massal"
+                             },
+    "widgetInstanceLabel":  "Widget #{id}",
+    "@widgetInstanceLabel":  {
+                                 "description":  "Label satu instans widget layar utama",
+                                 "placeholders": {
+                                   "id": {"type": "int"}
+                                 }
+                             },
+    "spotifyRedirectUriLabel":  "URI pengalihan: ",
+    "@spotifyRedirectUriLabel":  {
+                                     "description":  "Label sebelum nilai URI pengalihan Spotify"
+                                 },
     "settingsNotifications":  "Notifikasi",
     "@settingsNotifications":  {
                                    "description":  "Entree pengaturan untuk akses notifikasi media"

@@ -242,7 +242,7 @@ class _SpotifyExportScreenState extends State<SpotifyExportScreen> {
                           runSpacing: 4,
                           crossAxisAlignment: WrapCrossAlignment.center,
                           children: [
-                            const Text('Redirect URI: '),
+                            Text(AppLocalizations.of(context)!.spotifyRedirectUriLabel),
                             uriText,
                             copyButton,
                           ],
@@ -250,7 +250,7 @@ class _SpotifyExportScreenState extends State<SpotifyExportScreen> {
                       }
                       return Row(
                         children: [
-                          const Text('Redirect URI: '),
+                          Text(AppLocalizations.of(context)!.spotifyRedirectUriLabel),
                           const Expanded(child: uriText),
                           copyButton,
                         ],

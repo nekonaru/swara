@@ -2160,6 +2160,52 @@ class AppLocalizationsId extends AppLocalizations {
   String get playbackSettingsReset => 'Warisi';
 
   @override
+  String get smartOrderTitleAsc => 'Judul A-Z';
+
+  @override
+  String get smartOrderTitleDesc => 'Judul Z-A';
+
+  @override
+  String get smartOrderNewest => 'Terbaru';
+
+  @override
+  String get smartOrderLeastRecent => 'Paling lama tidak diputar';
+
+  @override
+  String get smartOrderMostRecent => 'Paling baru diputar';
+
+  @override
+  String get smartOrderDailyMix => 'Campuran harian';
+
+  @override
+  String get metadataHistoryTitle => 'Riwayat metadata';
+
+  @override
+  String songIdLabel(int id) {
+    return 'Lagu #$id';
+  }
+
+  @override
+  String get artistProfileGain => 'Gain (dB)';
+
+  @override
+  String get artistProfileSkipStart => 'Lewati awal (detik)';
+
+  @override
+  String get artistProfileSkipEnd => 'Lewati akhir (detik)';
+
+  @override
+  String get toolsRenameSubtitle => 'Ganti nama, paket, berkas hilang, riwayat';
+
+  @override
+  String widgetInstanceLabel(int id) {
+    return 'Widget #$id';
+  }
+
+  @override
+  String get spotifyRedirectUriLabel => 'URI pengalihan: ';
+
+  @override
   String get settingsNotifications => 'Notifikasi';
 
   @override

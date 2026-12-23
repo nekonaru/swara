@@ -273,10 +273,11 @@ Future<void> showSongOptions(
               if (!context.mounted) return;
               final gain = TextEditingController(
                   text: '${(current['gainDb'] as num?) ?? 0}');
+              // Stored in milliseconds, edited in whole seconds.
               final start = TextEditingController(
-                  text: '${(current['skipStartMs'] as num?) ?? 0}');
+                  text: '${(((current['skipStartMs'] as num?) ?? 0) / 1000).round()}');
               final end = TextEditingController(
-                  text: '${(current['skipEndMs'] as num?) ?? 0}');
+                  text: '${(((current['skipEndMs'] as num?) ?? 0) / 1000).round()}');
               final ok = await showDialog<bool>(
                 context: context,
                 builder: (c) => AlertDialog(
@@ -287,17 +288,17 @@ Future<void> showSongOptions(
                       TextField(
                         controller: gain,
                         keyboardType: TextInputType.number,
-                        decoration: const InputDecoration(labelText: 'Gain dB'),
+                        decoration: InputDecoration(labelText: l.artistProfileGain),
                       ),
                       TextField(
                         controller: start,
                         keyboardType: TextInputType.number,
-                        decoration: const InputDecoration(labelText: 'Skip start ms'),
+                        decoration: InputDecoration(labelText: l.artistProfileSkipStart),
                       ),
                       TextField(
                         controller: end,
                         keyboardType: TextInputType.number,
-                        decoration: const InputDecoration(labelText: 'Skip end ms'),
+                        decoration: InputDecoration(labelText: l.artistProfileSkipEnd),
                       ),
                     ],
                   ),
@@ -323,8 +324,8 @@ Future<void> showSongOptions(
                 await DBHelper.instance.setArtistProfile(
                   song.artist,
                   gainDb: double.tryParse(gain.text) ?? 0,
-                  skipStartMs: int.tryParse(start.text) ?? 0,
-                  skipEndMs: int.tryParse(end.text) ?? 0,
+                  skipStartMs: ((double.tryParse(start.text) ?? 0) * 1000).round(),
+                  skipEndMs: ((double.tryParse(end.text) ?? 0) * 1000).round(),
                   // Keep a speed restored from backup: this dialog does not
                   // edit it, and hardcoding 1 used to reset it.
                   speed: (current['speed'] as num?)?.toDouble() ?? 1,
@@ -441,7 +442,7 @@ Future<void> showSongOptions(
                   actions: [
                     TextButton(
                       onPressed: () => Navigator.pop(c),
-                      child: const Text('OK'),
+                      child: Text(l.ok),
                     ),
                   ],
                 ),

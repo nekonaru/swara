@@ -3813,6 +3813,90 @@ abstract class AppLocalizations {
   /// **'Inherit'**
   String get playbackSettingsReset;
 
+  /// Smart playlist order by title ascending
+  ///
+  /// In en, this message translates to:
+  /// **'Title A-Z'**
+  String get smartOrderTitleAsc;
+
+  /// Smart playlist order by title descending
+  ///
+  /// In en, this message translates to:
+  /// **'Title Z-A'**
+  String get smartOrderTitleDesc;
+
+  /// Smart playlist order by newest added
+  ///
+  /// In en, this message translates to:
+  /// **'Newest'**
+  String get smartOrderNewest;
+
+  /// Smart playlist order by oldest last played
+  ///
+  /// In en, this message translates to:
+  /// **'Least recent'**
+  String get smartOrderLeastRecent;
+
+  /// Smart playlist order by most recently played
+  ///
+  /// In en, this message translates to:
+  /// **'Most recent'**
+  String get smartOrderMostRecent;
+
+  /// Smart playlist order that rotates daily
+  ///
+  /// In en, this message translates to:
+  /// **'Daily mix'**
+  String get smartOrderDailyMix;
+
+  /// Heading of the metadata change history list
+  ///
+  /// In en, this message translates to:
+  /// **'Metadata history'**
+  String get metadataHistoryTitle;
+
+  /// Short label showing a song database id
+  ///
+  /// In en, this message translates to:
+  /// **'Song #{id}'**
+  String songIdLabel(int id);
+
+  /// Label of the artist profile gain field
+  ///
+  /// In en, this message translates to:
+  /// **'Gain (dB)'**
+  String get artistProfileGain;
+
+  /// Label of the artist profile skip start field in seconds
+  ///
+  /// In en, this message translates to:
+  /// **'Skip start (seconds)'**
+  String get artistProfileSkipStart;
+
+  /// Label of the artist profile skip end field in seconds
+  ///
+  /// In en, this message translates to:
+  /// **'Skip end (seconds)'**
+  String get artistProfileSkipEnd;
+
+  /// Subtitle of the batch rename tools entry
+  ///
+  /// In en, this message translates to:
+  /// **'Rename, package, missing files, history'**
+  String get toolsRenameSubtitle;
+
+  /// Label of one home screen widget instance
+  ///
+  /// In en, this message translates to:
+  /// **'Widget #{id}'**
+  String widgetInstanceLabel(int id);
+
+  /// Label before the Spotify redirect URI value
+  ///
+  /// In en, this message translates to:
+  /// **'Redirect URI: '**
+  String get spotifyRedirectUriLabel;
+
   /// Settings entry for media notification access
   ///
   /// In en, this message translates to:

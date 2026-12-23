@@ -2161,6 +2161,52 @@ class AppLocalizationsEn extends AppLocalizations {
   String get playbackSettingsReset => 'Inherit';
 
   @override
+  String get smartOrderTitleAsc => 'Title A-Z';
+
+  @override
+  String get smartOrderTitleDesc => 'Title Z-A';
+
+  @override
+  String get smartOrderNewest => 'Newest';
+
+  @override
+  String get smartOrderLeastRecent => 'Least recent';
+
+  @override
+  String get smartOrderMostRecent => 'Most recent';
+
+  @override
+  String get smartOrderDailyMix => 'Daily mix';
+
+  @override
+  String get metadataHistoryTitle => 'Metadata history';
+
+  @override
+  String songIdLabel(int id) {
+    return 'Song #$id';
+  }
+
+  @override
+  String get artistProfileGain => 'Gain (dB)';
+
+  @override
+  String get artistProfileSkipStart => 'Skip start (seconds)';
+
+  @override
+  String get artistProfileSkipEnd => 'Skip end (seconds)';
+
+  @override
+  String get toolsRenameSubtitle => 'Rename, package, missing files, history';
+
+  @override
+  String widgetInstanceLabel(int id) {
+    return 'Widget #$id';
+  }
+
+  @override
+  String get spotifyRedirectUriLabel => 'Redirect URI: ';
+
+  @override
   String get settingsNotifications => 'Notifications';
 
   @override
