@@ -118,6 +118,17 @@
                                                                  }
                                                    }
                               },
+    "settingsScanWaiting":  "menunggu batas server",
+    "@settingsScanWaiting":  {
+                                 "description":  "Sufiks yang ditampilkan saat scan menunggu batas laju server"
+                             },
+    "settingsScanEta":  "~{minutes} mnt lagi",
+    "@settingsScanEta":  {
+                             "description":  "Perkiraan sisa menit scan yang sedang berjalan",
+                             "placeholders": {
+                               "minutes": {"type": "int"}
+                             }
+                         },
     "settingsScanCancel":  "Hentikan scan",
     "@settingsScanCancel":  {
                                  "description":  "Button label that stops a running metadata scan"

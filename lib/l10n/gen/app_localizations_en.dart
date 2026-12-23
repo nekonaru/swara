@@ -96,6 +96,14 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get settingsScanWaiting => 'waiting for the server limit';
+
+  @override
+  String settingsScanEta(int minutes) {
+    return '~$minutes min left';
+  }
+
+  @override
   String get settingsScanCancel => 'Stop scan';
 
   @override

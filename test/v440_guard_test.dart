@@ -70,8 +70,15 @@ void main() {
   });
 
   test('bulk scan retries a backoff batch instead of dropping it', () {
+    // The batch index stepping is gone with the batch loop; the queue now
+    // retries the rate limited song itself after 30s, 60s and 120s waits,
+    // so a token spent on a song can never discard the songs behind it.
     final lib = read('lib/providers/library_provider.dart');
-    expect(lib.contains('i -= batchSize'), isTrue);
+    expect(lib.contains('BulkScanRunner('), isTrue);
+    final runner = read('lib/utils/bulk_scan_runner.dart');
+    expect(runner.contains('Duration(seconds: 30)'), isTrue);
+    expect(runner.contains('Duration(seconds: 60)'), isTrue);
+    expect(runner.contains('Duration(seconds: 120)'), isTrue);
   });
 
   test('M3U paths are canonical and import names stay unique', () {

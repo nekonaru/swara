@@ -118,6 +118,17 @@
                                                                  }
                                                    }
                               },
+    "settingsScanWaiting":  "waiting for the server limit",
+    "@settingsScanWaiting":  {
+                                 "description":  "Suffix shown while the scan waits out a server rate limit"
+                             },
+    "settingsScanEta":  "~{minutes} min left",
+    "@settingsScanEta":  {
+                             "description":  "Estimated minutes left for the running scan",
+                             "placeholders": {
+                               "minutes": {"type": "int"}
+                             }
+                         },
     "settingsScanCancel":  "Stop scan",
     "@settingsScanCancel":  {
                                  "description":  "Button label that stops a running metadata scan"

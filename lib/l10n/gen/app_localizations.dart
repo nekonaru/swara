@@ -260,6 +260,18 @@ abstract class AppLocalizations {
   /// **'Processing {progress}/{total}...'**
   String settingsScanProgress(int progress, int total);
 
+  /// Suffix shown while the scan waits out a server rate limit
+  ///
+  /// In en, this message translates to:
+  /// **'waiting for the server limit'**
+  String get settingsScanWaiting;
+
+  /// Estimated minutes left for the running scan
+  ///
+  /// In en, this message translates to:
+  /// **'~{minutes} min left'**
+  String settingsScanEta(int minutes);
+
   /// Button label that stops a running metadata scan
   ///
   /// In en, this message translates to:

@@ -33,14 +33,19 @@ void main() {
           'provider needs a cancel entry point',
     );
     // The loop body itself must honour the request, not just the flag
-    // existing somewhere in the file.
+    // existing somewhere in the file. The loop now lives in BulkScanRunner
+    // (it also owns the 429 retry backoff), so the provider must wire the
+    // flag into it as shouldCancel and the runner must break on it.
     final loop = source.split('Future<void> _runBulkScan(')[1];
-    expect(
-      loop.contains('if (_bulkScanCancelRequested) break;'),
-      isTrue,
-      reason: 'the batch loop must check the cancel flag before starting the '
-          'next batch, otherwise the stop button would do nothing',
-    );
+    expect(source.contains('BulkScanRunner('), isTrue,
+        reason: 'the scan queue must run through BulkScanRunner');
+    expect(source.contains('shouldCancel: () => _bulkScanCancelRequested'),
+        isTrue,
+        reason: 'the runner can only honour the stop tap through this wire');
+    final runner = read('lib/utils/bulk_scan_runner.dart');
+    expect(runner.contains('if (shouldCancel()) break;'), isTrue,
+        reason: 'the scan loop must check the cancel flag before each song, '
+            'otherwise the stop button would do nothing');
     expect(
       loop.contains('isBulkScanningMetadata = false'),
       isTrue,

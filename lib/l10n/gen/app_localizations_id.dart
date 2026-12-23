@@ -96,6 +96,14 @@ class AppLocalizationsId extends AppLocalizations {
   }
 
   @override
+  String get settingsScanWaiting => 'menunggu batas server';
+
+  @override
+  String settingsScanEta(int minutes) {
+    return '~$minutes mnt lagi';
+  }
+
+  @override
   String get settingsScanCancel => 'Hentikan scan';
 
   @override

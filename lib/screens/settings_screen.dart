@@ -1860,10 +1860,24 @@ class _ScanProgressText extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    return Selector<LibraryProvider, (int, int)>(
-      selector: (_, lib) => (lib.bulkScanProgress, lib.bulkScanTotal),
-      builder: (context, progress, _) =>
-          Text(l10n.settingsScanProgress(progress.$1, progress.$2)),
+    return Selector<LibraryProvider, (int, int, bool, int?)>(
+      selector: (_, lib) => (
+        lib.bulkScanProgress,
+        lib.bulkScanTotal,
+        lib.bulkScanWaiting,
+        lib.bulkScanEtaMinutes,
+      ),
+      builder: (context, progress, _) {
+        var text = l10n.settingsScanProgress(progress.$1, progress.$2);
+        if (progress.$3) {
+          text += ' · ${l10n.settingsScanWaiting}';
+        }
+        final eta = progress.$4;
+        if (eta != null) {
+          text += ' · ${l10n.settingsScanEta(eta)}';
+        }
+        return Text(text);
+      },
     );
   }
 }

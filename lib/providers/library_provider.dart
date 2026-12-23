@@ -13,6 +13,7 @@ import '../services/tag_write_service.dart';
 import '../services/library_scanner.dart';
 import '../services/metadata_service.dart';
 import '../services/player_service.dart';
+import '../utils/bulk_scan_runner.dart';
 import '../utils/format.dart';
 
 enum SortOption {
@@ -35,11 +36,18 @@ class LibraryProvider extends ChangeNotifier {
   bool _bulkScanning = false;
   int bulkScanProgress = 0;
   int bulkScanTotal = 0;
+  // True while the running scan waits out a server rate limit backoff, so
+  // the UI can say why the counter stopped moving instead of looking stuck.
+  bool bulkScanWaiting = false;
+  // Rough minutes left at the current pace, null until the first song
+  // finishes. The UI appends it to the progress text while scanning.
+  int? bulkScanEtaMinutes;
+  DateTime? _bulkScanStartedAt;
   String? scanError;
 
-  // Set by cancelBulkScan while a bulk metadata scan runs. The batch loop
-  // checks it before starting the next batch, so a stop takes effect at the
-  // next boundary instead of waiting for the whole library to finish.
+  // Set by cancelBulkScan while a bulk metadata scan runs. The scan runner
+  // checks it between songs and between backoff wait slices, so a stop
+  // takes effect at once instead of waiting for the whole library.
   bool _bulkScanCancelRequested = false;
 
   // The running bulk scan job, kept so cancelBulkScan can await the same
@@ -289,6 +297,9 @@ class LibraryProvider extends ChangeNotifier {
     isBulkScanningMetadata = true;
     bulkScanTotal = targets.length;
     bulkScanProgress = 0;
+    bulkScanWaiting = false;
+    bulkScanEtaMinutes = null;
+    _bulkScanStartedAt = DateTime.now();
     notifyListeners();
 
     final job = _runBulkScan(targets);
@@ -327,15 +338,19 @@ class LibraryProvider extends ChangeNotifier {
   /// second tap cannot race the shutdown.
   bool get bulkScanCancelRequested => _bulkScanCancelRequested;
 
-  /// The batch loop of [bulkScanMetadata], split out so [cancelBulkScan]
+  /// The scan loop of [bulkScanMetadata], split out so [cancelBulkScan]
   /// can await the very same job instead of polling for completion.
+  /// [BulkScanRunner] owns the queue: songs run one at a time, a rate
+  /// limited song is retried after an escalating backoff instead of
+  /// stopping the whole scan, and every wait stays responsive to a stop.
   Future<void> _runBulkScan(List<Song> targets) async {
     try {
-      const batchSize = 5;
       DateTime? lastNotify;
       // Throttle notifyListeners: only update at most every 10 songs or
       // every 2 seconds, whichever comes first. The UI only needs coarse
-      // progress, not a rebuild per batch of 5.
+      // progress, not a rebuild per song. Waiting state changes are the
+      // exception: they must reach the UI at once or the counter looks
+      // stuck during a long backoff.
       void maybeNotify(int done) {
         final now = DateTime.now();
         final byCount = done % 10 == 0;
@@ -346,39 +361,32 @@ class LibraryProvider extends ChangeNotifier {
           notifyListeners();
         }
       }
-      for (int i = 0; i < targets.length; i += batchSize) {
-        // Stop before the next batch starts. The batch already in flight
-        // completes and keeps its results, because enrichSong stores each
-        // song as it finishes.
-        if (_bulkScanCancelRequested) break;
-        // Respect the rate-limit backoff before starting a new batch.
-        // Parallel calls within a batch can all observe "not limited" and
-        // would otherwise hammer the API right as the first 429 arrives.
-        if (MetadataService.instance.isRateLimited) {
-          await Future<void>.delayed(const Duration(seconds: 2));
-          if (_bulkScanCancelRequested) break;
-          // A continue still runs the for-loop increment. Without stepping
-          // back, every backoff tick silently discarded one whole batch.
-          i -= batchSize;
-          continue;
-        }
-        final batch = targets.skip(i).take(batchSize).toList();
-        final results =
-            await Future.wait(batch.map((song) => MetadataService.instance.enrichSong(song)));
-        // enrichSong fills the in-memory row but only upserts file facts
-        // to the DB. Persist the enriched fields too, otherwise the scan
-        // report "done" with everything reverting on the next loadFromDb.
-        for (final song in batch) {
+      final runner = BulkScanRunner(
+        enrich: MetadataService.instance.enrichSong,
+        isRateLimited: () => MetadataService.instance.isRateLimited,
+        onSongDone: (song) async {
+          // enrichSong fills the in-memory row but only upserts file facts
+          // to the DB. Persist the enriched fields too, otherwise the scan
+          // report "done" with everything reverting on the next loadFromDb.
           try {
             await DBHelper.instance.applyEnrichedMetadata(song);
           } catch (e) {
             debugPrint('Bulk metadata persist failed for ${song.id}: $e');
           }
-        }
-        bulkScanProgress += batch.length;
-        maybeNotify(bulkScanProgress);
-        if (results.any((limited) => limited)) break;
-      }
+        },
+        onProgress: (done, waiting) {
+          bulkScanProgress = done;
+          _updateBulkScanEta(done);
+          if (waiting != bulkScanWaiting) {
+            bulkScanWaiting = waiting;
+            notifyListeners();
+          } else {
+            maybeNotify(done);
+          }
+        },
+      );
+      await runner.run(targets,
+          shouldCancel: () => _bulkScanCancelRequested);
 
       await loadFromDb();
       unawaited(DBHelper.invalidateDashboardCache());
@@ -386,8 +394,29 @@ class LibraryProvider extends ChangeNotifier {
       _bulkScanning = false;
       _bulkScanCancelRequested = false;
       isBulkScanningMetadata = false;
+      bulkScanWaiting = false;
+      bulkScanEtaMinutes = null;
+      _bulkScanStartedAt = null;
       notifyListeners();
     }
+  }
+
+  /// Estimates the remaining scan time from the pace so far. Kept null
+  /// until the first song finishes, when no pace exists yet.
+  void _updateBulkScanEta(int done) {
+    final started = _bulkScanStartedAt;
+    if (started == null || done <= 0 || done >= bulkScanTotal) {
+      bulkScanEtaMinutes = null;
+      return;
+    }
+    final elapsedSeconds = DateTime.now().difference(started).inSeconds;
+    if (elapsedSeconds <= 0) {
+      bulkScanEtaMinutes = null;
+      return;
+    }
+    final remaining = bulkScanTotal - done;
+    final etaMinutes = (elapsedSeconds * remaining / done / 60).ceil();
+    bulkScanEtaMinutes = etaMinutes < 1 ? 1 : etaMinutes;
   }
 
   /// Fetch metadata for one song from the internet on purpose.

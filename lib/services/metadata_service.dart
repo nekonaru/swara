@@ -243,11 +243,17 @@ class MetadataService {
 
   /// Start of the 429 backoff window. While now is before this value,
   /// enrich calls skip the network so a burst of 429s does not repeat.
-  /// Single 30 second window, no retry loop. Leftovers are retried on
-  /// a later scan because they keep metadataScanned false.
+  /// Single 30 second window at this layer; the bulk scan queue owns the
+  /// escalating retry waits on top of it.
   DateTime? _rateLimitUntil;
 
   static const _rateLimitBackoff = Duration(seconds: 30);
+
+  /// Minimum spacing between two iTunes network calls. Apple allows
+  /// roughly 20 requests per minute, so parallel bursts trip a 429 long
+  /// before the library is done. Cache hits never reach the pacing gate.
+  static const _minItunesInterval = Duration(seconds: 3);
+  DateTime? _lastItunesCallAt;
 
   /// Disk cache lifetimes for iTunes responses.
   static const _cacheHitTtl = Duration(days: 30);
@@ -266,6 +272,18 @@ class MetadataService {
   /// True while inside the 429 backoff window.
   bool get isRateLimited =>
       _rateLimitUntil != null && DateTime.now().isBefore(_rateLimitUntil!);
+
+  /// Waits until at least [_minItunesInterval] has passed since the last
+  /// iTunes network call, then stamps this call's dispatch time. Runs
+  /// only on the network path, after every cache return.
+  Future<void> _paceItunesCall() async {
+    final last = _lastItunesCallAt;
+    if (last != null) {
+      final wait = _minItunesInterval - DateTime.now().difference(last);
+      if (wait > Duration.zero) await Future<void>.delayed(wait);
+    }
+    _lastItunesCallAt = DateTime.now();
+  }
 
   /// Cleans the title from the file name, stripping track numbers, underscores, etc,
   /// and tries to split an "Artist - Title.mp3" pattern
@@ -289,13 +307,10 @@ class MetadataService {
   /// The iTunes HTTP call is dispatched to an isolate via compute() so
   /// network I/O does not hold the main thread.
   Future<bool> enrichSong(Song song, {bool bypassCache = false}) async {
-    // Inside the backoff window: skip the network and leave the song
-    // unscanned so a later scan retries it. No retry loop here.
-    if (isRateLimited) {
-      debugPrint('iTunes backoff active, skip enrich ${song.title}');
-      return true;
-    }
-    // Serve a fresh disk cache entry before touching the network.
+    // Serve a fresh disk cache entry before touching the network. The
+    // cache check also runs before the backoff check below: a hit costs
+    // no network call, so an active backoff window must not stall songs
+    // this device already has an answer for.
     // A cache hit applies the same fields as a live 200 response, and a
     // miss marker follows the same path as a live empty result.
     final cacheKey = _cacheKeyFor(song);
@@ -324,6 +339,14 @@ class MetadataService {
         return false;
       }
     }
+    // Inside the backoff window: skip the network and leave the song
+    // unscanned so the caller retries it later. Retries with escalating
+    // waits belong to the bulk scan queue, not to this single-call API,
+    // so a manual one-song fetch never blocks for minutes here.
+    if (isRateLimited) {
+      debugPrint('iTunes backoff active, skip enrich ${song.title}');
+      return true;
+    }
     bool rateLimited = false;
     bool itunesFailed = false;
     // Dispatch the iTunes HTTP call to an isolate so the main thread stays
@@ -331,6 +354,7 @@ class MetadataService {
     // thread; only the HTTP round-trip moves off-thread.
     Map<String, dynamic>? itunesResult;
     try {
+      await _paceItunesCall();
       itunesResult = await compute(
         _itunesLookupIsolate,
         <String, dynamic>{
