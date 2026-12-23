@@ -9,7 +9,7 @@ void main() {
 
   test('backup v3 uses stable file identity and restores user data', () {
     final backup = read('lib/services/backup_service.dart');
-    expect(backup.contains('kBackupFormatVersion = 3'), isTrue);
+    expect(backup.contains('kBackupFormatVersion = 4'), isTrue);
     expect(backup.contains('normalizeBackupPath('), isTrue);
     expect(backup.contains('kDurationToleranceMs = 1000'), isTrue);
     expect(backup.contains("payload['songs'] = songsJson"), isTrue);

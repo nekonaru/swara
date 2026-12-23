@@ -58,8 +58,13 @@ class DBHelper {
   Future<Database>? _dbFuture;
 
   /// Test hook: forget the memoized open so a test can reopen a fresh file.
+  /// Also drop in-memory caches, which would otherwise serve the previous
+  /// test file's rows after the database is reopened.
   @visibleForTesting
-  void resetForTest() => _dbFuture = null;
+  void resetForTest() {
+    _dbFuture = null;
+    _excludedFoldersCache = null;
+  }
 
   /// Test hook: database file name. Parallel test files each use their own
   /// name so they never open, delete or migrate the same file at once.

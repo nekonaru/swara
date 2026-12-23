@@ -27,6 +27,10 @@ const Map<String, _SettingKind> _kinds = <String, _SettingKind>{
   'shuffle': _SettingKind.flag,
   'repeatMode': _SettingKind.count,
   'language_code': _SettingKind.text,
+  'skipSilence': _SettingKind.flag,
+  'rememberSongPosition': _SettingKind.flag,
+  'listening_goal_minutes_v5': _SettingKind.count,
+  'library_tab_config_v2': _SettingKind.textList,
 };
 
 /// Decode the backup settings section defensively. Only whitelisted keys with

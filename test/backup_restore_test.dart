@@ -122,6 +122,41 @@ void main() {
     expect(await db.query('listening_entries'), hasLength(1));
   });
 
+  test('preferences and excluded folders survive export and restore',
+      () async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('skipSilence', true);
+    await prefs.setBool('rememberSongPosition', false);
+    await prefs.setInt('listening_goal_minutes_v5', 45);
+    await prefs.setStringList('library_tab_config_v2', ['songs:1', 'albums:0']);
+    await db.insert(
+        'folders', {'path': '/music/private', 'includeInLibrary': 0});
+
+    final raw = await BackupService.exportLibrary();
+
+    // Wipe the way a fresh install would start.
+    for (final key in [
+      'skipSilence',
+      'rememberSongPosition',
+      'listening_goal_minutes_v5',
+      'library_tab_config_v2',
+    ]) {
+      await prefs.remove(key);
+    }
+    await db.delete('folders');
+
+    await BackupService.importLibrary(raw);
+
+    final restored = await SharedPreferences.getInstance();
+    expect(restored.getBool('skipSilence'), isTrue);
+    expect(restored.getBool('rememberSongPosition'), isFalse);
+    expect(restored.getInt('listening_goal_minutes_v5'), 45);
+    expect(restored.getStringList('library_tab_config_v2'),
+        ['songs:1', 'albums:0']);
+    expect(await DBHelper.instance.getExcludedFolders(),
+        contains('/music/private'));
+  });
+
   test('identity falls back to a case-folded path, in preview and import',
       () async {
     await db.insert('songs', {

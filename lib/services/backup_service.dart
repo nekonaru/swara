@@ -23,8 +23,9 @@ import '../utils/format.dart';
 import 'player_service.dart';
 import 'smart_playlist_service.dart';
 
-// Backup format version. Bump when the JSON schema changes.
-const int kBackupFormatVersion = 3;
+// Backup format version. Bump when the JSON schema changes. v4 adds the
+// excluded folder list and four more settings; v3 backups still restore.
+const int kBackupFormatVersion = 4;
 const int kDurationToleranceMs = 1000;
 
 // Decode the backup payload off the main isolate; the import can be a
@@ -176,6 +177,10 @@ class BackupService {
     'sleepScheduleMinute',
     'shuffle',
     'repeatMode',
+    'skipSilence',
+    'rememberSongPosition',
+    'listening_goal_minutes_v5',
+    'library_tab_config_v2',
   ];
 
   // Collect playlists with members, favorite ids, and listening
@@ -197,6 +202,10 @@ class BackupService {
     }
     settings['language_code'] = LanguageProvider.instance.locale.languageCode;
     final dbHelper = DBHelper.instance;
+    // Exclusions live in the folders table, not in prefs, so they need their
+    // own section: without it a reinstall resurfaces hidden folders such as
+    // voice recordings.
+    final excludedFolders = await dbHelper.getExcludedFolders();
     final database = await dbHelper.db;
     final snapshot = await database.transaction((txn) async {
       // Playlists plus their member song ids.
@@ -406,6 +415,9 @@ class BackupService {
     final payload = {
       'version': kBackupFormatVersion,
       'v8': v8,
+      'excludedFolders': [
+        for (final folder in excludedFolders) normalizeBackupPath(folder),
+      ],
       'backupName': backupName?.trim() ?? '',
       'exportedAt': DateTime.now().toIso8601String(),
       'playlists': playlistsJson,
@@ -1634,6 +1646,26 @@ class BackupService {
       }
     } catch (_) {
       // An older backup has no v8 section; the library restore still succeeds.
+    }
+
+    // Folder exclusions are rows, not preferences: restore them additively
+    // so a folder the user re-included locally after the backup stays visible.
+    final excludedFoldersRaw = decoded['excludedFolders'];
+    if (excludedFoldersRaw is List && excludedFoldersRaw.isNotEmpty) {
+      try {
+        final database = await DBHelper.instance.db;
+        for (final raw in excludedFoldersRaw) {
+          if (raw is! String || raw.isEmpty) continue;
+          final path = normalizeBackupPath(raw);
+          if (path.isEmpty) continue;
+          final existing = await database.query('folders',
+              where: 'path = ?', whereArgs: [path], limit: 1);
+          if (existing.isNotEmpty) continue;
+          await DBHelper.instance.setFolderIncluded(path, false);
+        }
+      } catch (e) {
+        debugPrint('Excluded folder restore failed: $e');
+      }
     }
 
     var preferencesRestored = 0;
