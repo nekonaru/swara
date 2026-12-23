@@ -11,6 +11,7 @@ import '../models/song.dart';
 import '../services/player_service.dart';
 import '../services/metadata_service.dart';
 import '../services/db_helper.dart';
+import '../services/art_palette_service.dart';
 import '../utils/lrc.dart';
 import '../utils/row_layout.dart';
 import '../utils/format.dart';
@@ -86,6 +87,13 @@ class _PlayerScreenState extends State<PlayerScreen>
   Stream<Duration>? _cachedPositionStream;
   Stream<PlayerState>? _cachedPlayerStateStream;
 
+  // Ambient colour extracted from the current cover, used to tint the
+  // background wash and the cover glow. Null until a cover yields one, which
+  // keeps the theme accent as the fallback.
+  Color? _ambientColor;
+  int _ambientSongId = -1;
+  int _ambientRequest = 0;
+
   Stream<Duration> get _positionStream {
     _refreshStreamCache();
     return _cachedPositionStream!;
@@ -127,7 +135,10 @@ class _PlayerScreenState extends State<PlayerScreen>
     // Load the lyrics of the song that is already playing: waiting for the
     // next player notification would leave the plain view empty on open.
     final song = _player.currentSong;
-    if (song != null) _scheduleLyricsSync(song);
+    if (song != null) {
+      _scheduleLyricsSync(song);
+      _loadAmbientColor(song);
+    }
     _returnController = AnimationController(
         vsync: this, duration: const Duration(milliseconds: 200))
       ..addListener(() {
@@ -140,6 +151,7 @@ class _PlayerScreenState extends State<PlayerScreen>
   void _onPlayerForLyrics() {
     final song = _player.currentSong;
     if (song == null) return;
+    _loadAmbientColor(song);
     final flipped = _lrcFlipCount != _player.playbackFlipCount;
     if (song.id != _lrcSongId ||
         flipped ||
@@ -152,6 +164,19 @@ class _PlayerScreenState extends State<PlayerScreen>
       }
       _scheduleLyricsSync(song);
     }
+  }
+
+  // Loads the cover colour once per song. The request counter makes a late
+  // answer from a previous song harmless, and null is a valid answer (the
+  // theme accent is used instead).
+  void _loadAmbientColor(Song song) {
+    if (_ambientSongId == song.id) return;
+    _ambientSongId = song.id;
+    final request = ++_ambientRequest;
+    ArtPaletteService.instance.colorFor(song).then((color) {
+      if (!mounted || request != _ambientRequest) return;
+      setState(() => _ambientColor = color);
+    });
   }
 
   Future<void> _onLyricsRevision() async {
@@ -1115,23 +1140,31 @@ class _PlayerScreenState extends State<PlayerScreen>
                 // active scheme, so every accent and AMOLED black just work.
                 Positioned.fill(
                   child: IgnorePointer(
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        gradient: RadialGradient(
-                          center: const Alignment(0, -0.6),
-                          radius: 1.15,
-                          colors: [
-                            Theme.of(context)
-                                .colorScheme
-                                .primary
-                                .withValues(alpha: 0.16),
-                            Theme.of(context)
-                                .colorScheme
-                                .surface
-                                .withValues(alpha: 0),
-                          ],
-                        ),
-                      ),
+                    // The wash follows the cover when one yields a colour,
+                    // otherwise the theme accent. The tween turns the change
+                    // between songs into a slow crossfade instead of a flip.
+                    child: TweenAnimationBuilder<Color?>(
+                      tween: ColorTween(
+                          end: _ambientColor ??
+                              Theme.of(context).colorScheme.primary),
+                      duration: SwaraMotion.of(context, SwaraMotion.page),
+                      curve: SwaraMotion.emphasized,
+                      builder: (context, color, _) {
+                        final cs = Theme.of(context).colorScheme;
+                        return DecoratedBox(
+                          decoration: BoxDecoration(
+                            gradient: RadialGradient(
+                              center: const Alignment(0, -0.6),
+                              radius: 1.15,
+                              colors: [
+                                (color ?? cs.primary)
+                                    .withValues(alpha: 0.18),
+                                cs.surface.withValues(alpha: 0),
+                              ],
+                            ),
+                          ),
+                        );
+                      },
                     ),
                   ),
                 ),
@@ -1544,8 +1577,9 @@ class _PlayerScreenState extends State<PlayerScreen>
                                   BorderRadius.circular(SwaraRadius.hero),
                               boxShadow: [
                                 BoxShadow(
-                                  color: cs.primary.withValues(
-                                      alpha: playing ? 0.32 : 0.14),
+                                  color: (_ambientColor ?? cs.primary)
+                                      .withValues(
+                                          alpha: playing ? 0.34 : 0.16),
                                   blurRadius: playing ? 36 : 22,
                                   spreadRadius: playing ? 4 : 0,
                                   offset: const Offset(0, 10),
