@@ -19,6 +19,7 @@ import '../widgets/mini_player.dart';
 import '../widgets/smart_rule_editor.dart';
 import '../widgets/entrance_fade.dart';
 import '../widgets/sort_chip.dart';
+import '../widgets/swara_empty_state.dart';
 
 // Reference card colors (matching the Nomad Music artwork)
 const _cardColors = [
@@ -1251,16 +1252,9 @@ class _CollectionsScreenState extends State<CollectionsScreen> {
                   SliverFillRemaining(
                     hasScrollBody: false,
                     child: Center(
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(Icons.queue_music_outlined,
-                              size: 64, color: Theme.of(context).colorScheme.outline),
-                          const SizedBox(height: 12),
-                          Text(l.collectionsNoPlaylists,
-                              style: const TextStyle(
-                                  fontSize: 16, fontWeight: FontWeight.w600)),
-                        ],
+                      child: SwaraEmptyState(
+                        icon: Icons.queue_music_outlined,
+                        title: l.collectionsNoPlaylists,
                       ),
                     ),
                   )

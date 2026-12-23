@@ -12,6 +12,7 @@ import '../services/player_service.dart';
 import '../services/recovery_service.dart';
 import '../services/snapshot_service.dart';
 import '../widgets/mini_player.dart';
+import '../widgets/swara_empty_state.dart';
 
 // Hoisted so the patterns are compiled once instead of twice per normalized
 // part. Duplicate grouping normalizes three parts per song, and the screen
@@ -532,17 +533,9 @@ class _DuplicatesScreenState extends State<DuplicatesScreen> {
               return const Center(child: CircularProgressIndicator());
             }
             return Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(Icons.copy_outlined, size: 64, color: Theme.of(context).colorScheme.outline),
-                  const SizedBox(height: 12),
-                  Text(
-                    l10n.dupEmpty,
-                    style: const TextStyle(
-                        fontSize: 16, fontWeight: FontWeight.w600),
-                  ),
-                ],
+              child: SwaraEmptyState(
+                icon: Icons.copy_outlined,
+                title: l10n.dupEmpty,
               ),
             );
           }

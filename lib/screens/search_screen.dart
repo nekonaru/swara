@@ -18,6 +18,7 @@ import '../utils/song_options.dart';
 import '../widgets/playing_indicator.dart';
 import '../widgets/mini_player.dart';
 import '../widgets/song_art_image.dart';
+import '../widgets/swara_empty_state.dart';
 
 enum _SearchFilter { lagu, album, artis, folder, genre, lyrics }
 
@@ -998,24 +999,10 @@ class _SearchScreenState extends State<SearchScreen> {
     final l = AppLocalizations.of(context)!;
     if (_query.trim().isEmpty) {
       return _centeredScrollable(
-        Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(Icons.search, size: 64, color: Theme.of(context).colorScheme.outline),
-            const SizedBox(height: 16),
-            Text(
-              l.searchPromptTitle,
-              style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w600,
-                  color: Theme.of(context).colorScheme.onSurfaceVariant),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              l.searchPromptSubtitle,
-              style: TextStyle(fontSize: 13, color: Theme.of(context).colorScheme.onSurfaceVariant),
-            ),
-          ],
+        SwaraEmptyState(
+          icon: Icons.search,
+          title: l.searchPromptTitle,
+          message: l.searchPromptSubtitle,
         ),
       );
     }
@@ -1025,24 +1012,14 @@ class _SearchScreenState extends State<SearchScreen> {
         Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(Icons.search_off, size: 56, color: Theme.of(context).colorScheme.outline),
-            const SizedBox(height: 16),
-            Text(
-              l.searchNoResults,
-              style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w600,
-                  color: Theme.of(context).colorScheme.onSurfaceVariant),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              l.searchNotFound(_query),
-              style: TextStyle(fontSize: 13, color: Theme.of(context).colorScheme.onSurfaceVariant),
+            SwaraEmptyState(
+              icon: Icons.search_off,
+              title: l.searchNoResults,
+              message: l.searchNotFound(_query),
             ),
             // Spelling hint for a near miss, for example "fadde" when the
             // library has "Faded".
-            if (_suggestion != null) ...[
-              const SizedBox(height: 16),
+            if (_suggestion != null)
               TextButton.icon(
                 onPressed: () {
                   final suggestion = _suggestion;
@@ -1061,7 +1038,6 @@ class _SearchScreenState extends State<SearchScreen> {
                       .searchDidYouMean(_suggestion!),
                 ),
               ),
-            ],
           ],
         ),
       );

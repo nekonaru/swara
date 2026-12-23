@@ -5,6 +5,7 @@ import '../providers/language_provider.dart';
 import '../models/wrapped_summary.dart';
 import '../services/db_helper.dart';
 import '../utils/format.dart';
+import '../widgets/swara_empty_state.dart';
 
 /// Swara Wrapped: a yearly recap built from the listening history.
 ///
@@ -105,13 +106,9 @@ class _WrappedScreenState extends State<WrappedScreen> {
           else if (summary.isEmpty)
             Padding(
               padding: const EdgeInsets.all(32),
-              child: Column(
-                children: [
-                  Icon(Icons.auto_awesome,
-                      size: 48, color: theme.colorScheme.outline),
-                  const SizedBox(height: 12),
-                  Text(AppLocalizations.of(context)!.wrappedEmpty, textAlign: TextAlign.center),
-                ],
+              child: SwaraEmptyState(
+                icon: Icons.auto_awesome,
+                title: AppLocalizations.of(context)!.wrappedEmpty,
               ),
             )
           else ...[
