@@ -294,6 +294,22 @@ flutter analyze
 
 #### 3. Build APK
 
+Salin skrip init Gradle terlebih dahulu, sekali per mesin. Beberapa plugin tidak menyertakan `namespace`, yang ditolak versi Android Gradle Plugin terbaru. CI menyalin berkas yang sama:
+
+```bash
+mkdir -p "$HOME/.gradle/init.d"
+cp android/gradle-init/fix-namespace.gradle "$HOME/.gradle/init.d/"
+```
+
+Atau jalankan `scripts/setup_android.sh`. Di Windows (PowerShell):
+
+```powershell
+New-Item -ItemType Directory -Force "$env:USERPROFILE\.gradle\init.d" | Out-Null
+Copy-Item android\gradle-init\fix-namespace.gradle "$env:USERPROFILE\.gradle\init.d\"
+```
+
+Lalu build:
+
 ```bash
 flutter build apk --release
 ```

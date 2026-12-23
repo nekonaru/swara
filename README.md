@@ -294,6 +294,22 @@ flutter analyze
 
 #### 3. Build the APK
 
+Copy the Gradle init script first, once per machine. Some plugins ship without a `namespace`, which newer Android Gradle Plugin versions refuse. CI copies the same file:
+
+```bash
+mkdir -p "$HOME/.gradle/init.d"
+cp android/gradle-init/fix-namespace.gradle "$HOME/.gradle/init.d/"
+```
+
+Or run `scripts/setup_android.sh`. On Windows (PowerShell):
+
+```powershell
+New-Item -ItemType Directory -Force "$env:USERPROFILE\.gradle\init.d" | Out-Null
+Copy-Item android\gradle-init\fix-namespace.gradle "$env:USERPROFILE\.gradle\init.d\"
+```
+
+Then build:
+
 ```bash
 flutter build apk --release
 ```
