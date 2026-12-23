@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
 import '../utils/motion.dart';
 
+/// The app's single typeface. Declared in pubspec.yaml under the same family
+/// name, bundled so it renders offline like everything else in Swara.
+const String kSwaraFontFamily = 'PlusJakartaSans';
+
 /// Swara's own page transition: a short fade with a small upward drift and a
 /// whisper of scale, so a pushed page feels like it settles into place
 /// instead of snapping or zooming. Reduced motion skips all of it.
@@ -134,6 +138,7 @@ ThemeData _buildSwaraTheme({
 
   final base = ThemeData(
     useMaterial3: true,
+    fontFamily: kSwaraFontFamily,
     colorScheme: scheme,
     // Let ThemeData build the Material 3 text theme from the active color
     // scheme. A hand-built Typography once inverted black and white, which
@@ -154,6 +159,7 @@ ThemeData _buildSwaraTheme({
       scrolledUnderElevation: 0,
       centerTitle: false,
       titleTextStyle: TextStyle(
+        fontFamily: kSwaraFontFamily,
         fontSize: 20,
         fontWeight: FontWeight.w700,
         letterSpacing: -0.3,
@@ -180,11 +186,13 @@ ThemeData _buildSwaraTheme({
         borderRadius: BorderRadius.circular(SwaraRadius.sheet),
       ),
       titleTextStyle: TextStyle(
+        fontFamily: kSwaraFontFamily,
         fontSize: 18,
         fontWeight: FontWeight.w600,
         color: scheme.onSurface,
       ),
       contentTextStyle: TextStyle(
+        fontFamily: kSwaraFontFamily,
         fontSize: 14,
         height: 1.45,
         color: scheme.onSurfaceVariant,
@@ -208,20 +216,23 @@ ThemeData _buildSwaraTheme({
       style: FilledButton.styleFrom(
         shape: const StadiumBorder(),
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-        textStyle: const TextStyle(fontWeight: FontWeight.w600),
+        textStyle: const TextStyle(
+            fontFamily: kSwaraFontFamily, fontWeight: FontWeight.w600),
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
         shape: const StadiumBorder(),
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-        textStyle: const TextStyle(fontWeight: FontWeight.w600),
+        textStyle: const TextStyle(
+            fontFamily: kSwaraFontFamily, fontWeight: FontWeight.w600),
       ),
     ),
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(
         shape: const StadiumBorder(),
-        textStyle: const TextStyle(fontWeight: FontWeight.w600),
+        textStyle: const TextStyle(
+            fontFamily: kSwaraFontFamily, fontWeight: FontWeight.w600),
       ),
     ),
 
@@ -237,6 +248,7 @@ ThemeData _buildSwaraTheme({
       labelTextStyle: WidgetStateProperty.resolveWith((states) {
         final selected = states.contains(WidgetState.selected);
         return TextStyle(
+          fontFamily: kSwaraFontFamily,
           fontSize: 12,
           fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
           color: selected ? scheme.onSurface : scheme.onSurfaceVariant,
@@ -257,11 +269,13 @@ ThemeData _buildSwaraTheme({
       selectedColor: scheme.secondaryContainer,
       disabledColor: scheme.surfaceContainerLow,
       labelStyle: TextStyle(
+        fontFamily: kSwaraFontFamily,
         fontSize: 13,
         fontWeight: FontWeight.w500,
         color: scheme.onSurface,
       ),
       secondaryLabelStyle: TextStyle(
+        fontFamily: kSwaraFontFamily,
         fontSize: 13,
         fontWeight: FontWeight.w600,
         color: scheme.onSecondaryContainer,
@@ -297,7 +311,10 @@ ThemeData _buildSwaraTheme({
           BorderSide(color: scheme.outlineVariant),
         ),
         textStyle: WidgetStateProperty.all(
-          const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+          const TextStyle(
+              fontFamily: kSwaraFontFamily,
+              fontSize: 13,
+              fontWeight: FontWeight.w600),
         ),
       ),
     ),
@@ -339,7 +356,10 @@ ThemeData _buildSwaraTheme({
     badgeTheme: BadgeThemeData(
       backgroundColor: scheme.secondaryContainer,
       textColor: scheme.onSecondaryContainer,
-      textStyle: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700),
+      textStyle: const TextStyle(
+          fontFamily: kSwaraFontFamily,
+          fontSize: 10,
+          fontWeight: FontWeight.w700),
     ),
 
     // Floating by default, so snackbars no longer hug the screen edge when a
@@ -355,6 +375,7 @@ ThemeData _buildSwaraTheme({
         borderRadius: BorderRadius.circular(SwaraRadius.tile),
       ),
       contentTextStyle: TextStyle(
+        fontFamily: kSwaraFontFamily,
         fontSize: 14,
         color: scheme.onInverseSurface,
       ),
@@ -372,9 +393,11 @@ ThemeData _buildSwaraTheme({
     tabBarTheme: TabBarThemeData(
       labelColor: scheme.onSecondaryContainer,
       unselectedLabelColor: scheme.onSurfaceVariant,
-      labelStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
-      unselectedLabelStyle:
-          const TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
+      labelStyle: const TextStyle(fontSize: 14, fontFamily: kSwaraFontFamily, fontWeight: FontWeight.w700),
+      unselectedLabelStyle: const TextStyle(
+          fontSize: 14,
+          fontFamily: kSwaraFontFamily,
+          fontWeight: FontWeight.w500),
       indicatorSize: TabBarIndicatorSize.tab,
       indicator: BoxDecoration(
         color: scheme.secondaryContainer,

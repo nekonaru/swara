@@ -897,11 +897,13 @@ class _WheelPickerState extends State<_WheelPicker> {
           final isSel = index == _sel;
           return AnimatedDefaultTextStyle(
             duration: const Duration(milliseconds: 150),
-            style: TextStyle(
+            // Merge over the ambient style so the wheel keeps the app font
+            // and only changes size, weight and colour.
+            style: DefaultTextStyle.of(context).style.merge(TextStyle(
               fontSize: isSel ? 26 : 18,
               fontWeight: isSel ? FontWeight.bold : FontWeight.normal,
               color: isSel ? cs.onSurface : cs.onSurface.withValues(alpha: 0.35),
-            ),
+            )),
             child: Center(child: Text(widget.labelBuilder(index))),
           );
         },

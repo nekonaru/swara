@@ -1392,14 +1392,16 @@ class _PlayerScreenState extends State<PlayerScreen>
               child: AnimatedDefaultTextStyle(
                 duration: SwaraMotion.of(context, SwaraMotion.small),
                 curve: SwaraMotion.emphasized,
-                style: TextStyle(
+                // Merge over the ambient style so the lyrics keep the app
+                // font while only size, weight and colour change.
+                style: DefaultTextStyle.of(context).style.merge(TextStyle(
                   // Fixed size so the row height never depends on the
                   // content.
                   fontSize: _karaokeMode ? 26 : 16,
                   height: 1.25,
                   fontWeight: active ? FontWeight.w700 : FontWeight.w400,
                   color: active ? cs.primary : cs.onSurfaceVariant,
-                ),
+                )),
                 child: Text(
                   line.text,
                   maxLines: 2,

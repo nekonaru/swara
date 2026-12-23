@@ -135,9 +135,9 @@ class _SplashScreenState extends State<SplashScreen>
                             'Swara',
                             style: TextStyle(
                               fontSize: 30,
-                              fontWeight: FontWeight.bold,
+                              fontWeight: FontWeight.w800,
                               color: _kOffWhite,
-                              letterSpacing: 0.4,
+                              letterSpacing: -0.3,
                             ),
                           ),
                         ),

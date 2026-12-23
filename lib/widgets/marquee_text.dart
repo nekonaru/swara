@@ -44,21 +44,26 @@ class _MarqueeTextState extends State<MarqueeText> {
     }
   }
 
-  double _textWidth() {
+  double _textWidth(BuildContext context) {
+    // Measure with the same effective style the Text will render with: the
+    // widget's own style merged over the ambient DefaultTextStyle (which
+    // carries the app font). Measuring the bare style would disagree with
+    // the painted width and start or skip the marquee wrongly.
+    final effective = DefaultTextStyle.of(context).style.merge(widget.style);
     final cached = _cachedTextWidth;
     if (cached != null &&
         _cachedForText == widget.text &&
-        _cachedForStyle == widget.style) {
+        _cachedForStyle == effective) {
       return cached;
     }
     final textPainter = TextPainter(
-      text: TextSpan(text: widget.text, style: widget.style),
+      text: TextSpan(text: widget.text, style: effective),
       maxLines: 1,
       textDirection: TextDirection.ltr,
     )..layout();
     _cachedTextWidth = textPainter.width;
     _cachedForText = widget.text;
-    _cachedForStyle = widget.style;
+    _cachedForStyle = effective;
     return textPainter.width;
   }
 
@@ -101,7 +106,7 @@ class _MarqueeTextState extends State<MarqueeText> {
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final overflows = _textWidth() > constraints.maxWidth;
+        final overflows = _textWidth(context) > constraints.maxWidth;
 
         if (!overflows) {
           // Text fits: render still, centered as usual
